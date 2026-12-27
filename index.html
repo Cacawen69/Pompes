@@ -620,14 +620,19 @@ function newCode(){
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from(crypto.getRandomValues(new Uint8Array(10)), n => abc[n % 32]).join('');
 }
-async function ensureCode(){
-  if (mine?.code) return mine.code;
-  const code = newCode();
-  await fs.setDoc(fs.doc(db, 'invites', code), { uid: user.uid, name: profile.name });
-  await fs.setDoc(fs.doc(db, 'users', user.uid), { code }, { merge: true });
-  mine = { ...mine, code };
-  return code;
+let making = null;
+function ensureCode(){
+  if (mine?.code) return Promise.resolve(mine.code);
+  return making ||= (async () => {
+    const code = newCode();
+    await fs.setDoc(fs.doc(db, 'invites', code), { uid: user.uid, name: profile.name });
+    await fs.setDoc(fs.doc(db, 'users', user.uid), { code }, { merge: true });
+    mine = { ...mine, code };
+    return code;
+  })().finally(() => making = null);
 }
+// Code prêt d'avance : l'iPhone n'ouvre le partage que juste après le toucher
+const warmCode = () => { if (user && mine && profile?.sharing && !mine.code) ensureCode().catch(() => {}); };
 async function removeFriend(id){
   const del = k => fs.deleteDoc(fs.doc(db, 'links', k)).catch(() => {});
   await Promise.all([del(id + '_' + user.uid), del(user.uid + '_' + id)]);
@@ -655,7 +660,7 @@ $('invite').onclick = async () => {
     const text = 'Rejoins mon challenge pompes 2027 ! Mon code : ' + code;
     if (navigator.share) await navigator.share({ text, url });
     else { await navigator.clipboard.writeText(text + ' ' + url); say('Invitation copiée.'); }
-  } catch (e) { if (e?.name !== 'AbortError') say('Invitation impossible pour l\u2019instant.'); }
+  } catch (e) { if (e?.name === 'NotAllowedError') say('Touche encore « Inviter un ami ».'); else if (e?.name !== 'AbortError') say('Invitation impossible pour l\u2019instant.'); }
 };
 $('photo').onchange = async () => {
   const file = $('photo').files[0]; if (!file) return;
@@ -720,7 +725,7 @@ function start(u){
   const live = { includeMetadataChanges: true }, fail = () => say('Connexion à la base impossible.');
   stops.push(fs.onSnapshot(fs.doc(db, 'users', u.uid), live, snap => {
     if (snap.metadata.fromCache) return;
-    mine = snap.data() || {}; P.merge(mine.e || {}); pushMine();
+    mine = snap.data() || {}; P.merge(mine.e || {}); pushMine(); if (!snap.metadata.fromCache) warmCode();
   }, fail));
   let asked = false;
   stops.push(fs.onSnapshot(fs.doc(db, 'profiles', u.uid), live, snap => {
@@ -728,7 +733,7 @@ function start(u){
       if (!snap.metadata.fromCache) setProfile({ name: (wantedName || u.displayName || $('pseudo').value.trim() || 'Sans nom').slice(0, 30), photo: '', sharing: false, total: 0, trial: P.iso() < P.START }).catch(fail);
       return;
     }
-    profile = snap.data(); paintSharing(); pushMine();
+    profile = snap.data(); paintSharing(); pushMine(); if (!snap.metadata.fromCache) warmCode();
     if (!asked) { asked = true; if (pendingCode()) lookup(pendingCode()); }
   }, fail));
   stops.push(fs.onSnapshot(fs.query(fs.collection(db, 'links'), fs.where('members', 'array-contains', u.uid)),
