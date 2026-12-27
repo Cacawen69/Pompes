@@ -54,9 +54,35 @@ html body .d.pull{position:relative;z-index:2;border-radius:24px}
 #confetti{position:fixed;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 </style>
+<style>
+main[hidden],#amis [hidden]{display:none!important}
+body{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:5;display:flex;gap:4px;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+#tabs button{min-width:110px;height:46px;border-radius:99px;background:none;color:var(--mute)}
+#tabs button.on{background:var(--ink);color:var(--bg)}
+#amis #home,#amis #view,#amis #account,#list{display:flex;flex-direction:column;gap:12px}
+#amis input[type=file]{display:block;width:100%;min-width:0;height:auto;border:0;background:none;box-shadow:none;font:14px system-ui;text-align:left;margin-top:6px}
+#amis label{display:block;margin-top:10px}
+#amis input[type=email],#amis input[type=password],#amis input[type=text]{width:100%;flex:none;height:50px;font:17px system-ui;text-align:left;padding:0 18px;margin-top:8px}
+#amis form{display:block;margin:0}
+#amis button.main{width:100%;height:50px;padding:0 16px;margin-top:10px;border-radius:99px;background:var(--ink);color:var(--bg)}
+#amis button.main:disabled{opacity:.35}
+#amis button.soft{width:100%;height:46px;margin-top:8px;border-radius:99px;background:var(--off);color:var(--ink)}
+#amis button.soft.on{background:var(--okbg);color:var(--ok)}
+#amis button.link{display:block;margin:8px auto 0;background:none;color:var(--mute);font:14px system-ui;text-decoration:underline;padding:6px}
+.hint{color:var(--mute);font-size:14px}
+#amsg{text-align:center;font-size:14px}
+#amsg:empty{display:none}
+.fhead,#me{display:flex;align-items:center;gap:10px}
+.fhead b,#me b{flex:1;font-size:19px}
+.ava{width:44px;height:44px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--okbg);color:var(--ok);font:700 22px var(--num);flex:none}
+.ava img{width:100%;height:100%;object-fit:cover}
+.fnum{font:700 38px/1.2 var(--num);font-variant-numeric:tabular-nums;margin-top:8px}
+#view h2.t{font:700 30px var(--num);text-align:center}
+</style>
 </head>
 <body>
-<main>
+<main id="moi">
 <style>
 header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 h1{font:700 40px/1 var(--num)}
@@ -111,7 +137,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <h3>POMPES RÉALISÉES</h3>
   <div class="count"><span id="total">0</span> <small>/ 66 795</small></div>
   <div class="bar"><i id="goalbar"></i></div>
-  <p id="goalpct">0 % de l'objectif 2027</p>
+  <p id="goalpct">0,0000000 % de l'objectif 2027</p>
 </section>
 <div class="stats">
   <div class="card"><span>Journées validées</span><b id="valid">0</b></div>
@@ -138,6 +164,45 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <div class="grid" id="days"></div>
 </div>
 </main>
+<main id="amis" hidden>
+<p id="amsg" role="status"></p>
+<div id="home">
+  <header><h1>Mes amis</h1></header>
+  <form id="login" class="card">
+    <p class="hint">Crée ton compte : tes pompes seront sauvegardées en ligne.</p>
+    <input type="text" id="pseudo" maxlength="30" placeholder="Prénom ou pseudo (inscription)" aria-label="Prénom ou pseudo">
+    <input type="email" id="mail" autocomplete="email" placeholder="Adresse mail" aria-label="Adresse mail">
+    <input type="password" id="pass" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+    <button type="button" class="main" id="signup">Créer mon compte</button>
+    <button type="submit" class="soft">Se connecter</button>
+    <button type="button" class="link" id="forgot">Mot de passe oublié</button>
+  </form>
+  <div id="account" hidden>
+    <section class="card" id="ask" hidden><p id="asktext"></p><button type="button" class="main" id="accept">Accepter et partager</button><button type="button" class="link" id="refuse">Refuser</button></section>
+    <div id="list"></div>
+    <section class="card">
+      <div id="me"></div>
+      <button type="button" class="soft" id="share" aria-pressed="false">Partage désactivé</button>
+      <p class="hint">Activé, tes amis voient ton prénom, ta photo et ta progression. Rien d'autre.</p>
+      <button type="button" class="main" id="invite" disabled>Inviter un ami</button>
+      <p class="hint" id="mycode"></p>
+      <form id="codeform"><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Code d'un ami" aria-label="Code d'un ami"><button type="submit" class="soft">Ajouter avec ce code</button></form>
+      <label class="hint">Photo (facultative) <input type="file" id="photo" accept="image/*"></label>
+      <button type="button" class="link" id="logout">Se déconnecter</button>
+    </section>
+  </div>
+</div>
+<div id="view" hidden>
+  <button type="button" class="soft" id="back">‹ Mes amis</button>
+  <h2 class="t" id="vname"></h2>
+  <p class="hint" style="text-align:center">Lecture seule</p>
+  <section class="card today"><p class="hint" id="vday"></p><div class="big"><span id="vdone">0</span><small>/<span id="vgoal">1</span></small></div><div class="bar"><i id="vdaybar"></i></div></section>
+  <section class="card goal"><h3>POMPES RÉALISÉES</h3><div class="count"><span id="vtotal">0</span> <small>/ 66 795</small></div><div class="bar"><i id="vbar"></i></div><p id="vpct"></p></section>
+  <div class="stats"><div class="card"><span>Journées validées</span><b id="vvalid">0</b></div></div>
+  <div><div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div><div class="grid" id="vdays"></div></div>
+</div>
+</main>
+<nav id="tabs"><button type="button" id="tabMoi" class="on">Moi</button><button type="button" id="tabAmis">Amis</button></nav>
 <div id="pop" hidden role="alertdialog" aria-labelledby="poptitle"><div><span id="popicon"></span><strong id="poptitle"></strong><p id="poptext"></p></div></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -178,6 +243,7 @@ function writeLocal(){ try { localStorage.setItem(KEY, JSON.stringify(entries));
 entries = readLocal();
 
 // Construction du tableau des 365 jours
+function buildCalendar(root){
 const cells = [];
 for (let d = 1; d <= DAYS; d++) {
   const date = new Date(2027, 0, d);
@@ -185,14 +251,25 @@ for (let d = 1; d <= DAYS; d++) {
     const name = date.toLocaleDateString('fr-FR', { month: 'long' });
     const h = document.createElement('h2');
     h.className = 'month'; h.textContent = name[0].toUpperCase() + name.slice(1);
-    $('days').append(h);
-    for (let i = (date.getDay() + 6) % 7; i > 0; i--) $('days').append(document.createElement('span'));
+    root.append(h);
+    for (let i = (date.getDay() + 6) % 7; i > 0; i--) root.append(document.createElement('span'));
   }
   const c = document.createElement('div');
   c.innerHTML = '<s></s><em></em><b></b>';
   c.children[0].textContent = date.getDate();
-  $('days').append(c); cells.push(c);
+  root.append(c); cells.push(c);
 }
+return cells;
+}
+function paintCells(list, total, day){
+  list.forEach((c, i) => {
+    const d = i + 1, n = doneFor(total, d);
+    c.className = 'd' + (n === d ? ' ok' : n ? ' part' : '') + (d === day ? ' now' : '');
+    c.children[1].textContent = 'J' + d + (n === d ? '✓' : '');
+    c.children[2].textContent = n + '/' + d;
+  });
+}
+const cells = buildCalendar($('days'));
 
 function render(){
   const today = iso(), day = dayNumber(today);
@@ -214,13 +291,9 @@ function render(){
   $('total').textContent = fmt(total); $('valid').textContent = ok;
   const share = Math.min(total, MAX) / MAX;
   $('goalbar').style.width = 100 * share + '%';
-  $('goalpct').textContent = (Math.floor(1000 * share) / 10).toLocaleString('fr-FR') + " % de l'objectif 2027";
-  cells.forEach((c, i) => {
-    const d = i + 1, n = doneFor(total, d);
-    c.className = 'd' + (n === d ? ' ok' : n ? ' part' : '') + (d === day ? ' now' : '');
-    c.children[1].textContent = 'J' + d + (n === d ? '✓' : '');
-    c.children[2].textContent = n + '/' + d;
-  });
+  const pc = 100 * share, dec = pc < .1 ? 7 : 3;   // 7 chiffres sous 0,1 %, puis 3
+  $('goalpct').textContent = (Math.floor(pc * 10 ** dec) / 10 ** dec).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " % de l'objectif 2027";
+  paintCells(cells, total, day);
   const last = list.sort((a, b) => b[1].t - a[1].t)[0];
   $('undo').hidden = !last;
   if (last) { $('undo').dataset.id = last[0]; $('undo').textContent = (armed ? 'Confirmer : retirer ' : 'Annuler la dernière saisie : ') + pl(last[1].n, 'pompe'); }
@@ -277,7 +350,7 @@ async function connect(){
   } catch { clearTimeout(timer); state = 'local'; render(); }
 }
 
-function save(){ writeLocal(); armed = false; render(); sync(); }
+function save(){ writeLocal(); armed = false; render(); sync(); dispatchEvent(new Event('pompes-change')); }
 
 $('form').addEventListener('submit', ev => {
   ev.preventDefault();
@@ -413,6 +486,266 @@ window.claude?.hot?.snapshot(() => ({ reps: $('reps').value }));
 window.claude?.hot?.ready?.(d => { if (d?.reps) $('reps').value = d.reps; });
 render();
 connect();
+// Passerelle pour la rubrique Amis
+window.pompes = {
+  iso, dayNumber, validated, doneFor, MAX, START, buildCalendar, paintCells,
+  entries: () => entries,
+  total: () => sum(counted(entries, iso())),
+  merge(remote){ const next = merge(entries, remote); if (JSON.stringify(next) !== JSON.stringify(entries)) { entries = next; writeLocal(); render(); } },
+  replace(next){ entries = next; writeLocal(); render(); }
+};
+})();
+</script>
+<script type="module">
+const CONFIG = {
+  apiKey: "AIzaSyCeRi5fKTNqd8fgV3RnNquCz1qgDpl5qWA",
+  authDomain: "pompes-2027.firebaseapp.com",
+  projectId: "pompes-2027",
+  storageBucket: "pompes-2027.firebasestorage.app",
+  messagingSenderId: "318718076500",
+  appId: "1:318718076500:web:ed0f249ceb97a7662d6fc1"
+};
+const VERSION = '12.19.0';
+const $ = id => document.getElementById(id);
+const P = window.pompes;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const say = t => { $('amsg').textContent = t; };
+const fmt = n => n.toLocaleString('fr-FR');
+
+// Onglets
+function show(tab){
+  $('moi').hidden = tab !== 'moi'; $('amis').hidden = tab !== 'amis';
+  $('tabMoi').classList.toggle('on', tab === 'moi'); $('tabAmis').classList.toggle('on', tab === 'amis');
+  if (tab === 'amis') { closeFriend(); watchFriends(); }
+  scrollTo(0, 0);
+}
+$('tabMoi').onclick = () => show('moi');
+$('tabAmis').onclick = () => show('amis');
+
+// Invitation reçue par lien
+const fromLink = new URLSearchParams(location.search).get('ami');
+if (fromLink) { try { localStorage.setItem('pompesInvite', fromLink); } catch {} history.replaceState(null, '', location.pathname); }
+const pendingCode = () => { try { return localStorage.getItem('pompesInvite') || ''; } catch { return ''; } };
+const clearCode = () => { try { localStorage.removeItem('pompesInvite'); } catch {} };
+
+let fs, au, db, auth, user = null, mine = null, profile = null, links = [], opened = null, stops = [];
+const friends = new Map();   // uid -> { data, stop, hidden }
+let friendCells = null;
+
+function friendStats(d){
+  const today = P.iso();
+  const total = d.trial && today >= P.START ? 0 : Math.max(0, Math.min(d.total | 0, P.MAX));
+  return { total, day: P.dayNumber(today), ok: P.validated(total), share: total / P.MAX };
+}
+const pct = share => { const pc = 100 * share, n = pc < .1 ? 7 : 3; return (Math.floor(pc * 10 ** n) / 10 ** n).toLocaleString('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }) + ' %'; };
+function avatar(d){
+  const a = el('span', 'ava', (d.name || '?').slice(0, 1).toUpperCase());
+  if (typeof d.photo === 'string' && d.photo.startsWith('data:image/')) { const i = el('img'); i.src = d.photo; i.alt = ''; a.textContent = ''; a.append(i); }
+  return a;
+}
+
+function renderList(){
+  const box = $('list'); box.textContent = '';
+  const ids = [...friends.keys()];
+  if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Envoie ton lien d\u2019invitation.'));
+  for (const id of ids) {
+    const f = friends.get(id), d = f.data;
+    const card = el('section', 'card friend');
+    if (!d) card.append(el('p', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…'));
+    else {
+      const s = friendStats(d), head = el('div', 'fhead'), bar = el('div', 'bar'), i = el('i');
+      head.append(avatar(d), el('b', '', d.name || 'Ami'), el('span', 'hint', 'Jour ' + s.day));
+      i.style.width = 100 * s.share + '%'; bar.append(i);
+      const open = el('button', 'main', 'Voir son challenge'); open.type = 'button'; open.onclick = () => openFriend(id);
+      card.append(head, el('p', 'fnum', fmt(s.total) + ' / 66 795'), bar,
+        el('p', 'hint', pct(s.share) + ' · ' + s.ok + ' journées validées'), open);
+    }
+    const rm = el('button', 'link', 'Retirer cet ami'); rm.type = 'button';
+    rm.onclick = () => { if (rm.dataset.sure) removeFriend(id); else { rm.dataset.sure = 1; rm.textContent = 'Confirmer le retrait'; } };
+    card.append(rm); box.append(card);
+  }
+}
+
+function openFriend(id){ opened = id; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
+function closeFriend(){ opened = null; $('home').hidden = false; $('view').hidden = true; }
+$('back').onclick = closeFriend;
+function renderFriend(){
+  if (!opened) return;
+  const d = friends.get(opened)?.data;
+  if (!d) { closeFriend(); say('Ce challenge n\u2019est plus partagé.'); return; }
+  const s = friendStats(d), done = P.doneFor(s.total, s.day);
+  $('vname').textContent = d.name || 'Ami';
+  $('vday').textContent = 'Jour ' + s.day;
+  $('vdone').textContent = done; $('vgoal').textContent = s.day;
+  $('vdaybar').style.width = 100 * done / s.day + '%';
+  $('vtotal').textContent = fmt(s.total);
+  $('vbar').style.width = 100 * s.share + '%';
+  $('vpct').textContent = pct(s.share) + ' de l\u2019objectif 2027';
+  $('vvalid').textContent = s.ok;
+  friendCells ||= P.buildCalendar($('vdays'));
+  P.paintCells(friendCells, s.total, s.day);
+}
+
+// Lecture des profils amis, en direct
+function watchFriends(){
+  if (!user) return;
+  const wanted = new Set(links.map(l => l.members.find(m => m !== user.uid)));
+  for (const [id, f] of friends) if (!wanted.has(id)) { f.stop?.(); friends.delete(id); }
+  for (const id of wanted) {
+    let f = friends.get(id);
+    if (f && !f.hidden) continue;
+    if (!f) friends.set(id, f = {});
+    f.hidden = false;
+    f.stop = fs.onSnapshot(fs.doc(db, 'profiles', id),
+      snap => { f.data = snap.exists() ? snap.data() : null; renderList(); renderFriend(); },
+      () => { f.data = null; f.hidden = true; renderList(); renderFriend(); });
+  }
+  renderList(); renderFriend();
+}
+
+// Mes données : sauvegarde privée + profil partagé
+const same = (a, b) => JSON.stringify(Object.keys(a).sort().map(k => [k, a[k].n])) === JSON.stringify(Object.keys(b).sort().map(k => [k, b[k].n]));
+function pushMine(){
+  if (!user || !mine) return;
+  const e = P.entries(), fail = () => say('Sauvegarde en ligne impossible pour l\u2019instant.');
+  if (!same(e, mine.e || {})) fs.setDoc(fs.doc(db, 'users', user.uid), { e }, { merge: true }).catch(fail);
+  if (profile) {
+    const total = Math.min(P.total(), P.MAX), trial = P.iso() < P.START;
+    if (profile.total !== total || profile.trial !== trial) fs.setDoc(fs.doc(db, 'profiles', user.uid), { total, trial }, { merge: true }).catch(fail);
+  }
+}
+addEventListener('pompes-change', pushMine);
+
+function newCode(){
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(10)), n => abc[n % 32]).join('');
+}
+async function ensureCode(){
+  if (mine?.code) return mine.code;
+  const code = newCode();
+  await fs.setDoc(fs.doc(db, 'invites', code), { uid: user.uid, name: profile.name });
+  await fs.setDoc(fs.doc(db, 'users', user.uid), { code }, { merge: true });
+  mine = { ...mine, code };
+  return code;
+}
+async function removeFriend(id){
+  const del = k => fs.deleteDoc(fs.doc(db, 'links', k)).catch(() => {});
+  await Promise.all([del(id + '_' + user.uid), del(user.uid + '_' + id)]);
+  if (mine.code) {   // l'ancien code ne doit plus fonctionner
+    await fs.deleteDoc(fs.doc(db, 'invites', mine.code)).catch(() => {});
+    mine = { ...mine, code: '' };
+    await fs.setDoc(fs.doc(db, 'users', user.uid), { code: '' }, { merge: true });
+  }
+  say('Ami retiré. Ton ancien code ne fonctionne plus.');
+}
+
+function paintSharing(){
+  const on = !!profile?.sharing;
+  $('share').textContent = on ? 'Partage activé' : 'Partage désactivé';
+  $('share').classList.toggle('on', on); $('share').setAttribute('aria-pressed', on);
+  $('invite').disabled = !on;
+  $('me').textContent = ''; $('me').append(avatar(profile || {}), el('b', '', profile?.name || ''));
+}
+const setProfile = data => fs.setDoc(fs.doc(db, 'profiles', user.uid), data, { merge: true });
+$('share').onclick = () => setProfile({ sharing: !profile?.sharing }).catch(() => say('Impossible de changer le partage.'));
+$('invite').onclick = async () => {
+  try {
+    const code = await ensureCode(), url = location.origin + location.pathname + '?ami=' + code;
+    $('mycode').textContent = 'Ton code : ' + code;
+    const text = 'Rejoins mon challenge pompes 2027 ! Mon code : ' + code;
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(text + ' ' + url); say('Invitation copiée.'); }
+  } catch (e) { if (e?.name !== 'AbortError') say('Invitation impossible pour l\u2019instant.'); }
+};
+$('photo').onchange = async () => {
+  const file = $('photo').files[0]; if (!file) return;
+  try {
+    const img = await createImageBitmap(file), c = el('canvas'), side = Math.min(img.width, img.height);
+    c.width = c.height = 128;
+    c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
+    await setProfile({ photo: c.toDataURL('image/jpeg', .7) });
+  } catch { say('Cette photo n\u2019a pas pu être ajoutée.'); }
+  $('photo').value = '';
+};
+
+// Accepter une invitation
+let asking = null;
+async function lookup(code){
+  code = code.trim().toUpperCase(); if (!code || !user) return;
+  try {
+    const snap = await fs.getDoc(fs.doc(db, 'invites', code));
+    if (!snap.exists()) { clearCode(); say('Ce code n\u2019existe pas ou n\u2019est plus valable.'); return; }
+    const inv = snap.data();
+    if (inv.uid === user.uid) { clearCode(); return; }
+    asking = { code, uid: inv.uid };
+    $('asktext').textContent = (inv.name || 'Un ami') + ' t\u2019invite. En acceptant, il verra ton prénom, ta photo et ta progression, et toi la sienne.';
+    $('ask').hidden = false; show('amis');
+  } catch { say('Impossible de vérifier ce code.'); }
+}
+$('codeform').onsubmit = ev => { ev.preventDefault(); lookup($('code').value); $('code').value = ''; };
+$('refuse').onclick = () => { $('ask').hidden = true; asking = null; clearCode(); };
+$('accept').onclick = async () => {
+  const a = asking; if (!a) return;
+  try {
+    await setProfile({ sharing: true });
+    if (!links.some(l => l.members.includes(a.uid)))
+      await fs.setDoc(fs.doc(db, 'links', a.uid + '_' + user.uid), { members: [a.uid, user.uid], code: a.code });
+    $('ask').hidden = true; asking = null; clearCode(); say('Vous êtes amis 🎉');
+  } catch { say('L\u2019invitation n\u2019a pas pu être acceptée.'); }
+};
+
+// Compte
+const messages = { 'auth/email-already-in-use': 'Cette adresse a déjà un compte : touche « Se connecter ».', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/invalid-email': 'Adresse mail invalide.', 'auth/invalid-credential': 'Adresse ou mot de passe incorrect.', 'auth/network-request-failed': 'Pas de connexion internet.' };
+const oops = e => say(messages[e?.code] || 'Ça n\u2019a pas marché. Réessaie.');
+let wantedName = '';
+$('signup').onclick = async () => {
+  wantedName = $('pseudo').value.trim();
+  if (!wantedName) return say('Écris ton prénom ou pseudo.');
+  try { const r = await au.createUserWithEmailAndPassword(auth, $('mail').value.trim(), $('pass').value); await au.updateProfile(r.user, { displayName: wantedName.slice(0, 30) }); }
+  catch (e) { oops(e); }
+};
+$('login').onsubmit = ev => { ev.preventDefault(); au.signInWithEmailAndPassword(auth, $('mail').value.trim(), $('pass').value).catch(oops); };
+$('forgot').onclick = () => au.sendPasswordResetEmail(auth, $('mail').value.trim()).then(() => say('Mail de réinitialisation envoyé.'), oops);
+$('logout').onclick = () => au.signOut(auth);
+
+function start(u){
+  stops.forEach(s => s()); stops = [];
+  friends.forEach(f => f.stop?.()); friends.clear();
+  user = u; mine = profile = null; links = []; closeFriend(); say('');
+  $('login').hidden = !!u; $('account').hidden = !u; $('ask').hidden = true; $('mycode').textContent = ''; renderList();
+  if (!u) return;
+  $('pass').value = '';
+  // Un autre compte sur ce téléphone : on ne mélange pas les pompes
+  try { const prev = localStorage.getItem('pompesUid'); if (prev && prev !== u.uid) P.replace({}); localStorage.setItem('pompesUid', u.uid); } catch {}
+  const live = { includeMetadataChanges: true }, fail = () => say('Connexion à la base impossible.');
+  stops.push(fs.onSnapshot(fs.doc(db, 'users', u.uid), live, snap => {
+    if (snap.metadata.fromCache) return;
+    mine = snap.data() || {}; P.merge(mine.e || {}); pushMine();
+  }, fail));
+  let asked = false;
+  stops.push(fs.onSnapshot(fs.doc(db, 'profiles', u.uid), live, snap => {
+    if (!snap.exists()) {
+      if (!snap.metadata.fromCache) setProfile({ name: (wantedName || u.displayName || $('pseudo').value.trim() || 'Sans nom').slice(0, 30), photo: '', sharing: false, total: 0, trial: P.iso() < P.START }).catch(fail);
+      return;
+    }
+    profile = snap.data(); paintSharing(); pushMine();
+    if (!asked) { asked = true; if (pendingCode()) lookup(pendingCode()); }
+  }, fail));
+  stops.push(fs.onSnapshot(fs.query(fs.collection(db, 'links'), fs.where('members', 'array-contains', u.uid)),
+    snap => { links = snap.docs.map(d => d.data()); watchFriends(); }, fail));
+}
+
+(async () => {
+  if (!CONFIG && !window.__fb) { say('La rubrique Amis n\u2019est pas encore activée.'); $('login').hidden = true; return; }
+  if (fromLink) show('amis');
+  try {
+    const load = window.__fb || (name => import(`https://www.gstatic.com/firebasejs/${VERSION}/firebase-${name}.js`));
+    const [app, a, f] = await Promise.all(['app', 'auth', 'firestore'].map(load));
+    au = a; fs = f;
+    const fire = app.initializeApp(CONFIG);
+    auth = au.getAuth(fire); db = fs.getFirestore(fire);
+    au.onAuthStateChanged(auth, start);
+  } catch { say('Connexion impossible. Vérifie internet puis rouvre l\u2019appli.'); }
 })();
 </script>
 </body>
