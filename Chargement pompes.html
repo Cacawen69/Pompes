@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Challenge pompes 2027</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pompes 2027">
+<meta name="claude:search" content="Application mobile de suivi d'un défi de pompes sur 365 jours : une pompe de plus chaque jour. On saisit les répétitions faites et elles remplissent d'abord les jours incomplets. Tableau des 365 jours en vert, orange et gris.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Une colonne : saisie en haut, statistiques, puis les 365 jours */
+:root{color-scheme:light;--bg:#f3f4f2;--card:#fff;--ink:#121512;--mute:#5f665f;--line:#e0e3de;--ok:#16794a;--okbg:#d8f1e2;--part:#a14f00;--partbg:#ffe6c7;--off:#e7e9e5;--num:'Barlow Condensed','Arial Narrow',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e100e;--card:#191c19;--ink:#f1f3ef;--mute:#a0a89f;--line:#2b302b;--ok:#5bd99a;--okbg:#153d28;--part:#ffb05c;--partbg:#46290a;--off:#232723}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e100e;--card:#191c19;--ink:#f1f3ef;--mute:#a0a89f;--line:#2b302b;--ok:#5bd99a;--okbg:#153d28;--part:#ffb05c;--partbg:#46290a;--off:#232723}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+main{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* Verre translucide façon iPhone : fond coloré fixe, surfaces floutées, reflets sur les bords */
+:root{--glass:#ffffff8a;--edge:#ffffffd9;--shade:0 10px 30px -14px #1b3a2c40;--c1:#b9ecd0;--c2:#c4dcff;--c3:#ffdcc0;--line:#12151217;--off:#1215120f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:#ffffff14;--edge:#ffffff2b;--shade:0 12px 32px -14px #000c;--c1:#0f4a30;--c2:#172f5c;--c3:#4a2a14;--line:#ffffff1f;--off:#ffffff12}}
+:root[data-theme="dark"]{--glass:#ffffff14;--edge:#ffffff2b;--shade:0 12px 32px -14px #000c;--c1:#0f4a30;--c2:#172f5c;--c3:#4a2a14;--line:#ffffff1f;--off:#ffffff12}
+body::before{content:'';position:fixed;inset:-20px;z-index:-1;background:radial-gradient(60% 40% at 8% 6%,var(--c1),transparent 70%),radial-gradient(55% 38% at 98% 30%,var(--c2),transparent 70%),radial-gradient(65% 40% at 15% 72%,var(--c3),transparent 70%),radial-gradient(60% 38% at 90% 96%,var(--c1),transparent 70%),var(--bg)}
+body{background:transparent}
+html{background:var(--bg)}
+html body .card,html body .week,html body #trial,html body #save,html body .legend{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade)}
+html body .card{border-radius:30px}
+html body #save{align-self:center;margin:0;padding:6px 14px;border-radius:99px;color:var(--ink)}
+html body #trial{color:var(--part);border-radius:20px}
+html body input{border:1px solid var(--line);border-radius:99px;background:var(--glass);box-shadow:inset 0 2px 6px #0000000f}
+html body form button{border-radius:99px;box-shadow:inset 0 1px 0 #ffffff55,0 8px 18px -8px #0008}
+html body form button:active{transform:scale(.96)}
+html body .bar{box-shadow:inset 0 1px 2px #0000001a}
+html body .bar i{border-radius:9px;background:linear-gradient(90deg,var(--ok),color-mix(in srgb,var(--ok) 70%,#3fd0ff))}
+html body .legend{align-self:center;padding:8px 16px;border-radius:99px;margin-top:10px}
+html body .week{border-radius:99px;top:calc(env(safe-area-inset-top) + 6px);margin:10px -4px 0;padding:9px 3px}
+html body .d{border-radius:14px;box-shadow:inset 0 1px 0 var(--edge)}
+html body .d.now{box-shadow:0 0 0 1px var(--ink),var(--shade)}
+@media (prefers-reduced-transparency:reduce){html body :is(.card,.week,#trial,#save,.legend,input){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.d,.card,#save,.legend,.week,#trial{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html body :is(.d,.card,#save,.legend,.week,#trial){touch-action:pan-y;transition:border-radius .3s,box-shadow .35s}
+html body :is(.d,.card,#save,.legend,.week,#trial).pull{will-change:transform;box-shadow:inset 0 1px 0 var(--edge),-7px -3px 18px -4px #5ab4ff40,7px -3px 18px -4px #ff6fc838,7px 8px 20px -4px #ffc24a38,-7px 8px 20px -4px #4fe0a040}
+html body .d.pull{position:relative;z-index:2;border-radius:24px}
+#pop{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:28px;background:#0b0f0c40;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#pop[hidden]{display:none}
+#pop div{width:100%;max-width:340px;text-align:center;padding:30px 22px;border-radius:40px;background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid var(--edge);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:-14px -6px 40px -10px #5ab4ff55,14px -6px 40px -10px #ff6fc84d,14px 16px 44px -10px #ffc24a4d,-14px 16px 44px -10px #4fe0a055;animation:pop .45s cubic-bezier(.3,1.8,.4,1)}
+#pop span{display:block;font-size:60px;line-height:1.2}
+#pop strong{display:block;font:700 46px/1.02 var(--num);margin:8px 0 10px;text-wrap:balance}
+#pop p{color:var(--mute)}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h1{font:700 40px/1 var(--num)}
+.date,#save{color:var(--mute);font-size:13px}
+header{padding:0 4px}
+.date::first-letter{text-transform:uppercase}
+#save{text-align:center;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 1px 2px #0000000a,0 8px 24px -16px #00000026}
+.today{text-align:center}
+.big{font:700 96px/.95 var(--num);font-variant-numeric:tabular-nums}
+.big small{font-size:44px;color:var(--mute)}
+.bar{height:8px;border-radius:9px;background:var(--off);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+#status{font-weight:600;margin-top:14px;text-wrap:balance}
+#next{color:var(--mute);font-size:14px;margin-top:2px}
+form{display:flex;gap:8px;margin-top:18px}
+input{flex:1;min-width:0;height:60px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:700 32px var(--num);text-align:center}
+input::placeholder{color:var(--mute);font:400 16px system-ui}
+button{font:600 17px system-ui;border:0;border-radius:14px;cursor:pointer}
+form button{height:60px;padding:0 22px;background:var(--ink);color:var(--bg)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+#msg{font-size:14px;margin-top:10px;text-wrap:balance}
+#msg:empty{display:none}
+#undo{margin-top:4px;background:none;color:var(--mute);font-size:14px;font-weight:400;text-decoration:underline;padding:8px}
+#trial{background:var(--partbg);color:var(--part);border-radius:14px;padding:10px 14px;font-size:14px}
+</style>
+<header><h1 id="day">Jour 1</h1><span class="date" id="date"></span></header>
+<p id="save" role="status">Chargement…</p>
+<p id="trial" hidden></p>
+<section class="card today" aria-live="polite">
+  <div class="big"><span id="done">0</span><small>/<span id="goal">1</span></small></div>
+  <div class="bar"><i id="daybar"></i></div>
+  <p id="status"></p>
+  <p id="next"></p>
+  <form id="form">
+    <input id="reps" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="5" placeholder="Pompes faites" aria-label="Nombre de pompes faites">
+    <button type="submit" id="add">Ajouter</button>
+  </form>
+  <p id="msg"></p>
+  <button type="button" id="undo" hidden></button>
+</section>
+<style>
+.stats .card{display:flex;justify-content:space-between;align-items:center;padding:12px 20px}
+.stats b{font:700 36px/1 var(--num);font-variant-numeric:tabular-nums;color:var(--ok)}
+.stats span{color:var(--mute);font-size:14px}
+.goal h3{font-size:13px;letter-spacing:.06em;color:var(--mute)}
+.goal .count{font:700 52px/1.1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.goal .count small{font-size:28px;color:var(--mute)}
+.goal p{color:var(--mute);font-size:13px;margin-top:6px;text-align:right}
+</style>
+<section class="card goal">
+  <h3>POMPES RÉALISÉES</h3>
+  <div class="count"><span id="total">0</span> <small>/ 66 795</small></div>
+  <div class="bar"><i id="goalbar"></i></div>
+  <p id="goalpct">0,0000000 % de l'objectif 2027</p>
+</section>
+<div class="stats">
+  <div class="card"><span>Journées validées</span><b id="valid">0</b></div>
+</div>
+<style>
+.legend{display:flex;justify-content:center;gap:18px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.month{grid-column:1/-1;display:flex;align-items:center;gap:10px;font:700 24px var(--num);margin:18px 0 6px}
+.month:first-child{margin-top:4px}
+.month::after{content:'';flex:1;height:1px;background:var(--line)}
+.week{position:sticky;top:env(safe-area-inset-top);z-index:1;background:var(--bg);padding:8px 0;margin-top:8px;text-align:center;font-size:12px;font-weight:600;color:var(--mute)}
+.d{border-radius:10px;background:var(--off);color:var(--mute);text-align:center;padding:6px 0;border:2px solid transparent}
+.d em{display:block;font:normal 10px system-ui;white-space:nowrap}
+.d s{display:block;text-decoration:none;font:600 10px system-ui;white-space:nowrap;opacity:.85}
+.d b{display:block;font:700 14px/1.3 var(--num);font-variant-numeric:tabular-nums}
+.d.ok{background:var(--okbg);color:var(--ok)}
+.d.part{background:var(--partbg);color:var(--part)}
+.d.now{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+</style>
+<div class="legend"><span><i style="background:var(--ok)"></i>Validé ✅</span><span><i style="background:var(--part)"></i>En cours</span><span><i style="background:var(--mute)"></i>À faire</span></div>
+<div>
+  <div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+  <div class="grid" id="days"></div>
+</div>
+</main>
+<div id="pop" hidden role="alertdialog" aria-labelledby="poptitle"><div><span id="popicon"></span><strong id="poptitle"></strong><p id="poptext"></p></div></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script id="logic">
+const DAYS = 365, MAX = DAYS * (DAYS + 1) / 2, START = '2027-01-01';
+const before = d => d * (d - 1) / 2;                       // pompes nécessaires avant le jour d
+const doneFor = (total, d) => Math.max(0, Math.min(d, total - before(d)));
+function validated(total){ let n = Math.floor((Math.sqrt(8 * Math.min(total, MAX) + 1) - 1) / 2); return Math.min(n, DAYS); }
+function dayNumber(iso){                                   // iso = AAAA-MM-JJ ; 1er janvier 2027 = jour 1
+  const n = Math.round((Date.parse(iso) - Date.parse(START)) / 864e5) + 1;
+  return Math.max(1, Math.min(DAYS, n));
+}
+// Fusion par identifiant : une saisie n'est comptée qu'une fois, une annulation (n = 0) l'emporte
+function merge(a, b){
+  const out = Object.assign({}, a);
+  for (const id in b) if (!out[id] || b[id].n < out[id].n) out[id] = b[id];
+  return out;
+}
+// Avant le 1er janvier : essais. Ensuite, les essais ne comptent plus.
+function counted(entries, today){
+  return Object.entries(entries).filter(([, e]) => e.n > 0 && (today >= START ? e.d >= START : true));
+}
+const sum = list => list.reduce((s, [, e]) => s + e.n, 0);
+</script>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const KEY = 'pompes2027';
+const fmt = n => n.toLocaleString('fr-FR');
+const pl = (n, w) => fmt(n) + ' ' + w + (n > 1 ? 's' : '');
+const iso = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+let entries = {}, pending = null, armed = false, storageOk = true;
+let col = null, remote = null, state = 'loading';
+
+const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+function writeLocal(){ try { localStorage.setItem(KEY, JSON.stringify(entries)); storageOk = true; } catch { storageOk = false; } }
+entries = readLocal();
+
+// Construction du tableau des 365 jours
+const cells = [];
+for (let d = 1; d <= DAYS; d++) {
+  const date = new Date(2027, 0, d);
+  if (date.getDate() === 1) {                // séparation de mois, puis cases vides jusqu'au bon jour
+    const name = date.toLocaleDateString('fr-FR', { month: 'long' });
+    const h = document.createElement('h2');
+    h.className = 'month'; h.textContent = name[0].toUpperCase() + name.slice(1);
+    $('days').append(h);
+    for (let i = (date.getDay() + 6) % 7; i > 0; i--) $('days').append(document.createElement('span'));
+  }
+  const c = document.createElement('div');
+  c.innerHTML = '<s></s><em></em><b></b>';
+  c.children[0].textContent = date.getDate();
+  $('days').append(c); cells.push(c);
+}
+
+function render(){
+  const today = iso(), day = dayNumber(today);
+  const list = counted(entries, today), total = sum(list);
+  const done = doneFor(total, day), ok = validated(total);
+  $('day').textContent = 'Jour ' + day;
+  $('date').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('trial').hidden = today >= START;
+  $('trial').textContent = 'Mode essai : le challenge commence le 1er janvier 2027. Les saisies faites avant seront remises à zéro.';
+  $('done').textContent = done; $('goal').textContent = day;
+  $('daybar').style.width = 100 * done / day + '%';
+  const late = before(day + 1) - total;
+  $('status').textContent = total >= MAX ? 'Challenge terminé, bravo ! 🎉'
+    : late <= 0 ? (ok > day ? '✅ ' + pl(ok - day, 'jour') + " d'avance" : '✅ Journée validée')
+    : late > day - done ? pl(late, 'pompe') + ' à faire pour être à jour (retard inclus)'
+    : 'Encore ' + pl(late, 'pompe') + " aujourd'hui";
+  const nx = ok + 1;
+  $('next').textContent = total < MAX && nx !== day ? 'Prochain à compléter : jour ' + nx + ' (' + doneFor(total, nx) + '/' + nx + ')' : '';
+  $('total').textContent = fmt(total); $('valid').textContent = ok;
+  const share = Math.min(total, MAX) / MAX;
+  $('goalbar').style.width = 100 * share + '%';
+  const pc = 100 * share, dec = pc < .1 ? 7 : 3;   // 7 chiffres sous 0,1 %, puis 3
+  $('goalpct').textContent = (Math.floor(pc * 10 ** dec) / 10 ** dec).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + " % de l'objectif 2027";
+  cells.forEach((c, i) => {
+    const d = i + 1, n = doneFor(total, d);
+    c.className = 'd' + (n === d ? ' ok' : n ? ' part' : '') + (d === day ? ' now' : '');
+    c.children[1].textContent = 'J' + d + (n === d ? '✓' : '');
+    c.children[2].textContent = n + '/' + d;
+  });
+  const last = list.sort((a, b) => b[1].t - a[1].t)[0];
+  $('undo').hidden = !last;
+  if (last) { $('undo').dataset.id = last[0]; $('undo').textContent = (armed ? 'Confirmer : retirer ' : 'Annuler la dernière saisie : ') + pl(last[1].n, 'pompe'); }
+  $('save').textContent =
+      state === 'loading' ? 'Chargement de ta sauvegarde…'
+    : state === 'synced' ? '✓ Sauvegardé sur ton compte'
+    : state === 'saving' ? 'Sauvegarde en cours…'
+    : storageOk ? '✓ Enregistré sur ce téléphone'
+    : "⚠️ Sauvegarde impossible : quitte la navigation privée.";
+}
+
+// Sauvegarde en ligne : un document par mois, privé
+let syncing = false, again = false;
+async function sync(){
+  if (!col || !remote) return;                 // rien n'est écrit avant d'avoir lu le serveur
+  if (syncing) { again = true; return; }
+  syncing = true;
+  try {
+    do {
+      again = false;
+      const months = {};
+      for (const [id, e] of Object.entries(entries)) {
+        const m = e.d.slice(0, 7), r = remote[m] && remote[m][id];
+        if (!r || r.n > e.n) (months[m] ||= {})[id] = e;
+      }
+      for (const m in months) {
+        state = 'saving'; render();
+        if (remote[m]) await col.doc(m).update({ e: months[m] });
+        else await col.doc(m).set({ e: months[m] });
+        remote[m] = merge(remote[m] || {}, months[m]);
+      }
+    } while (again);
+    state = 'synced';
+  } catch { state = 'local'; }
+  syncing = false; render();
+}
+
+async function connect(){
+  if (!window.claude) { state = 'local'; render(); return; }
+  const timer = setTimeout(() => { if (state === 'loading') { state = 'local'; render(); } }, 10000);
+  try {
+    const [db, user] = await Promise.all([window.claude?.use('db'), window.claude?.use('user')]);
+    const uid = db && user && await user.id();
+    if (!uid) throw 0;
+    col = db.collection('data/users/' + uid);
+    col.onSnapshot(snap => {
+      const docs = {};
+      let all = {};
+      snap.docs.forEach(s => { docs[s.id] = s.data().e || {}; all = merge(all, docs[s.id]); });
+      entries = merge(entries, all); writeLocal();
+      if (!snap.metadata.fromCache) { remote = docs; clearTimeout(timer); if (!syncing) state = 'synced'; sync(); }
+      render();
+    }, () => { state = 'local'; remote = null; render(); });
+  } catch { clearTimeout(timer); state = 'local'; render(); }
+}
+
+function save(){ writeLocal(); armed = false; render(); sync(); }
+
+$('form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const raw = $('reps').value.trim(), n = Number(raw);
+  if (!/^\d+$/.test(raw) || n < 1) { $('msg').textContent = 'Entre un nombre entier, par exemple 25.'; return; }
+  const today = iso(), old = sum(counted(entries, today));
+  if (old + n > MAX) { $('msg').textContent = 'Il ne reste que ' + pl(MAX - old, 'pompe') + ' dans le challenge.'; return; }
+  if (n > 500 && pending !== n) { pending = n; $('msg').textContent = fmt(n) + " pompes, c'est beaucoup. Touche encore « Ajouter » pour confirmer."; return; }
+  pending = null;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  entries = merge(entries, readLocal());
+  entries[id] = { n, d: today, t: Date.now() };
+  const a = validated(old), b = validated(old + n), rest = doneFor(old + n, b + 1);
+  let m = '+' + pl(n, 'pompe') + '.';
+  if (b > a) m += b - a === 1 ? ' Jour ' + b + ' validé ✅' : ' Jours ' + (a + 1) + ' à ' + b + ' validés ✅';
+  if (rest && b < DAYS) m += ' Jour ' + (b + 1) + ' : ' + rest + '/' + (b + 1) + '.';
+  $('msg').textContent = m;
+  $('reps').value = ''; $('reps').blur();
+  save();
+});
+
+$('undo').addEventListener('click', () => {
+  if (!armed) { armed = true; render(); return; }
+  const id = $('undo').dataset.id;
+  if (entries[id]) entries[id] = { ...entries[id], n: 0 };
+  $('msg').textContent = 'Saisie annulée.';
+  save();
+});
+
+// Messages à l'appui long sur un jour
+let popTimer, popAt = 0, rain = 0;
+function closePop(){ clearTimeout(popTimer); cancelAnimationFrame(rain); $('pop').hidden = true; const c = $('confetti'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('confetti'), g = c.getContext('2d'), r = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  c.width = W * r; c.height = H * r;
+  const colors = ['#34c759', '#0a84ff', '#ff375f', '#ffd60a', '#bf5af2', '#ff9f0a'];
+  const bits = Array.from({ length: 160 }, (_, i) => ({ x: W / 2, y: H * .45, vx: (Math.random() - .5) * 15, vy: -Math.random() * 17 - 3, s: 6 + Math.random() * 7, a: Math.random() * 6, c: colors[i % 6] }));
+  const start = performance.now(); let last = start;
+  const step = now => {
+    const dt = Math.min(3, (now - last) / 16.7); last = now;
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+    for (const p of bits) {
+      p.vy += .38 * dt; p.vx *= .99; p.x += p.vx * dt; p.y += Math.min(p.vy, 7) * dt; p.a += .15 * dt;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2 * Math.abs(Math.cos(p.a * 2)) + 2); g.restore();
+    }
+    if (now - start < 2600) rain = requestAnimationFrame(step); else g.clearRect(0, 0, W, H);
+  };
+  rain = requestAnimationFrame(step);
+}
+function showDay(cell){
+  const d = cells.indexOf(cell) + 1; if (!d) return;
+  const n = doneFor(sum(counted(entries, iso())), d);
+  const [icon, title, text] =
+      n === d ? ['🏆', 'Jour validé !', 'Jour ' + d + ' : ' + n + '/' + d + '. Propre, chef. 💪']
+    : n ? ['🫵', 'Va faire tes pompes !', 'Jour ' + d + ' : ' + n + '/' + d + '. Il en manque ' + (d - n) + ", elles vont pas se faire toutes seules."]
+    : ['🤨', "T'as pas validé ça. Non.", "C'est pas sérieux, ça. Jour " + d + ' : 0/' + d + '.'];
+  closePop(); $('popicon').textContent = icon; $('poptitle').textContent = title; $('poptext').textContent = text;
+  $('pop').hidden = false; popAt = Date.now(); navigator.vibrate?.(30);
+  if (n === d) confetti();
+  popTimer = setTimeout(closePop, 3500);
+}
+$('pop').addEventListener('click', () => { if (Date.now() - popAt > 500) closePop(); });
+
+// Bulles élastiques : un ressort calculé à chaque image. Sur les côtés : immédiat. Vers le haut ou le bas : appui court, sinon la page défile.
+{ const live = new Map();
+  let el = null, x0 = 0, y0 = 0, on = false, moved = false, wait, long, frame = 0, last = 0;
+  function paint(node, p){
+    const day = node.classList.contains('d');
+    const max = day ? 42 : 9, stretch = day ? .6 : .035, grow = day ? .12 : .012;
+    const r = Math.hypot(p.x, p.y), ux = r ? p.x / r : 0, uy = r ? p.y / r : 0, k = stretch * Math.min(1.2, r), base = 1 + grow * p.l;
+    // matrice symétrique : étire dans le sens du doigt, sans angle qui saute
+    node.style.transform = `matrix(${base + k * (ux * ux - .45 * uy * uy)},${1.45 * k * ux * uy},${1.45 * k * ux * uy},${base + k * (uy * uy - .45 * ux * ux)},${p.x * max},${p.y * max})`;
+  }
+  function tick(now){
+    const steps = Math.max(1, Math.min(6, Math.round((now - last) / 8))); last = now;   // même vitesse à 60 ou 120 Hz
+    for (const [node, p] of live) {
+      for (let i = 0; i < steps; i++) {
+        const stiff = p.held ? .12 : .055, damp = p.held ? .66 : .87;
+        for (const [v, pos, target] of [['vx', 'x', p.tx], ['vy', 'y', p.ty], ['vl', 'l', p.held ? 1 : 0]]) {
+          p[v] = (p[v] + (target - p[pos]) * stiff) * damp; p[pos] += p[v];
+        }
+      }
+      if (!p.held && Math.abs(p.x) + Math.abs(p.y) + Math.abs(p.l) + Math.abs(p.vx) + Math.abs(p.vy) < .004) {
+        node.style.transform = ''; node.classList.remove('pull'); live.delete(node);
+      } else paint(node, p);
+    }
+    frame = live.size ? requestAnimationFrame(tick) : 0;
+  }
+  function lift(){
+    if (!el || on) return;
+    clearTimeout(wait); on = true; el.classList.add('pull');
+    const p = live.get(el) || { x: 0, y: 0, l: 0, vx: 0, vy: 0, vl: 0 };
+    Object.assign(p, { held: true, tx: 0, ty: 0 }); live.set(el, p);
+    if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  }
+  const start = (target, x, y) => {
+    if (target.closest?.('input,button')) return;
+    el = target.closest?.('.d,.card,#save,.legend,.week,#trial'); if (!el) return;
+    x0 = x; y0 = y; moved = false;
+    wait = setTimeout(lift, 140);
+    if (el.classList.contains('d')) long = setTimeout(() => { if (!moved) { const cell = el; end(); showDay(cell); } }, 550);
+  };
+  const move = (x, y, ev) => {
+    if (!el) return;
+    const dx = x - x0, dy = y - y0, r = Math.hypot(dx, dy);
+    if (r > 8) { moved = true; clearTimeout(long); }
+    if (!on) {
+      if (Math.abs(dx) > 4 && Math.abs(dx) > Math.abs(dy)) lift();
+      else { if (r > 8) end(); return; }
+    }
+    if (ev.cancelable) ev.preventDefault();
+    const p = live.get(el), soft = r ? (1 - Math.exp(-r / 80)) / r : 0;
+    p.tx = dx * soft; p.ty = dy * soft;
+  };
+  const end = () => {
+    clearTimeout(wait); clearTimeout(long);
+    const p = live.get(el); if (p) Object.assign(p, { held: false, tx: 0, ty: 0 });
+    el = null; on = false;
+  };
+  document.addEventListener('touchstart', e => { end(); if (e.touches.length === 1) start(e.target, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  document.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  document.addEventListener('mousedown', e => start(e.target, e.clientX, e.clientY));
+  addEventListener('mousemove', e => move(e.clientX, e.clientY, e)); addEventListener('mouseup', end);
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
+}
+
+addEventListener('storage', () => { entries = merge(entries, readLocal()); render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
+setInterval(render, 60000);                    // passage à minuit
+window.claude?.hot?.snapshot(() => ({ reps: $('reps').value }));
+window.claude?.hot?.ready?.(d => { if (d?.reps) $('reps').value = d.reps; });
+render();
+connect();
+})();
+</script>
+</body>
+</html>
