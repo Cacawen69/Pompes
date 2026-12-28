@@ -189,21 +189,22 @@ html.petting{overflow:hidden}
 #pflames{font:700 24px var(--num)}
 #pempty{text-align:center}
 #pchoose{width:100%;height:46px;margin-top:8px;border-radius:99px;background:var(--ink);color:var(--bg)}
-#pview,#pick{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;background:var(--bg);animation:petin .42s cubic-bezier(.32,.72,0,1)}
-#pview[hidden],#pick[hidden],#ptoast[hidden]{display:none}
+#pview,#cview,#pick{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;background:var(--bg);animation:petin .42s cubic-bezier(.32,.72,0,1)}
+#cview[hidden],#cam[hidden],#cam [hidden],#pview[hidden],#pick[hidden],#ptoast[hidden]{display:none}
 @keyframes petin{from{opacity:0;transform:scale(.94) translateY(18px)}}
-#pview header,#pick header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 6px;margin:0}
-#pview header div,#pick header b{flex:1;text-align:center}
-#pview header b{display:block;font:700 28px var(--num)}
+#pview header,#cview header,#pick header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 6px;margin:0}
+#pview header div,#cview header div,#pick header b{flex:1;text-align:center}
+#pview header b,#cview header b{display:block;font:700 28px var(--num)}
 .round{width:40px;height:40px;flex:none;border-radius:50%;background:var(--off);color:var(--ink);font-size:20px}
 .round.on{background:var(--ink);color:var(--bg)}
-#pscroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
-#pstagebox{position:relative;margin:0 10px;border-radius:36px;background:radial-gradient(70% 60% at 50% 40%,#ffffffa0,#ffffff20 70%),linear-gradient(160deg,#b9ecd055,#c4dcff66,#ffdcc055);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff9}
-@media (prefers-color-scheme:dark){#pstagebox{background:radial-gradient(70% 60% at 50% 40%,#ffffff26,#ffffff08 70%),linear-gradient(160deg,#0f4a3055,#172f5c66,#4a2a1455)}}
-#pbig{display:block;width:100%;height:52vh;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
-#ptools{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
-#pbody{padding:4px 18px}
-#pbody h3{font:700 13px system-ui;letter-spacing:.08em;color:var(--mute);margin:18px 0 8px}
+#pscroll,#cscroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+#pstagebox,#cstagebox{position:relative;margin:0 10px;border-radius:36px;background:radial-gradient(70% 60% at 50% 40%,#ffffffa0,#ffffff20 70%),linear-gradient(160deg,#b9ecd055,#c4dcff66,#ffdcc055);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff9}
+@media (prefers-color-scheme:dark){#pstagebox,#cstagebox{background:radial-gradient(70% 60% at 50% 40%,#ffffff26,#ffffff08 70%),linear-gradient(160deg,#0f4a3055,#172f5c66,#4a2a1455)}}
+#pbig,#cbig{display:block;width:100%;height:52vh;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#ptools,#ctools{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+#pbody,#cbody{padding:4px 18px}
+#cbody .row{justify-content:space-between;padding:4px 0}
+#pbody h3,#cbody h3{font:700 13px system-ui;letter-spacing:.08em;color:var(--mute);margin:18px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{padding:9px 14px;border-radius:99px;background:var(--off);color:var(--ink);font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg)}
@@ -219,6 +220,33 @@ html.petting{overflow:hidden}
 .tile.locked::after{content:'🔒';position:absolute;top:8px;right:10px;font-size:12px;opacity:.6}
 #ptoast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:15;padding:13px;border-radius:20px;background:var(--ink);color:var(--bg);text-align:center;font-weight:600;animation:petin .4s}
 #velo>div{animation:petin .34s cubic-bezier(.32,.72,0,1)}
+.swap{animation:petin .7s cubic-bezier(.32,.72,0,1)}
+.carimg{width:96px;height:60px;object-fit:contain;flex:none}
+.carcard .carbtn{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;background:none;color:inherit;font:inherit}
+.carcard .carimg{width:220px;height:134px}
+#cbanner{display:flex;align-items:center;gap:10px;margin:0 10px;padding:4px 12px;border-radius:22px;background:var(--off);cursor:pointer;flex:none}
+#cbanner:empty{display:none}
+#cbanner b,#cbanner small{display:block}
+#cbanner small{color:var(--mute)}
+#composer #certbtn{background:var(--off)}
+#msgs .bubble.cert{border:2px solid var(--ok);font-weight:700}
+#certme{width:100%;height:46px;margin-top:10px;border-radius:99px;background:var(--off);color:var(--ink)}
+#cam{position:fixed;inset:0;z-index:13;display:flex;flex-direction:column;background:#0c0e0d;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto}
+#cam header{display:flex;align-items:center;gap:10px;margin:0}
+#cam header b{flex:1;text-align:center}
+#cam .round{background:#ffffff22;color:#fff}
+#camintro,#camdone{margin:auto 0;text-align:center}
+#camintro p,#camdone p{margin-top:10px}
+#cam .big2{width:100%;height:52px;margin-top:14px;border-radius:99px;background:#fff;color:#111;font-weight:700}
+#camlive{flex:1;display:flex;flex-direction:column;gap:10px;margin-top:10px;min-height:0}
+#camstage{position:relative;flex:1;min-height:260px;border-radius:30px;overflow:hidden;background:#000}
+#camvideo,#camdraw{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+#camnum{position:absolute;top:8px;left:0;right:0;text-align:center;font:700 90px/1 var(--num);text-shadow:0 2px 12px #000}
+#camwhy{position:absolute;bottom:10px;left:10px;right:10px;text-align:center;padding:8px;border-radius:18px;background:#0009}
+#knees{position:absolute;left:16px;right:16px;top:34%;padding:20px;border-radius:28px;text-align:center;font:700 20px/1.3 system-ui;background:#ffffffd9;color:#111;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #fff;animation:petin .35s,shake .5s .35s 2}
+@keyframes shake{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+#camlive .row button{flex:1;margin-top:0}
+#camcount{font:700 110px/1 var(--num);color:#5bd99a}
 #velo{position:fixed;inset:0;z-index:14;display:flex;align-items:center;justify-content:center;padding:26px;background:#0b0f0c55;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #velo[hidden]{display:none}
 #velo>div{max-width:340px;max-height:100%;overflow:auto;text-align:center;padding:28px 22px;border-radius:40px;background:color-mix(in srgb,var(--card) 74%,transparent);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff8,inset 3px 0 8px -4px #7fd4ff90,inset -3px 0 8px -4px #ff8fd890,0 24px 60px -20px #0008;-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);animation:pop .45s cubic-bezier(.3,1.5,.6,1)}
@@ -310,6 +338,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <div id="pempty"><b>Mon compagnon 3D</b><p class="hint">Chaque journée validée le fait grandir.</p><button type="button" id="pchoose">Choisir mon compagnon</button></div>
   <div id="pfull" hidden><button type="button" id="popen" aria-label="Ouvrir mon compagnon en 3D"><canvas id="pmini" width="236" height="224"></canvas><div><b id="pname"></b><span class="hint" id="pstage"></span><div id="pflames"></div><div class="bar"><i id="pbar"></i></div><span class="hint" id="pnext"></span></div></button></div>
 </section>
+<button type="button" id="certme">💪 Pompes certifiées</button>
 <div class="legend"><span><i style="background:var(--ok)"></i>Validé ✅</span><span><i style="background:var(--part)"></i>En cours</span><span><i style="background:var(--mute)"></i>À faire</span></div>
 <div>
   <div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
@@ -380,7 +409,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 <div id="chat" hidden>
   <div id="chead"><button type="button" id="cback" aria-label="Retour">‹</button><div id="cwho"></div><span class="flame" id="cflame"></span><button type="button" id="cinfo" aria-label="Flamme et membres">ⓘ</button></div>
   <div id="msgs" aria-live="polite"></div>
-  <form id="composer"><input type="text" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"><button type="submit" aria-label="Envoyer">↑</button></form>
+  <div id="cbanner"></div>
+  <form id="composer"><button type="button" id="certbtn" aria-label="Pompes certifiées">💪</button><input type="text" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"><button type="submit" aria-label="Envoyer">↑</button></form>
 </div>
 <div id="info" hidden>
   <div id="ihead"><button type="button" id="iback" aria-label="Retour">‹</button><b id="iwho"></b></div>
@@ -396,6 +426,21 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 </div>
 <div id="pick" hidden role="dialog" aria-labelledby="picktitle"><header><button type="button" class="round" id="pickback" aria-label="Retour">‹</button><b id="picktitle"></b><span class="round" style="visibility:hidden"></span></header><div id="pgrid"></div></div>
 <p id="ptoast" role="status" hidden></p>
+<div id="cview" hidden role="dialog" aria-label="Voiture collective">
+  <div id="cscroll">
+    <header><button type="button" class="round" id="cclose" aria-label="Fermer">‹</button><div><b id="ctitle"></b><span class="hint" id="csub"></span></div><span class="round" style="visibility:hidden"></span></header>
+    <div id="cstagebox"><canvas id="cbig" aria-label="Voiture en 3D : glisse pour la tourner, pince pour zoomer"></canvas>
+      <div id="ctools"><button type="button" class="round" id="cauto" aria-label="Rotation automatique">⟳</button><button type="button" class="round" id="creset" aria-label="Revenir à la vue de départ">⌖</button></div></div>
+    <div id="cbody"></div>
+  </div>
+</div>
+<div id="cam" hidden role="dialog" aria-label="Pompes certifiées">
+  <header><button type="button" class="round" id="camclose" aria-label="Fermer">×</button><b>POMPES CERTIFIÉES</b><span class="round" style="visibility:hidden"></span></header>
+  <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Activer la caméra</button></div>
+  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
+    <div class="row"><button type="button" class="big2" id="campause">Pause</button><button type="button" class="big2" id="camend">Terminer</button></div></div>
+  <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend"></button><button type="button" class="big2" id="camok">Terminé</button></div>
+</div>
 <div id="velo" hidden role="alertdialog" aria-labelledby="velotitle"><div>
   <svg width="84" height="58" viewBox="0 0 84 58" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19" cy="39" r="14"/><circle cx="65" cy="39" r="14"/><path d="M19 39l13-22h24l9 22M32 17l11 22h-24M43 39l13-22-4-10h9M27 12h10"/><path d="M10 5l64 48" stroke="#ff453a" stroke-width="5"/></svg><strong id="velotitle">🚨 ALERTE COMPAGNON 🚨</strong>
   <p>Par respect pour le créateur de cette application, victime d’un vol de vélo, cette catégorie est actuellement indisponible.</p>
@@ -715,6 +760,7 @@ window.pompes = {
   iso, dayNumber, validated, doneFor, MAX, START, buildCalendar, paintCells,
   entries: () => entries,
   total: () => sum(counted(entries, iso())),
+  add(id, n){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now() }; save(); },
   merge(remote){ const next = merge(entries, remote); if (JSON.stringify(next) !== JSON.stringify(entries)) { entries = next; writeLocal(); render(); } },
   replace(next){ entries = next; writeLocal(); render(); }
 };
@@ -942,7 +988,9 @@ function model(c, k, dressed = true) {
 }
 
 // ── moteur 3D (WebGL, sans bibliothèque) ──
+const CUSTOM = {};   // formes ajoutées (carrosseries)
 function mesh(shape) {
+  if (CUSTOM[shape]) return CUSTOM[shape];
   const v = [], quad = (f, nu, nv) => { for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = f(i / nu, j / nv), b = f((i + 1) / nu, j / nv), c = f((i + 1) / nu, (j + 1) / nv), d = f(i / nu, (j + 1) / nv); v.push(...a, ...b, ...c, ...a, ...c, ...d); } };
   const TAU = 6.283185;
   if (shape === 'sphere') quad((u, w) => { const a = u * TAU, b = w * Math.PI - Math.PI / 2, n = [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)]; return [...n, ...n]; }, 24, 16);
@@ -969,7 +1017,7 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
   const set = parts => {
     st.parts = parts.map(o => ({ ...o, R: rot(o.r), rgb: [1, 3, 5].map(i => parseInt(o.c.slice(i, i + 2), 16) / 255) }));
     const lo = [9, 9, 9], hi = [-9, -9, -9];
-    for (const o of st.parts) { if (o.spin) continue; const ext = o.s === 'box' || o.s === 'cyl' || o.s === 'cone' ? [.5, .5, .5] : [1, 1, 1]; if (o.s === 'cyl' || o.s === 'cone') ext[0] = ext[2] = 1;
+    for (const o of st.parts) { if (o.spin) continue; if (o.box) { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], o.box[0][i]); hi[i] = Math.max(hi[i], o.box[1][i]); } continue; } const ext = o.s === 'box' || o.s === 'cyl' || o.s === 'cone' ? [.5, .5, .5] : [1, 1, 1]; if (o.s === 'cyl' || o.s === 'cone') ext[0] = ext[2] = 1;
       for (let i = 0; i < 3; i++) { const e = Math.abs(o.R[i] * o.sz[0]) * ext[0] + Math.abs(o.R[3 + i] * o.sz[1]) * ext[1] + Math.abs(o.R[6 + i] * o.sz[2]) * ext[2]; lo[i] = Math.min(lo[i], o.p[i] - e * .85); hi[i] = Math.max(hi[i], o.p[i] + e * .85); } }
     st.c = lo.map((v, i) => (v + hi[i]) / 2); st.r = Math.max(.35, Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2); st.floor = lo[1];
     draw(0);
@@ -1090,6 +1138,7 @@ $p('pauto').onclick = () => { if (!big) return; big.state.auto = !big.state.auto
 $p('velook').onclick = () => { $p('velo').hidden = true; };
 addEventListener('pompes-change', paint);
 document.addEventListener('visibilitychange', () => { if (document.hidden) big?.stop(); else { paint(); if (!$p('pview').hidden) big?.start(); } });
+P.three = { view3d, CUSTOM };
 window.__pet = { CATS, DAYS, model, mini: () => mini, big: () => big };
 paint();
 }
@@ -1455,7 +1504,7 @@ function watchMessages(){
   for (const [id, v] of lastMsg) if (!wanted.has(id)) { v.stops.forEach(s => s()); lastMsg.delete(id); if (chatWith === id) closeChat(); if (infoFor === id) closeInfo(); }
   for (const id of wanted) {
     if (lastMsg.has(id)) continue;
-    const v = { msg: null, ready: false, marks: [], restores: [], stops: [] }; lastMsg.set(id, v);
+    const v = { msg: null, ready: false, marks: [], restores: [], certs: [], brand: null, stops: [] }; lastMsg.set(id, v);
     const gone = () => { v.stops.forEach(s => s()); lastMsg.delete(id); };
     v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(1)), snap => {
       const m = snap.docs.length ? readMsg(snap.docs[0]) : null;
@@ -1466,13 +1515,20 @@ function watchMessages(){
       paintUnread(); paintRooms();
     }, gone));
     v.stops.push(fs.onSnapshot(fs.query(sub(id, 'days'), fs.orderBy('day', 'desc'), fs.limit(900)), snap => { v.marks = snap.docs.map(d => d.data()); paintRooms(); }, () => {}));
+    watchCar(id, v);
     v.stops.push(fs.onSnapshot(sub(id, 'restores'), snap => { v.restores = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); }, () => {}));
   }
   paintUnread(); paintRooms();
 }
+function watchCar(id, v){
+  v.stops.push(fs.onSnapshot(sub(id, 'certs'), snap => { v.certs = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); if (chatWith === id) markCerts(); }, () => {}));
+  v.stops.push(fs.onSnapshot(fs.doc(db, ...pathOf(id), 'car', 'main'), snap => { v.brand = snap.exists() ? snap.data().brand : null; paintRooms(); }, () => {}));
+}
+const markCerts = () => { const ids = new Set((lastMsg.get(chatWith)?.certs || []).map(c => c.id)); for (const n of document.querySelectorAll('#msgs [data-id]')) n.classList.toggle('cert', ids.has(n.dataset.id)); };
 function paintRooms(){
   renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo();
-  if (chatWith) $('cflame').textContent = flameTag(chatWith);
+  if (chatWith) { $('cflame').textContent = flameTag(chatWith); carBanner(chatWith); }
+  paintCar();
 }
 
 // Groupes
@@ -1521,7 +1577,8 @@ function renderInfo(){
   const id = infoFor; if (!id) return;
   const f = flameOf(id), g = isGroup(id) ? groupOf(id) : null, box = $('ibody');
   if (isGroup(id) && !g) return;   // le groupe arrive
-  const key = JSON.stringify([f, g, admin, friends.size]);
+  const car = roomCar(id);
+  const key = JSON.stringify([f, g, admin, friends.size, car.brand, car.k, car.st.total]);
   if ($('info').dataset.key === key) return;   // ne pas effacer une saisie en cours
   $('info').dataset.key = key;
   $('iwho').textContent = roomName(id); box.textContent = '';
@@ -1530,7 +1587,7 @@ function renderInfo(){
     el('p', f.risk ? 'warn' : '', f.done ? 'Flamme validée pour aujourd\u2019hui.' : f.risk ? 'Elle expire à minuit !' : f.count ? '' : 'Envoyez chacun un message le même jour.'));
   if (!f.done) top.append(el('p', 'hint', f.today.length ? (f.today.includes(user.uid) ? 'Tu as participé. Il manque une autre personne.' : 'Quelqu\u2019un a participé. À toi !') : 'Personne n\u2019a encore participé aujourd\u2019hui.'));
   top.append(el('p', 'hint', 'Record : ' + f.best + (f.best > 1 ? ' jours' : ' jour')));
-  box.append(top);
+  box.append(top, carCard(id));
   if (f.history.length) {
     const h = el('section', 'card'); h.append(el('h3', '', 'FLAMMES PERDUES'));
     for (const x of f.history.slice(0, 10)) h.append(el('p', 'hint', x.n + (x.n > 1 ? ' jours' : ' jour') + ', jusqu\u2019au ' + dayText(x.end)));
@@ -1665,6 +1722,7 @@ function renderBlocked(){
 
 // Conversation
 function openChat(id){
+  setTimeout(() => { if (chatWith === id) { document.getElementById('cbanner').dataset.key = ''; carBanner(id); markCerts(); } }, 0);
   closeChat(); chatWith = id;
   $('cwho').textContent = ''; $('cwho').append(roomFace(id), el('b', '', roomName(id)));
   $('cflame').textContent = flameTag(id);
@@ -1679,8 +1737,9 @@ function openChat(id){
       const own = m.from === user.uid, bubble = el('div', 'bubble' + (own ? ' own' : ''));
       if (!own && isGroup(id)) bubble.append(el('em', '', groupOf(id)?.names?.[m.from] || 'Membre'));
       bubble.append(el('span', '', m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
-      box.append(bubble);
+      bubble.dataset.id = m.id; box.append(bubble);
     }
+    markCerts();
     box.scrollTop = box.scrollHeight; markSeen(id);
   }, () => { closeChat(); say('Cette conversation n\u2019est plus disponible.'); });
 }
@@ -1713,6 +1772,318 @@ for (const b of $('seg').children) b.onclick = () => {
   for (const sec of ['secFriends', 'secGroups', 'secFlames']) $(sec).hidden = sec !== b.dataset.sec;
 };
 setInterval(() => { if (user && fs && !document.hidden) paintRooms(); }, 60000);
+// ───── Catalogue : 17 marques, modèles réels ─────
+const PAINT = ['c0392b','1f618d','ecf0f1','17202a','f1c40f','1e8449','aab7b8','d35400','512e5f','117864'];
+const cat = text => text.trim().split('|').map((x, i) => { const [name, t, color] = x.split(':'); return { name, t, color: color || PAINT[i % PAINT.length] }; });
+const BRANDS = {
+  peugeot: ['Peugeot', cat(`Type 3 (1891):A:2e4a3b|Bébé (1913):A:7a1f1f|201:A:1f2a44|402:B:222222|203:B:4a5a6a|403:B:6b1d1d|404:B:c9c2a6|504:B:8c9aa8|304 Cabriolet:O:c0392b|504 Coupé:K:2c3e50|104:C:e67e22|205:C:ecf0f1|205 GTI:C:c0392b|405:B:34495e|405 Mi16:B:922b21|106 Rallye:C:f4f6f7|205 Turbo 16:R:bdc3c7|306 S16:C:1f618d|406 Coupé:K:7f8c8d|206:C:5dade2|206 CC:O:a93226|206 WRC:R:d5d8dc|307:C:2874a6|407:B:566573|308:C:1b4f72|3008:S:6e2c00|208:C:f1c40f|208 GTi:C:cb4335|RCZ R:K:922b21|2008:S:d35400|308 GTi:C:1a5276|508:B:2c3e50|405 T16 Pikes Peak:R:f1c40f|2008 DKR:R:d4ac0d|3008 DKR Maxi:R:b03a2e|208 T16 R5:R:e5e8e8|e-208:C:58d68d|508 PSE:B:5f6a6a|908 HDi FAP:P:2471a3|905 Evo:P:ecf0f1|Onyx Concept:G:b9770e|e-Legend Concept:K:512e5f|408:S:117864|9X8 Hypercar:P:7b8a8b|Inception Concept:G:aab7b8|E-3008:S:154360`)], dacia: ['Dacia', cat(`1100:B|1300:B|1300 Break:W|1304 Pick-up:S|2000:B|500 Lăstun:C|1310:B|1320:C|1325 Liberta:C|1310 Sport:K|1410 Sport:K|Pick-up Double Cabine:S|Nova:C|SupeRNova:C|Solenza:B|Logan:B|Logan MCV:W|Logan Van:M|Sandero:C|Duster:S|Lodgy:M|Dokker:M|Logan II:B|Sandero II Stepway:C|Duster II:S|Spring:C|Jogger:W|Sandero III:C|Logan III:B|Duster III:S|Manifesto Concept:S|Sandrider:R|Bigster:S`)],
+  renault: ['Renault', cat(`Voiturette Type A:A|Type AG Taxi:A|40 CV:A|Juvaquatre:A|4CV:C|Frégate:B|Dauphine:C|Floride:O|4L:C|8 Gordini:B|16:B|Alpine A110:K|12:B|15:K|17:K|5:C|5 Alpine:C|30:B|18 Turbo:B|5 Turbo:R|Fuego:K|RE40:P|25:B|Espace:M|Supercinq GT Turbo:C|21 2L Turbo:B|19 16S:C|Clio:C|Twingo:C|Clio Williams:C|Laguna:B|Sport Spider:O|Mégane:C|Scénic:M|Clio V6:K|Avantime:K|Vel Satis:B|R26:P|Mégane RS:C|Mégane RS R26.R:K|Captur:S|Twizy:C|Clio RS:C|Zoe:C|Talisman:B|Mégane RS Trophy-R:K|Arkana:S|R.S.17:P|Mégane E-Tech:S|Austral:S|Rafale:S|5 E-Tech:C|4 E-Tech:S|Twingo E-Tech:C|5 Turbo 3E:R`)],
+  citroen: ['Citroën', cat(`Type A:A|5 HP:A|B14:A|Rosalie:A|Traction Avant:A|Type H:M|2CV:C|DS 19:B|Ami 6:B|2CV Sahara:C|DS Cabriolet:O|Dyane:C|Méhari:O|GS:B|SM:K|CX:B|LN:C|Visa:C|BX:B|AX:C|BX 4TC:R|XM:B|ZX:C|ZX Rallye-Raid:R|Xantia:B|Saxo:C|Saxo VTS:C|Xsara:C|Xsara WRC:R|Berlingo:M|C5:B|C3:C|C3 Pluriel:O|C2:C|C4:C|C6:B|C4 Picasso:M|C4 WRC:R|DS3:C|DS3 WRC:R|C4 Cactus:S|C-Elysée WTCC:T|Survolt Concept:G|GT Concept:G|C3 Aircross:S|C3 WRC:R|C5 Aircross:S|Ami:C|C5 X:W|ë-C3:C`)],
+  volkswagen: ['Volkswagen', cat(`Coccinelle:C|Transporter T1:M|Karmann Ghia:K|Type 3:B|181:O|K70:B|Passat B1:B|Scirocco:K|Golf I:C|Polo I:C|Golf I GTI:C|Golf Cabriolet:O|Jetta:B|Corrado:K|Golf II GTI:C|Golf II Rallye:C|Golf III VR6:C|Passat B5:B|Lupo GTI:C|New Beetle:K|Golf IV R32:C|Phaeton:B|Touareg:S|Golf V GTI:C|Eos:O|Tiguan:S|Passat CC:K|Scirocco III R:K|Race Touareg:R|Golf VI R:C|Up:C|XL1:K|Polo R WRC:R|Golf VII GTI:C|Golf VII R:C|Arteon:B|T-Roc:S|I.D. R Pikes Peak:P|ID.3:C|ID.4:S|Golf VIII GTI:C|Golf VIII R:C|ID. Buzz:M|ID.5:S|ID.7:B|ID. Every1:C`)],
+  ford: ['Ford', cat(`Model T:A|Model A:A|V8 (1932):A|Thunderbird:O|Anglia:C|Mustang (1964):K|GT40 Mk I:P|GT40 Mk II:P|Cortina Lotus:B|Escort RS1600:R|Capri:K|Taunus:B|Bronco (1966):S|F-150 Raptor:S|Escort RS1800:R|Fiesta:C|RS200:R|Sierra RS Cosworth:K|Escort RS Cosworth:R|Mondeo:B|Ka:C|Puma (1997):K|Focus:C|GT (2005):G|Focus RS WRC:R|Focus RS:C|Fiesta ST:C|Kuga:S|Focus ST:C|Mustang GT500:K|Fiesta WRC:R|GT (2017):G|GT LM GTE:T|Ranger Raptor:S|Puma:S|Mustang Mach-E:S|Bronco:S|Puma Rally1:R|Mustang Dark Horse:K|Mustang GT3:T|Mustang GTD:G`)],
+  kia: ['Kia', cat(`Brisa:B|Pride:C|Sephia:B|Sportage (1993):S|Elan:O|Carnival:M|Rio:C|Magentis:B|Sorento:S|Picanto:C|Cerato:B|Opirus:B|Carens:M|Ceed:C|Pro_cee'd:K|Soul:S|Venga:M|Optima:B|cee'd GT:C|Niro:S|Stinger:B|Stonic:S|ProCeed:W|XCeed:S|Telluride:S|EV6:S|K5:B|EV6 GT:S|EV9:S|EV3:S|Tasman:S|EV4:B|EV5:S|PV5:M`)],
+  audi: ['Audi', cat(`Type A (1910):A:2e4a3b|Front UW:A:1c2833|Auto Union Type C:P:d0d3d4|F103:B:7d6608|100 C1:B:1e8449|100 Coupé S:K:d68910|50:C:f4d03f|80 B1:B:ca6f1e|quattro:K:c0392b|80 B3:B:707b7c|Sport quattro S1:R:ecf0f1|V8:B:1b2631|S2:K:2e86c1|RS2 Avant:W:2471a3|A8 D2:B:aab7b8|A4 B5:B:7b241c|A3 8L:C:2874a6|A6 C5:B:566573|TT 8N:K:bdc3c7|RS4 B5:W:1a5276|R8 LMP (2000):P:d5d8dc|A2:C:a9cce3|RS6 C5:W:4d5656|A4 B7:B:943126|Q7:S:2c3e50|RS4 B7:B:c0392b|R8 V8:K:1f618d|A5:K:d0d3d4|R8 V10:G:aab7b8|RS6 C6:W:1b2631|Q5:S:7f8c8d|RS5 B8:K:e74c3c|A1:C:f39c12|A7 Sportback:B:5d6d7e|RS3 Sportback:C:239b56|R18 e-tron quattro:P:c0392b|RS7:B:34495e|RS6 C7:W:2e4053|R8 LMS GT3:T:e74c3c|RS Q8:S:145a32|e-tron GT:B:616a6b|RS6 C8:W:117a65|RS3 Berline 8Y:B:d4ac0d|RS Q e-tron Dakar:R:bfc9ca|Q4 e-tron:S:2e86c1|RS6 GT:W:ecf0f1|A5 (2024):B:922b21|AI ME Concept:C:a3e4d7|Skysphere Concept:O:d5dbdb`)], bmw: ['BMW', cat(`3/15 Dixi:A:1c2833|328 Roadster:A:ecf0f1|501:A:212f3d|Isetta:C:5dade2|507:O:d0d3d4|700:K:a93226|1500 Neue Klasse:B:7f8c8d|2002:B:e67e22|3.0 CSL:K:ecf0f1|2002 Turbo:K:f4f6f7|Série 3 E21:B:b9770e|M1:G:ecf0f1|Série 5 E28:B:566573|M5 E28:B:1b2631|M3 E30:K:c0392b|M3 E30 DTM:T:ecf0f1|Z1:O:922b21|Série 8 E31:K:2c3e50|Série 3 E36:B:1f618d|M3 E36:K:f1c40f|Série 5 E39:B:5d6d7e|M5 E39:B:2874a6|Z3 M Coupé:K:7b241c|V12 LMR:P:ecf0f1|Z8:O:aab7b8|M3 E46:K:2e86c1|X5:S:283747|M3 CSL:K:808b96|M5 E60:B:1a5276|Série 1:C:ca6f1e|M3 E92:K:d35400|1M Coupé:K:e67e22|M5 F10:B:154360|i3:C:a9cce3|i8:G:d6eaf8|M4 F82:K:f1c40f|M2 F87:K:2471a3|M5 F90:B:212f3d|Z4 G29:O:cb4335|M8:K:1b4f72|M2 G87:K:5499c7|M3 Touring:W:27ae60|M4 GT3:T:ecf0f1|XM:S:145a32|M Hybrid V8:P:f4f6f7|M5 G90:B:6c3483|Vision Neue Klasse:B:f5cba7`)], mercedes: ['Mercedes-Benz', cat(`Simplex (1902):A:f4f6f7|SSK:A:ecf0f1|W125:P:bdc3c7|170 V:A:1c2833|300 SL Gullwing:K:bdc3c7|190 SL:O:a93226|220 SE Heckflosse:B:212f3d|600 Grosser:B:17202a|280 SL Pagode:O:d5dbdb|C111:G:e67e22|300 SEL 6.3 AMG:B:c0392b|450 SEL 6.9:B:7f8c8d|Classe G:S:566573|Classe S W126:B:2c3e50|190 E 2.3-16:B:1b2631|Classe E W124:B:aab7b8|500 E:B:283747|190 E 2.5-16 Evolution II:B:17202a|SL R129:O:922b21|Classe C W202:B:1f618d|CLK GTR:P:d0d3d4|Classe A W168:C:f39c12|Classe E W210:B:808b96|SLK:O:f1c40f|Classe C W203:B:5d6d7e|SLR McLaren:G:ccd1d1|Classe S W221:B:1c2833|C 63 AMG:B:2e4053|SLS AMG:G:c0392b|Classe A 45 AMG:C:ecf0f1|CLA:B:b03a2e|G 63 6x6:S:b9770e|Classe C W205:B:2874a6|AMG GT:G:f4d03f|AMG GT3:T:bdc3c7|Classe E W213:B:34495e|AMG GT R:G:1e8449|GLE Coupé:S:512e5f|AMG One:G:99a3a4|EQS:B:d6dbdf|Classe S W223:B:212f3d|Classe A W177:C:cb4335|SL R232:O:e5e7e9|Classe E W214:B:117864|AMG GT Coupé (2023):K:ca6f1e|CLA (2025):B:76d7c4|Vision AVTR:G:48c9b0|Vision One-Eleven:G:d35400`)],
+  tesla: ['Tesla', cat(`Roadster (2008):O|Roadster Sport:O|Model S:B|Model S P85D:B|Model X:S|Model 3:B|Model 3 Performance:B|Model Y:S|Model S Plaid:B|Model X Plaid:S|Model Y Performance:S|Cybertruck:S|Model 3 Highland:B|Model Y Juniper:S|Cyberbeast:S|Cybercab:K|Roadster (prototype 2017):G`)],
+  porsche: ['Porsche', cat(`356 n°1 Roadster:O:bdc3c7|356 Coupé:K:922b21|550 Spyder:O:d0d3d4|356 Speedster:O:c0392b|718 RSK:P:bfc9ca|911 (1964):K:c0392b|912:K:d4ac0d|904 Carrera GTS:G:ecf0f1|906:P:f4f6f7|911 S Targa:O:1e8449|917 K:P:5dade2|911 Carrera RS 2.7:K:f4f6f7|914:O:f39c12|911 Turbo 930:K:7b241c|924:K:d35400|928:K:808b96|935:T:ecf0f1|944:K:c0392b|956:P:21618c|959:G:bdc3c7|911 964:K:1f618d|962 C:P:f7dc6f|968:K:117864|911 993:K:2c3e50|911 GT1:P:d5d8dc|Boxster 986:O:aab7b8|911 996:K:5d6d7e|911 GT3 996:K:f4d03f|Carrera GT:G:ccd1d1|Cayenne:S:283747|Cayman:K:d68910|911 997:K:6b1d1d|RS Spyder:P:f1c40f|Panamera:B:34495e|911 GT2 RS:K:17202a|918 Spyder:G:d6eaf8|Macan:S:922b21|911 991:K:2874a6|911 GT3 RS:K:58d68d|919 Hybrid:P:ecf0f1|718 Cayman GT4:K:f1c40f|911 992:K:aeb6bf|Taycan:B:85c1e9|911 GT3 R:T:e74c3c|963:P:f4f6f7|911 Dakar:S:2471a3|911 S/T:K:7fb3d5|Mission X:G:a04000`)],
+  bugatti: ['Bugatti', cat(`Type 13:A|Type 18:A|Type 23:A|Type 30:A|Type 35:A|Type 35B:A|Type 41 Royale:A|Type 43:A|Type 46:A|Type 49:A|Type 50:A|Type 51:A|Type 55:O|Type 57:A|Type 57S Atlantic:K|Type 57G Tank:P|Type 57C Tank:P|Type 101:K|Type 251:P|EB110 GT:G|EB110 SS:G|EB112 Concept:B|EB118 Concept:K|EB 18/3 Chiron Concept:G|Veyron 16.4:G|Veyron Grand Sport:O|Veyron Super Sport:G|Veyron Grand Sport Vitesse:O|16C Galibier:B|Vision Gran Turismo:P|Chiron:G|Chiron Sport:G|Divo:G|La Voiture Noire:K|Centodieci:G|Chiron Super Sport 300+:G|Chiron Pur Sport:G|Bolide:P|Chiron Super Sport:G|W16 Mistral:O|Tourbillon:G`)],
+  lamborghini: ['Lamborghini', cat(`350 GTV:K:196f3d|350 GT:K:aab7b8|400 GT:K:1b4f72|Miura P400:G:f39c12|Islero:K:922b21|Espada:K:b9770e|Miura SV:G:f4d03f|Jarama:K:ca6f1e|Urraco:K:c0392b|Countach LP400:G:e74c3c|Silhouette:O:f1c40f|Jalpa:O:d4ac0d|LM002:S:6e2c00|Countach LP5000 QV:G:ecf0f1|Countach 25° Anniversaire:G:c0392b|Diablo:G:6c3483|Diablo VT:G:f1c40f|Diablo SE30:G:7d3c98|Diablo GT:G:e67e22|Diablo GTR:T:d35400|Murciélago:G:f39c12|Gallardo:G:f4d03f|Murciélago LP640:G:e74c3c|Gallardo Spyder:O:2e86c1|Gallardo Superleggera:G:58d68d|Reventón:G:626567|Gallardo Super Trofeo:T:ecf0f1|Murciélago SV:G:d68910|Aventador:G:ca6f1e|Sesto Elemento:G:922b21|Veneno:G:99a3a4|Huracán:G:27ae60|Aventador SV:G:c0392b|Huracán GT3:T:16a085|Centenario:G:566573|Huracán Performante:G:f1c40f|Urus:S:f4d03f|Aventador SVJ:G:1e8449|Terzo Millennio:G:34495e|Huracán Evo:G:e67e22|Sián FKP 37:G:7dcea0|Essenza SCV12:T:f4d03f|Huracán STO:T:2e86c1|Countach LPI 800-4:G:ecf0f1|Huracán Sterrato:S:a04000|Revuelto:G:ff7f11|SC63:P:196f3d|Temerario:G:2874a6`)],
+  mclaren: ['McLaren', cat(`M2B:P|M6A:P|M7A:P|M8D:P|M16:P|M23:P|M26:P|MP4/1:P|MP4/2:P|MP4/4:P|F1:G|F1 GTR:T|F1 LM:G|MP4/13:P|MP4-12C:G|P1:G|650S:G|P1 GTR:T|675LT:G|570S:K|540C:K|570GT:K|720S:G|600LT:G|Senna:G|Speedtail:G|GT:K|Senna GTR:T|620R:K|Elva:O|765LT:G|Artura:G|Solus GT:P|750S:G|720S GT3 Evo:T|MCL38:P|W1:G`)],
+  ferrari: ['Ferrari', cat(`125 S:O|166 MM:O|375 F1:P|250 Testa Rossa:P|250 GT California:O|250 GTO:K|330 P4:P|275 GTB:K|Dino 246 GT:K|365 GTB/4 Daytona:K|512 S:P|312 T:P|308 GTB:G|400i:K|Mondial:K|288 GTO:G|Testarossa:G|328 GTS:O|F40:G|348:G|512 TR:G|456 GT:K|F355:G|550 Maranello:K|F50:G|360 Modena:G|F2004:P|Enzo:G|612 Scaglietti:K|F430:G|599 GTB:K|California:O|458 Italia:G|FF:W|F12berlinetta:K|LaFerrari:G|488 GTB:G|GTC4Lusso:W|812 Superfast:K|F8 Tributo:G|SF90 Stradale:G|Roma:K|Monza SP2:O|296 GTB:G|Daytona SP3:G|Purosangue:S|296 GT3:T|SF-23:P|499P:P|12Cilindri:K|F80:G`)],
+  skoda: ['Škoda', cat(`Voiturette A (1906):A:7b241c|422:A:1c2833|Popular:A:1e8449|Superb (1934):A:212f3d|1101 Tudor:B:5d6d7e|1200:B:a93226|440 Spartak:B:5dade2|Felicia Cabriolet:O:f1948a|Octavia (1959):B:76d7c4|1000 MB:B:d4ac0d|110 R Coupé:K:e67e22|180 RS:R:ecf0f1|130 RS:R:f4f6f7|120:B:1f618d|Rapid Coupé:K:c0392b|130 LR:R:d5d8dc|Favorit:C:2e86c1|Forman:W:117864|Felicia:C:922b21|Felicia Kit Car:R:f1c40f|Octavia (1996):B:1e8449|Fabia:C:5499c7|Superb (2001):B:2c3e50|Octavia RS:B:27ae60|Octavia WRC:R:ecf0f1|Fabia RS:C:58d68d|Fabia WRC:R:52be80|Roomster:M:ca6f1e|Octavia Combi RS:W:239b56|Superb (2008):B:566573|Yeti:S:6e8b3d|Fabia S2000:R:abebc6|Citigo:C:f39c12|Rapid:B:808b96|Octavia III:B:1b4f72|Superb III:B:212f3d|Fabia R5:R:d5f5e3|Kodiaq:S:145a32|Karoq:S:2471a3|Vision RS Concept:C:17a589|Kamiq:S:b03a2e|Scala:C:7d3c98|Octavia IV RS:B:2ecc71|Enyaq:S:82e0aa|Fabia Rally2:R:28b463|Enyaq Coupé:S:1abc9c|Fabia RS Rally2:R:0e6251|Superb IV:B:4a235a|Elroq:S:a3e4d7|Vision 7S:S:d7ccc8`)]
+};
+// ───── Voiture collective : une par discussion, elle n'avance qu'avec les pompes certifiées ─────
+const TIERS = [['peugeot','dacia','renault','citroen'], ['skoda','volkswagen','ford','kia'], ['audi','bmw','mercedes','tesla'], ['porsche','bugatti','lamborghini','mclaren','ferrari']];
+const NEED = ['10 jours de suite avec des pompes certifiées', '10 pompes certifiées dans la même journée', '50 pompes certifiées dans la même journée', '100 pompes certifiées dans la même journée'];
+// classement de chaque marque : du plus simple au plus prestigieux (gamme, sport, compétition, puis ancienneté)
+const RANK = { C: 0, M: .2, B: 1, W: 1.2, S: 1.5, A: 1.8, O: 2, K: 2.4, R: 3.6, T: 4.2, G: 4.6, P: 5 };
+const lineup = brand => { const list = BRANDS[brand][1]; return list.map((m, i) => ({ ...m, k: RANK[m.t] + 3 * i / list.length })).sort((a, b) => a.k - b.k); };
+const unlockAt = k => k <= 12 ? 25 * k : k <= 26 ? 300 + 200 * (k - 12) : 3100 + 600 * (k - 26);
+const carLevel = (total, size) => { let k = 0; while (k < size - 1 && unlockAt(k + 1) <= total) k++; return k; };
+const monthOf = d => new Date(d * 86400000 + 43200000).toISOString().slice(0, 7);
+// certs : [{ uid, n, day }] ; today : numéro du jour
+function collective(certs, today){
+  const days = new Map(), by = {}; let total = 0;
+  for (const c of certs) { total += c.n; by[c.uid] = (by[c.uid] || 0) + c.n; days.set(c.day, (days.get(c.day) || 0) + c.n); }
+  let series = 0, best = 0, graces = {};
+  const first = days.size ? Math.min(...days.keys()) : today;
+  for (let d = first; d <= today; d++) {
+    if (days.has(d)) series++;
+    else if (d < today && series) { const m = monthOf(d); if ((graces[m] || 0) < 3) graces[m] = (graces[m] || 0) + 1; else series = 0; }
+    best = Math.max(best, series);
+  }
+  const top = Math.max(0, ...days.values()), strong = [...days].filter(([, n]) => n >= 100).map(([d]) => d), last = strong.length ? Math.max(...strong) : null;
+  const one = best >= 10, tiers = [one, one && top >= 10, one && top >= 50, one && top >= 100];
+  const under = last == null ? 0 : Math.max(0, today - last - 1);          // jours entiers consécutifs sous le seuil
+  const suspended = tiers[3] && under >= 4 && (days.get(today) || 0) < 100;
+  if (suspended) tiers[3] = false;
+  const kept = suspended ? certs.filter(c => c.day <= last).reduce((a, c) => a + c.n, 0) : total;
+  return { total, by, series, best, used: graces[monthOf(today)] || 0, tiers, suspended, under, kept, today: days.get(today) || 0 };
+}
+const tierOf = brand => TIERS.findIndex(t => t.includes(brand));
+function roomCar(id){
+  const v = lastMsg.get(id), st = collective(v?.certs || [], flameDay(Date.now())), brand = BRANDS[v?.brand] ? v.brand : null;
+  if (!brand) return { st, brand, model: null };
+  const tier = tierOf(brand), line = lineup(brand), open = st.tiers[tier], frozen = tier === 3 && st.suspended;
+  const k = open || frozen ? carLevel(frozen ? st.kept : st.total, line.length) : -1;
+  return { st, brand, tier, line, k, model: k < 0 ? null : line[k], frozen };
+}
+
+// ── voitures 3D : silhouette extrudée, roues, vitres et feux ──
+const OUTLINE = {
+  C: ['M30 128V110q2-10 16-12l20-22q6-6 16-6h40q12 0 18 10l14 22q16 4 16 16v10z', 'M72 96l15-18h20v18zM113 78h11q7 0 11 7l7 11h-29z'],
+  B: ['M16 128v-18q2-9 18-11l28-4 24-20q6-4 16-4h32q12 0 24 12l14 13q34 2 36 16v16z', 'M70 95l21-17h24v17zM120 78h12q8 0 16 9l8 8h-36z'],
+  K: ['M16 128v-16q3-10 22-12l34-6 24-18q6-4 18-4h14q18 2 44 22 14 4 14 14v20z', 'M80 94l22-16h16v16zM123 78q14 2 30 16h-30z'],
+  O: ['M16 128v-18q3-9 22-11l46-4h20l10 6h42q28 4 28 15v12z', 'M84 95l14-20h5l-8 20z'],
+  S: ['M22 128v-26q2-9 14-11l18-2 18-26q4-6 14-6h60q12 0 17 10l11 24q10 4 10 14v23z', 'M66 89l15-23h27v23zM114 66h30q7 0 10 7l7 16h-47z'],
+  W: ['M16 128v-18q2-10 18-12l28-4 24-22q5-4 14-4h62q10 0 14 10l9 24q3 4 3 10v16z', 'M70 94l20-18h24v18zM120 76h36l7 18h-43z'],
+  M: ['M26 128v-30q3-12 22-16l22-20q6-4 16-4h58q16 0 20 14l8 32v24z', 'M56 90l22-22h26v22zM110 68h38q8 0 10 8l3 14h-51z'],
+  G: ['M10 128v-9q6-10 40-15l34-8 26-18q6-3 14-3h16q14 3 36 21l14 4v28z', 'M92 95l22-15h12v15zM131 80q10 2 24 15h-24z'],
+  A: ['M34 122v-18h34V66q0-4 4-4h52q4 0 4 4v30h36q8 4 8 12v14z', 'M76 70h18v28H76zM100 70h18v28h-18z'],
+  P: ['M6 130v-8q8-12 36-14l18-16q6-4 12 2l8 8 12-20q8-10 26-10h16q18 6 30 26l24 4q8 2 8 12v16z', 'M100 98l10-16q4-5 16-5h6l6 21z']
+};
+function outline(d){   // contour SVG → points
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d);
+  const len = p.getTotalLength(), pts = [];
+  for (let i = 0; i < 90; i++) { const q = p.getPointAtLength(i / 90 * len); pts.push([(q.x - 100) / 100, (130 - q.y) / 100]); }
+  return pts;
+}
+function triangles(P2){   // découpe d'un polygone en triangles
+  const ids = P2.map((_, i) => i), cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const ccw = P2.reduce((s, a, i) => { const b = P2[(i + 1) % P2.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0 ? 1 : -1, out = [];
+  let guard = 2000;
+  for (let i = 0; ids.length > 3 && guard--; i++) {
+    const n = ids.length, a = ids[i % n], b = ids[(i + 1) % n], c = ids[(i + 2) % n];
+    if (cross(P2[a], P2[b], P2[c]) * ccw <= 0) continue;
+    if (ids.some(j => j !== a && j !== b && j !== c && [[a, b], [b, c], [c, a]].every(([x, y]) => cross(P2[x], P2[y], P2[j]) * ccw > 0))) continue;
+    out.push([a, b, c]); ids.splice((i + 1) % n, 1);
+  }
+  out.push(ids.slice(0, 3)); return { out, ccw };
+}
+// largeur selon la hauteur : la carrosserie se resserre vers le toit
+function extrude(pts, half, belt, extra, keep){
+  const { out, ccw } = triangles(pts), v = [], n = pts.length;
+  const normals = pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], x = (b[1] - a[1]) * ccw, y = -(b[0] - a[0]) * ccw, l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
+  const wide = y => (y > belt ? half - Math.min(half * .3, (y - belt) * .34) : y < .02 ? half * .93 : half) + extra;
+  const ring = (i, lvl) => { const [x, y] = pts[i], [nx, ny] = normals[i], inset = lvl === 0 || lvl === 3 ? .025 : 0, px = x - nx * inset, py = y - ny * inset, z = [-1, -1, 1, 1][lvl] * (wide(py) - (inset ? 0 : .045));
+    const nz = [-.75, -.2, .2, .75][lvl]; return [px, py, z, nx, ny, nz]; };
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n;
+    if (keep && !keep((pts[i][1] + pts[j][1]) / 2, normals[i])) continue;
+    for (let l = 0; l < 3; l++) { const a = ring(i, l), b = ring(j, l), c = ring(j, l + 1), d = ring(i, l + 1); v.push(...a, ...b, ...c, ...a, ...c, ...d); } }
+  if (!keep) for (const lvl of [0, 3]) for (const t of out) for (const i of t) { const r = ring(i, lvl); v.push(r[0], r[1], r[2], 0, 0, lvl ? 1 : -1); }
+  return new Float32Array(v);
+}
+const carShape = t => t === 'R' ? 'C' : t === 'T' ? 'G' : OUTLINE[t] ? t : 'B';
+function carModel(m){
+  const rusty = !m, p = [], add = (s, pos, sz, c, r = [0,0,0], sh = .3) => p.push({ s, p: pos, sz, c, r, sh });
+  const wheel = (x, z, rad, rim) => { add('cyl', [x, 0, z], [rad, .13, rad], '#141418', [1.5708,0,0], .2); add('cyl', [x, 0, z * 1.02], [rad * .66, .14, rad * .66], rim, [1.5708,0,0], 1); add('cyl', [x, 0, z * 1.04], [rad * .2, .15, rad * .2], '#30343b', [1.5708,0,0], 1);
+    for (let i = 0; i < 5; i++) add('box', [x, 0, z + Math.sign(z) * .072], [rad * 1.2, .022, .012], '#5b616b', [0,0,i * 1.2566], .9); };
+  if (rusty) {   // le vieux vélo rouillé de départ du garage
+    for (const x of [-.5, .5]) { add('torus', [x, 0, 0], [.34, .06, .34], '#6b4a35', [1.5708,0,0]); for (let i = 0; i < 4; i++) add('box', [x, 0, 0], [.64, .012, .012], '#9a8878', [0,0,i * .785]); }
+    const bar = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1]; add('cyl', [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], [.028, Math.hypot(dx, dy), .028], '#a0522d', [0,0,-Math.atan2(dx, dy)]); };
+    [[[-.5,0],[-.24,.38]],[[-.24,.38],[.3,.38]],[[-.5,0],[-.05,0]],[[-.05,0],[-.24,.38]],[[-.05,0],[.3,.38]],[[.5,0],[.25,.52]],[[-.24,.38],[-.28,.5]],[[.25,.52],[.38,.54]]].forEach(([a, b]) => bar(a, b));
+    add('box', [-.29, .52, 0], [.17, .05, .09], '#3a2418');
+    return p;
+  }
+  const t = m.t, key = carShape(t), paint = '#' + m.color, half = t === 'G' || t === 'T' || t === 'P' ? .37 : t === 'A' || t === 'C' ? .3 : .34, belt = t === 'S' || t === 'M' ? .39 : t === 'G' || t === 'P' || t === 'T' ? .27 : .33;
+  const custom = P.three.CUSTOM, box = [[-.96, -.2, -half - .1], [.96, .72, half + .1]];
+  if (!custom['car' + key]) {
+    const [body, glass] = OUTLINE[key], pts = outline(body).map(([x, y]) => [x, Math.max(y, .02)]);
+    custom['car' + key] = extrude(pts, half, belt, 0);
+    custom['screen' + key] = extrude(pts, half, belt, -.03, (y, [nx, ny]) => y > belt + .02 && Math.abs(nx) > .28 && ny > 0);
+    const wins = glass.split(/(?=M)/).map(d => extrude(outline(d), half, belt, .006));
+    custom['glass' + key] = new Float32Array(wins.flatMap(a => [...a]));
+  }
+  const push = (s, c, sh, dy = 0) => p.push({ s, p: [0, dy, 0], sz: [1,1,1], c, r: [0,0,0], sh, box });
+  push('car' + key, paint, .85); push('glass' + key, '#1b2b3f', 1);
+  if (t !== 'O' && t !== 'A') push('screen' + key, '#24384f', 1, .006);
+  const rad = t === 'S' ? .23 : t === 'A' ? .21 : .19, rim = t === 'A' ? '#d9c7a0' : t === 'G' || t === 'R' ? '#8d929b' : '#d6dbe1';
+  for (const x of [-.48, .5]) for (const s of [-1, 1]) { add('cyl', [x, 0, s * (half - .1)], [rad + .035, .16, rad + .035], '#0d0f12', [1.5708,0,0], 0); wheel(x, s * (half - .02), rad, rim); }
+  const front = t === 'A' ? .66 : t === 'G' || t === 'T' ? .86 : .82, rear = t === 'A' ? -.62 : t === 'P' ? -.9 : -.83;
+  // l'avant de la voiture est à gauche du dessin (x négatif)
+  for (const s of [-1, 1]) { add('sphere', [-front + .02, .17, s * half * .62], [.035, .04, .075], '#fff6c8', [0,0,0], 1); add('box', [-rear + (t === 'P' ? -.02 : 0), .19, s * half * .66], [.035, .045, .13], '#ff2d2d', [0,0,0], 1);
+    if (t !== 'A' && t !== 'P') add('sphere', [t === 'G' || t === 'T' ? -.1 : -.3, belt + .03, s * (half + .045)], [.045, .03, .05], paint, [0,0,0], .8); }
+  add('box', [-front, .08, 0], [.04, .08, half * .9], '#15171b'); add('box', [0, -.03, 0], [1.45, .05, half * 1.7], '#1a1c21');
+  if (t === 'R' || t === 'T' || t === 'P') { add('box', [.76, t === 'R' ? .58 : .48, 0], [.16, .025, half * 2.05], '#202228'); for (const s of [-1, 1]) add('box', [.72, t === 'R' ? .5 : .4, s * half * .6], [.035, .18, .025], '#202228'); }
+  if (t === 'R') for (const s of [-1.5, -.5, .5, 1.5]) add('sphere', [-front - .01, .24, s * .07], [.025, .03, .03], '#fff7c2', [0,0,0], 1);
+  if (t === 'A') for (const x of [-.48, .5]) for (const s of [-1, 1]) add('torus', [x, .04, s * half], [.25, .05, .25], '#16171b', [1.5708,0,0]);
+  return p;
+}
+
+// ── affichage ──
+const thumbs = new Map(); let shot = null, shotCanvas = null;
+function carThumb(m){
+  const key = m ? m.t + m.color : 'velo';
+  if (!thumbs.has(key)) {
+    if (!shot) { shotCanvas = document.createElement('canvas'); shotCanvas.style.cssText = 'position:fixed;left:-999px;top:0;width:180px;height:110px'; document.body.append(shotCanvas); shot = P.three.view3d(shotCanvas, { still: true }); }
+    if (shot) { shot.state.yaw = .6; shot.set(carModel(m)); thumbs.set(key, shotCanvas.toDataURL()); }
+  }
+  const img = new Image(); img.src = thumbs.get(key) || ''; img.alt = ''; img.className = 'carimg'; return img;
+}
+const carName = r => !r.brand ? 'Choisis une marque' : r.model ? BRANDS[r.brand][0] + ' ' + r.model.name : BRANDS[r.brand][0] + ' : palier verrouillé';
+function carBanner(id){
+  const box = document.getElementById('cbanner'), r = roomCar(id), key = [id, r.brand, r.k, r.st.total].join();
+  if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
+  const mid = el('span'); mid.append(el('b', '', carName(r)), el('small', '', fmtN(r.st.total) + ' pompes certifiées ensemble'));
+  box.append(carThumb(r.model), mid); box.onclick = () => openCar(id);
+}
+const fmtN = n => n.toLocaleString('fr-FR');
+function carCard(id){
+  const r = roomCar(id), card = el('section', 'card carcard');
+  card.append(el('h3', '', 'VOITURE COLLECTIVE'));
+  const open = btn('carbtn', '', () => openCar(id)); open.append(carThumb(r.model), el('b', '', carName(r)), el('span', 'hint', fmtN(r.st.total) + ' pompes certifiées · toucher pour ouvrir en 3D'));
+  card.append(open); return card;
+}
+let carRoom = null, carView = null;
+function openCar(id){ carRoom = id; document.getElementById('cview').hidden = false; document.documentElement.classList.add('petting'); document.getElementById('cscroll').scrollTop = 0; document.getElementById('cbody').dataset.key = ''; paintCar(); carView?.reset(); }
+function closeCar(){ carRoom = null; document.getElementById('cview').hidden = true; document.documentElement.classList.remove('petting'); carView?.stop(); }
+function paintCar(){
+  const id = carRoom; if (!id) return;
+  const r = roomCar(id), st = r.st, $c = x => document.getElementById(x);
+  const key = JSON.stringify([id, r.brand, r.k, st]); if ($c('cbody').dataset.key === key) return; $c('cbody').dataset.key = key;
+  $c('ctitle').textContent = carName(r); $c('csub').textContent = roomName(id) + (r.model ? ' · niveau ' + (r.k + 1) + '/' + r.line.length : '');
+  carView ||= P.three.view3d($c('cbig'), { interactive: true });
+  const shown = (r.model?.name || 'velo') + r.brand;
+  if (carView) { if ($c('cbig').dataset.car !== shown) { $c('cbig').dataset.car = shown; carView.set(carModel(r.model)); $c('cstagebox').classList.remove('swap'); void $c('cstagebox').offsetWidth; $c('cstagebox').classList.add('swap'); } else carView.draw(); carView.start(); }
+  const body = $c('cbody'); body.textContent = '';
+  const block = (title, ...nodes) => { body.append(el('h3', '', title), ...nodes); };
+  if (r.model && r.k < r.line.length - 1) {
+    const goal = unlockAt(r.k + 1), from = unlockAt(r.k), have = r.frozen ? st.kept : st.total, bar = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, 100 * (have - from) / (goal - from))) + '%'; bar.append(i);
+    block('PROCHAIN MODÈLE', el('p', '', r.line[r.k + 1].name), bar, el('p', 'hint', 'Objectif ' + fmtN(goal) + ' · réalisé ' + fmtN(have) + ' · reste ' + fmtN(Math.max(0, goal - have))));
+  }
+  if (r.frozen) body.append(el('p', 'warn', 'Palier 4 suspendu : plus de 3 jours sous 100 pompes. Une journée à 100 le réactive.'));
+  const members = isGroup(id) ? groupOf(id)?.members || [] : [user.uid, id];
+  const who = u => u === user.uid ? 'Toi' : (isGroup(id) ? groupOf(id)?.names?.[u] : friends.get(u)?.data?.name) || 'Ancien membre';
+  block('CONTRIBUTIONS', ...[...new Set([...members, ...Object.keys(st.by)])].map(u => { const row = el('div', 'row'); row.append(el('b', '', who(u)), el('span', '', fmtN(st.by[u] || 0))); return row; }));
+  const next = new Date(); next.setMonth(next.getMonth() + 1, 1);
+  block('JOURS DE GRÂCE', el('p', '', st.used + ' utilisé' + (st.used > 1 ? 's' : '') + ' · ' + (3 - st.used) + ' restant' + (3 - st.used > 1 ? 's' : '')), el('p', 'hint', 'Série : ' + st.series + ' j · record ' + st.best + ' j · remise à zéro le ' + next.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
+  TIERS.forEach((list, t) => {
+    const chips = el('div', 'chips');
+    for (const b of list) { const c = btn('chip' + (r.brand === b ? ' on' : ''), BRANDS[b][0], () => fs.setDoc(fs.doc(db, ...pathOf(id), 'car', 'main'), { brand: b, by: user.uid }).catch(() => say('Choix refusé : les règles Firebase sont-elles à jour ?'))); c.disabled = !st.tiers[t]; chips.append(c); }
+    block('PALIER ' + (t + 1) + (st.tiers[t] ? '' : ' 🔒'), chips); if (!st.tiers[t]) body.append(el('p', 'hint', NEED[t]));
+  });
+  block('AUTRES', (() => { const c = el('div', 'chips'); c.append(btn('chip locked', '🚲 Vélo 🔒', () => { document.getElementById('velo').hidden = false; })); return c; })());
+  if (r.brand && r.k >= 0) block('MODÈLES OBTENUS', (() => { const c = el('div', 'chips'); r.line.slice(0, r.k + 1).forEach(m => c.append(btn('chip', m.name, () => { carView?.set(carModel(m)); $c('cbig').dataset.car = ''; $c('ctitle').textContent = BRANDS[r.brand][0] + ' ' + m.name; $c('cscroll').scrollTo({ top: 0, behavior: 'smooth' }); }))); return c; })());
+  const log = [...(lastMsg.get(id)?.certs || [])].sort((a, b) => b.ms - a.ms).slice(0, 15);
+  block('HISTORIQUE', ...(log.length ? log.map(c => el('p', 'hint', who(c.uid) + ' : ' + c.n + ' pompes, ' + dayText(c.day))) : [el('p', 'hint', 'Aucune séance certifiée pour l’instant.')]));
+}
+document.getElementById('cclose').onclick = closeCar;
+document.getElementById('creset').onclick = () => carView?.reset();
+document.getElementById('cauto').onclick = e => { if (!carView) return; carView.state.auto = !carView.state.auto; e.currentTarget.classList.toggle('on', carView.state.auto); };
+
+// envoi d'une séance : un identifiant unique, un seul salon possible (vérifié par la base)
+async function sendCert(id, s){
+  const text = '💪 POMPES CERTIFIÉES : ' + s.n + ' pompes en ' + Math.floor(s.dur / 60) + ' min ' + s.dur % 60 + ' s';
+  const day = flameDay(Date.now()), batch = fs.writeBatch(db);
+  const cert = { uid: user.uid, n: s.n, dur: s.dur, day, at: fs.serverTimestamp() };
+  batch.set(fs.doc(db, 'certs', s.id), { ...cert, room: pathOf(id).join('/') });
+  batch.set(fs.doc(db, ...pathOf(id), 'certs', s.id), cert);
+  batch.set(fs.doc(db, ...pathOf(id), 'messages', s.id), { from: user.uid, text, at: fs.serverTimestamp() });
+  if (!flameOf(id).today.includes(user.uid)) batch.set(fs.doc(db, ...pathOf(id), 'days', day + '_' + user.uid), { uid: user.uid, day, msg: s.id });
+  try { await batch.commit(); return true; } catch { say('Envoi refusé : les règles Firebase sont-elles à jour ?'); return false; }
+}
+window.__auto = { TIERS, BRANDS: () => BRANDS, lineup, unlockAt, collective, carModel };
+// ───── Pompes certifiées : la caméra analyse sur l'appareil, aucune image n'est gardée ni envoyée ─────
+const POSE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
+// Compteur : épaules (11,12), coudes (13,14), poignets (15,16), genoux (25,26). Jamais les hanches ni les chevilles.
+function repCounter(){
+  const s = { count: 0, knees: false, phase: 'wait', ok: false, why: '', top: 0, rest: null, t: -1e9, smooth: null, kOn: 0, kOff: 0, lost: 0, spoiled: false, deep: false };
+  s.push = (lm, ms, aspect = .75) => {
+    const vis = i => lm?.[i]?.visibility ?? 0, pt = i => ({ x: lm[i].x * aspect, y: lm[i].y });
+    const side = vis(11) + vis(13) + vis(15) + vis(25) >= vis(12) + vis(14) + vis(16) + vis(26) ? [11, 13, 15, 25] : [12, 14, 16, 26];
+    if (side.some(i => vis(i) < .5)) { s.ok = false; s.why = vis(side[3]) < .5 ? 'Je ne vois pas tes genoux : recule le téléphone.' : 'Montre épaules, coudes et poignets.';
+      if (++s.lost > 8) s.phase = 'wait'; return s; }
+    s.lost = 0;
+    const [a, b, c, k] = side.map(pt), u = [a.x - b.x, a.y - b.y], v = [c.x - b.x, c.y - b.y];
+    let angle = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1)))) * 180 / Math.PI;
+    s.smooth = s.smooth == null ? angle : s.smooth * .5 + angle * .5; angle = s.smooth;
+    const height = c.y - a.y;                                   // hauteur des épaules au-dessus des mains
+    const arm = Math.hypot(...u) + Math.hypot(...v);
+    if (height < arm * .15 && s.phase === 'wait') { s.ok = false; s.why = 'Mets-toi en position de pompe, de profil.'; return s; }
+    s.ok = true; s.why = '';
+    // genoux au sol : plusieurs images de suite, pour éviter les fausses alertes
+    const down = c.y - k.y < arm * .16;
+    if (down) { s.kOn++; s.kOff = 0; } else { s.kOff++; s.kOn = 0; }
+    if (s.kOn >= 8) s.knees = true; if (s.kOff >= 8) s.knees = false;
+    if (s.knees) s.spoiled = true;
+    if (s.phase === 'wait') { if (angle > 150 && !s.knees) { s.phase = 'up'; s.top = height; s.rest = c; s.spoiled = s.deep = false; } else s.why = 'Position de départ : bras tendus.'; return s; }
+    if (s.rest && Math.hypot(c.x - s.rest.x, c.y - s.rest.y) > arm * .3) { s.phase = 'wait'; s.why = 'Garde les mains au sol, au même endroit.'; return s; }
+    if (s.phase === 'up') { s.top = Math.max(s.top * .995, height); if (angle < 135) { s.phase = 'going'; s.deep = false; s.spoiled = s.knees; } }
+    else {
+      if (angle < 100 && height < s.top * .7) { s.phase = 'low'; s.deep = true; }
+      if (angle > 150) { if (s.deep && !s.spoiled && ms - s.t > 600) { s.count++; s.t = ms; } else if (!s.deep) s.why = 'Descends plus bas.'; s.phase = 'up'; s.deep = s.spoiled = false; }
+    }
+    return s;
+  };
+  return s;
+}
+
+const cam = { room: null, stream: null, detector: null, counter: null, run: false, raf: 0, start: 0, spent: 0, result: null, last: -1 };
+const cq = id => document.getElementById(id);
+async function loadDetector(){
+  if (window.__detector) return window.__detector;
+  const lib = await import(POSE + '/vision_bundle.mjs'), files = await lib.FilesetResolver.forVisionTasks(POSE + '/wasm');
+  return lib.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1 });
+}
+function openCam(room){
+  Object.assign(cam, { room, run: false, spent: 0, counter: repCounter(), result: null, last: -1 });
+  cq('cam').hidden = false; document.documentElement.classList.add('petting');
+  cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true;
+  cq('camwhere').textContent = room ? 'Pour : ' + roomName(room) : 'Pour ton suivi personnel';
+}
+function stopCam(){
+  cancelAnimationFrame(cam.raf); cam.run = false; cam.stream?.getTracks().forEach(t => t.stop()); cam.stream = null; cq('camvideo').srcObject = null;
+}
+function closeCam(){ stopCam(); cq('cam').hidden = true; document.documentElement.classList.remove('petting'); }
+async function startCam(){
+  const btn = cq('camgo'); btn.disabled = true; btn.textContent = 'Chargement…';
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    const video = cq('camvideo'); video.srcObject = cam.stream; await video.play().catch(() => {});
+    cam.detector ||= await loadDetector();
+    cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camnum').textContent = '0'; resume(); loop();
+  } catch (e) { stopCam(); say(e?.name === 'NotAllowedError' ? 'Autorise la caméra dans Safari, puis réessaie.' : 'La détection n’a pas pu démarrer. Vérifie ta connexion.'); }
+  btn.disabled = false; btn.textContent = 'Activer la caméra';
+}
+function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.phase = 'wait'; cq('campause').textContent = 'Pause'; }
+function pause(){ if (!cam.run) return; cam.run = false; cam.spent += performance.now() - cam.start; cq('campause').textContent = 'Reprendre'; cq('camwhy').textContent = 'En pause'; cq('knees').hidden = true; }
+function loop(){
+  cam.raf = requestAnimationFrame(loop);
+  const video = cq('camvideo'); if (!cam.run || !cam.detector || video.currentTime === cam.last && !window.__detector) return;
+  cam.last = video.currentTime;
+  const now = performance.now(), lm = cam.detector.detectForVideo(video, now).landmarks?.[0];
+  const w = video.videoWidth || 480, h = video.videoHeight || 640, s = cam.counter.push(lm, now, w / h);
+  const cv = cq('camdraw'); if (cv.width !== w) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
+  if (lm) { g.lineWidth = w / 110; g.strokeStyle = s.ok ? '#5bd99a' : '#ffb05c'; g.fillStyle = '#fff';
+    for (const [a, b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]) if (lm[a].visibility > .5 && lm[b].visibility > .5) { g.beginPath(); g.moveTo(lm[a].x * w, lm[a].y * h); g.lineTo(lm[b].x * w, lm[b].y * h); g.stroke(); }
+    for (const i of [11,12,13,14,15,16,25,26]) if (lm[i].visibility > .5) { g.beginPath(); g.arc(lm[i].x * w, lm[i].y * h, w / 70, 0, 7); g.fill(); g.stroke(); } }
+  cq('camnum').textContent = s.count; cq('camwhy').textContent = s.why || (s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
+}
+function finishCam(){
+  pause(); const n = Math.min(200, cam.counter.count), dur = Math.max(n, Math.round(cam.spent / 1000)), now = new Date();
+  stopCam(); cq('camlive').hidden = true;
+  if (!n) { cq('camintro').hidden = false; return say('Aucune pompe complète détectée.'); }
+  cam.result = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n, dur };
+  P.add(cam.result.id, n);                                   // une seule fois dans le suivi personnel
+  cq('camdone').hidden = false; cq('camcount').textContent = n;
+  cq('camwhen').textContent = 'Durée ' + Math.floor(dur / 60) + ' min ' + dur % 60 + ' s · ' + now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  cq('camsend').hidden = !cam.room; cq('camsend').disabled = false; cq('camsend').textContent = cam.room ? 'Envoyer à ' + roomName(cam.room) : '';
+  cq('camnote').textContent = 'Ajouté à ton suivi personnel.';
+}
+cq('camgo').onclick = startCam;
+cq('camclose').onclick = () => { if (cam.run && cam.counter.count) finishCam(); else closeCam(); };
+cq('campause').onclick = () => cam.run ? pause() : resume();
+cq('camend').onclick = finishCam;
+cq('camok').onclick = closeCam;
+cq('camsend').onclick = async () => {
+  const b = cq('camsend'); b.disabled = true;
+  if (await sendCert(cam.room, cam.result)) { b.textContent = 'Envoyé ✓'; } else b.disabled = false;
+};
+cq('certbtn').onclick = () => openCam(chatWith);
+cq('certme').onclick = () => openCam(null);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+window.__cert = { repCounter };
 </script>
 </body>
 </html>
