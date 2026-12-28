@@ -59,7 +59,9 @@ main[hidden],#amis [hidden]{display:none!important}
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
 #tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:5;display:flex;gap:4px;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
 #tabs::before{content:'';position:absolute;left:5px;top:5px;width:110px;height:46px;border-radius:99px;background:color-mix(in srgb,var(--ink) 86%,transparent);box-shadow:inset 0 1px 1px #ffffff55,0 4px 14px -6px #0006;transition:transform .48s cubic-bezier(.32,.72,0,1)}
-#tabs.r::before{transform:translateX(114px)}
+#tabs.r{--base:114px}
+#tabs::before{transform:translateX(calc(var(--base,0px) + var(--dx,0px)))}
+#tabs.drag::before,#seg.drag::before{transition:none}
 #tabs button{position:relative;width:110px;height:46px;border-radius:99px;background:none;color:var(--mute);transition:color .3s}
 #tabs button.on{color:var(--bg)}
 html.sliding{overflow-x:hidden}
@@ -121,7 +123,7 @@ html body #composer input{flex:1;width:auto;min-width:0;height:44px;font:17px sy
 #grouplist,#flamelist,.sec{display:flex;flex-direction:column;gap:12px}
 #groupform input{width:100%}
 #seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:99px;background:var(--off)}
-#seg::before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:99px;background:var(--card);box-shadow:0 2px 8px -3px #0005;transform:translateX(calc(var(--i,0)*100%));transition:transform .4s cubic-bezier(.32,.72,0,1)}
+#seg::before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:99px;background:var(--card);box-shadow:0 2px 8px -3px #0005;transform:translateX(calc(var(--i,0)*100% + var(--dx,0px)));transition:transform .4s cubic-bezier(.32,.72,0,1)}
 html body #seg button{position:relative;height:38px;background:none;box-shadow:none;border:0;color:var(--mute);font-size:15px}
 html body #seg button.on{color:var(--ink)}
 .flame{font:700 18px var(--num);white-space:nowrap}
@@ -263,6 +265,8 @@ html.petting{overflow:hidden}
 #camstage{position:relative;flex:1;min-height:260px;border-radius:30px;overflow:hidden;background:#000}
 #camvideo,#camdraw{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
 #camnum{position:absolute;top:8px;left:0;right:0;text-align:center;font:700 90px/1 var(--num);text-shadow:0 2px 12px #000}
+#camready{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 26px;border-radius:999px;font:800 26px var(--num);color:#fff;background:linear-gradient(#fff3,#fff1);backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 #fff6,0 8px 24px #0006}
+#camready[hidden]{display:none}
 #camwhy{position:absolute;bottom:10px;left:10px;right:10px;text-align:center;padding:8px;border-radius:18px;background:#0009}
 #knees{position:absolute;left:16px;right:16px;top:34%;padding:20px;border-radius:28px;text-align:center;font:700 20px/1.3 system-ui;background:#ffffffd9;color:#111;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #fff;animation:petin .35s,shake .5s .35s 2}
 @keyframes shake{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
@@ -463,8 +467,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 <div id="cam" hidden role="dialog" aria-label="Pompes certifiées">
   <header><button type="button" class="round" id="camclose" aria-label="Fermer">×</button><b>POMPES CERTIFIÉES</b><span class="round" style="visibility:hidden"></span></header>
   <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Activer la caméra</button></div>
-  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
-    <div class="row"><button type="button" class="big2" id="campause">Pause</button><button type="button" class="big2" id="camend">Terminer</button></div></div>
+  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
+    <div class="row"><button type="button" class="big2" id="camend">Terminer</button></div></div>
   <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend"></button><button type="button" class="big2" id="camok">Terminé</button></div>
 </div>
 <div id="velo" hidden role="alertdialog" aria-labelledby="velotitle"><div>
@@ -1204,6 +1208,40 @@ let sayTimer;
 const say = t => { $('amsg').textContent = t; clearTimeout(sayTimer); if (t) sayTimer = setTimeout(() => $('amsg').textContent = '', 4000); };
 const fmt = n => n.toLocaleString('fr-FR');
 
+
+// Capsule à glissement élastique : le doigt entraîne la bulle, le relâchement choisit l'onglet.
+// Un simple tap ne change rien au comportement des boutons ; le défilement vertical reste libre.
+function pillDrag(box, step, idx, pick){
+  let x0 = 0, y0 = 0, base = 0, pid = null, locked = false, moved = false;
+  box.style.touchAction = 'pan-y';
+  const max = () => (box.children.length - 1) * step();
+  box.addEventListener('pointerdown', e => { if (e.button > 0) return; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; base = idx() * step(); locked = false; moved = false; });
+  box.addEventListener('pointermove', e => {
+    if (pid !== e.pointerId) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!locked) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { pid = null; return; }   // geste vertical : on laisse défiler
+      locked = moved = true; box.classList.add('drag'); box.setPointerCapture(e.pointerId);
+    }
+    let p = base + dx;
+    if (p < 0) p *= .3; else if (p > max()) p = max() + (p - max()) * .3;   // élastique aux bords
+    box.style.setProperty('--dx', (p - base) + 'px');
+  });
+  const end = e => {
+    if (pid !== e.pointerId) return; pid = null;
+    if (!locked) return;
+    locked = false; box.classList.remove('drag'); box.style.removeProperty('--dx');
+    const p = base + (e.clientX - x0);
+    const i = Math.max(0, Math.min(box.children.length - 1, Math.round(p / step())));
+    // le clic qui suit le relâchement est avalé ; la bascule se fait juste après
+    setTimeout(() => { moved = false; pick(i); }, 0);
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  // après un glissement, le relâchement ne doit pas déclencher un clic
+  box.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
+
 // Onglets : glissement horizontal entre les deux espaces
 let current = 'moi', settle = null;
 function show(tab){
@@ -1477,6 +1515,8 @@ function start(u){
     au.onAuthStateChanged(auth, start);
   } catch { say('Connexion impossible. Vérifie internet puis rouvre l\u2019appli.'); }
 })();
+
+pillDrag($('tabs'), () => 114, () => current === 'amis' ? 1 : 0, i => show(i ? 'amis' : 'moi'));
 
 // ───── Social : recherche, demandes, messages, blocage ─────
 let dirEntry = null, incoming = [], outgoing = [], blocked = [], found = [], chatWith = null, chatStop = null, socialStops = [];
@@ -1803,6 +1843,7 @@ for (const b of $('seg').children) b.onclick = () => {
   $('seg').style.setProperty('--i', [...$('seg').children].indexOf(b));
   for (const sec of ['secFriends', 'secGroups', 'secFlames']) $(sec).hidden = sec !== b.dataset.sec;
 };
+pillDrag($('seg'), () => $('seg').children[0].offsetWidth, () => [...$('seg').children].findIndex(b => b.classList.contains('on')), i => $('seg').children[i].click());
 setInterval(() => { if (user && fs && !document.hidden) paintRooms(); }, 60000);
 // ───── Catalogue : 17 marques, modèles réels ─────
 const PAINT = ['c0392b','1f618d','ecf0f1','17202a','f1c40f','1e8449','aab7b8','d35400','512e5f','117864'];
@@ -2019,38 +2060,52 @@ const POSE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
 // Compteur : épaules (11,12), coudes (13,14), poignets (15,16), genoux (25,26). Jamais les hanches ni les chevilles.
 function repCounter(){
-  const s = { count: 0, knees: false, phase: 'wait', ok: false, why: '', top: 0, rest: null, t: -1e9, smooth: null, kOn: 0, kOff: 0, lost: 0, spoiled: false, deep: false };
-  s.push = (lm, ms, aspect = .75) => {
+  const s = { go: false, count: 0, knees: false, phase: 'wait', ok: false, why: '', issue: '', ready: false, top: 0, rest: null, t: -1e9, smooth: null, kOn: 0, kOff: 0, lost: 0, spoiled: false, deep: false };
+  // Un seul message à la fois, par ordre d'importance. Les genoux ne bloquent jamais.
+  s.push = (lm, ms, aspect = .75, light = 128) => {
     const vis = i => lm?.[i]?.visibility ?? 0, pt = i => ({ x: lm[i].x * aspect, y: lm[i].y });
-    const side = vis(11) + vis(13) + vis(15) + vis(25) >= vis(12) + vis(14) + vis(16) + vis(26) ? [11, 13, 15, 25] : [12, 14, 16, 26];
-    if (side.some(i => vis(i) < .5)) { s.ok = false; s.why = vis(side[3]) < .5 ? 'Je ne vois pas tes genoux : recule le téléphone.' : 'Montre épaules, coudes et poignets.';
-      if (++s.lost > 8) s.phase = 'wait'; return s; }
+    s.issue = ''; s.ready = false;
+    if (!lm) { s.ok = false; s.issue = 'Placez-vous dans le cadre.'; return s; }
+    const avg = a => a.reduce((t, i) => t + vis(i), 0) / a.length;
+    const lv = avg([11, 13, 15]), rv = avg([12, 14, 16]);
+    const side = lv >= rv ? [11, 13, 15, 25] : [12, 14, 16, 26], weak = lv < rv ? 'gauche' : 'droit';
+    if (Math.max(lv, rv) < .5) s.issue = 'On ne voit pas suffisamment vos bras.';
+    else if (Math.min(lv, rv) < .6) s.issue = 'Votre bras ' + weak + ' est difficile à détecter.';
+    if (s.issue) { s.ok = false; s.why = s.issue; if (Math.max(lv, rv) < .5 && ++s.lost > 8) s.phase = 'wait'; return s; }
     s.lost = 0;
     const [a, b, c, k] = side.map(pt), u = [a.x - b.x, a.y - b.y], v = [c.x - b.x, c.y - b.y];
     let angle = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1)))) * 180 / Math.PI;
     s.smooth = s.smooth == null ? angle : s.smooth * .5 + angle * .5; angle = s.smooth;
-    const height = c.y - a.y;                                   // hauteur des épaules au-dessus des mains
-    const arm = Math.hypot(...u) + Math.hypot(...v);
-    if (height < arm * .15 && s.phase === 'wait') { s.ok = false; s.why = 'Mets-toi en position de pompe, de profil.'; return s; }
-    s.ok = true; s.why = '';
-    // genoux au sol : plusieurs images de suite, pour éviter les fausses alertes
-    const down = c.y - k.y < arm * .16;
+    const height = c.y - a.y, arm = Math.hypot(...u) + Math.hypot(...v);
+    // cadrage : distance, centrage, bras coupés, lumière
+    const mid = (lm[11].x + lm[12].x) / 2, cut = side.slice(0, 3).some(i => lm[i].y > .97 || lm[i].x < .02 || lm[i].x > .98);
+    if (arm < .18) s.issue = 'Rapprochez-vous de la caméra.';
+    else if (arm > .62) s.issue = 'Éloignez-vous légèrement de la caméra.';
+    else if (mid < .2 || mid > .8 || cut) s.issue = 'Placez-vous davantage au centre de l’image.';
+    else if (light < 55) s.issue = 'Améliorez l’éclairage.';
+    else if (lm[11].y < .12 && lm[12].y < .12) s.issue = 'Placez votre téléphone un peu plus bas.';
+    if (height < arm * .15 && s.phase === 'wait') { s.ok = false; s.why = 'Mettez-vous en position de pompe, bras tendus.'; s.issue = s.issue || s.why; return s; }
+    // genoux : alerte seulement après plusieurs images très nettes
+    const kv = vis(side[3]), down = kv > .8 && c.y - k.y < arm * .16;
     if (down) { s.kOn++; s.kOff = 0; } else { s.kOff++; s.kOn = 0; }
-    if (s.kOn >= 8) s.knees = true; if (s.kOff >= 8) s.knees = false;
+    if (s.kOn >= 12) s.knees = true; if (s.kOff >= 8) s.knees = false;
     if (s.knees) s.spoiled = true;
-    if (s.phase === 'wait') { if (angle > 150 && !s.knees) { s.phase = 'up'; s.top = height; s.rest = c; s.spoiled = s.deep = false; } else s.why = 'Position de départ : bras tendus.'; return s; }
+    s.ok = true;
+    s.ready = !s.issue && !s.go && angle > 150 && !s.knees;
+    if (s.phase === 'wait') { if (s.go && angle > 150 && !s.knees) { s.phase = 'up'; s.top = height; s.rest = c; s.spoiled = s.deep = false; } else s.why = s.issue || 'Position de départ : bras tendus.'; return s; }
     if (s.rest && Math.hypot(c.x - s.rest.x, c.y - s.rest.y) > arm * .3) { s.phase = 'wait'; s.why = 'Garde les mains au sol, au même endroit.'; return s; }
     if (s.phase === 'up') { s.top = Math.max(s.top * .995, height); if (angle < 135) { s.phase = 'going'; s.deep = false; s.spoiled = s.knees; } }
     else {
       if (angle < 100 && height < s.top * .7) { s.phase = 'low'; s.deep = true; }
       if (angle > 150) { if (s.deep && !s.spoiled && ms - s.t > 600) { s.count++; s.t = ms; } else if (!s.deep) s.why = 'Descends plus bas.'; s.phase = 'up'; s.deep = s.spoiled = false; }
     }
+    s.why = s.why || s.issue;
     return s;
   };
   return s;
 }
 
-const cam = { room: null, stream: null, detector: null, counter: null, run: false, raf: 0, start: 0, spent: 0, result: null, last: -1 };
+const cam = { started: false, room: null, stream: null, detector: null, counter: null, run: false, raf: 0, start: 0, spent: 0, result: null, last: -1 };
 const cq = id => document.getElementById(id);
 async function loadDetector(){
   if (window.__detector) return window.__detector;
@@ -2093,8 +2148,8 @@ async function startCam(){
   }
   btn.disabled = false; btn.textContent = 'Activer la caméra';
 }
-function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.phase = 'wait'; cq('campause').textContent = 'Pause'; }
-function pause(){ if (!cam.run) return; cam.run = false; cam.spent += performance.now() - cam.start; cq('campause').textContent = 'Reprendre'; cq('camwhy').textContent = 'En pause'; cq('knees').hidden = true; }
+function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.phase = 'wait'; }
+function pause(){ if (!cam.run) return; cam.run = false; cam.spent += performance.now() - cam.start; cq('knees').hidden = true; }
 function loop(){
   cam.raf = requestAnimationFrame(loop);
   const video = cq('camvideo'); if (!cam.run || !cam.detector || video.currentTime === cam.last && !window.__detector) return;
@@ -2106,6 +2161,14 @@ function loop(){
   if (lm) { g.lineWidth = w / 110; g.strokeStyle = s.ok ? '#5bd99a' : '#ffb05c'; g.fillStyle = '#fff';
     for (const [a, b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]) if (lm[a].visibility > .5 && lm[b].visibility > .5) { g.beginPath(); g.moveTo(lm[a].x * w, lm[a].y * h); g.lineTo(lm[b].x * w, lm[b].y * h); g.stroke(); }
     for (const i of [11,12,13,14,15,16,25,26]) if (lm[i].visibility > .5) { g.beginPath(); g.arc(lm[i].x * w, lm[i].y * h, w / 70, 0, 7); g.fill(); g.stroke(); } }
+  if (!cam.started) {
+    if (s.ready) { cam.readySince ??= now; }
+    else cam.readySince = null;
+    const held = cam.readySince && now - cam.readySince > 1000;
+    if (held) { cam.started = true; cam.counter.go = true; cam.counter.count = 0; cam.counter.phase = 'wait'; cam.start = now; cam.spent = 0; cq('camready').hidden = true; }
+    else { s.count = 0; cq('camnum').textContent = ''; cq('camready').hidden = !s.ready; cq('camwhy').textContent = s.ready ? 'Restez en position.' : (s.issue || 'Mettez-vous en position de pompe, bras tendus.'); cq('knees').hidden = true; return; }
+  }
+  if (!s.ok || s.phase === 'wait' && !s.ready && s.issue) cq('camwhy').textContent = s.issue || s.why;
   cq('camnum').textContent = s.count; cq('camwhy').textContent = s.why || (s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
 }
 function finishCam(){
@@ -2121,7 +2184,6 @@ function finishCam(){
 }
 cq('camgo').onclick = startCam;
 cq('camclose').onclick = () => { if (cam.run && cam.counter.count) finishCam(); else closeCam(); };
-cq('campause').onclick = () => cam.run ? pause() : resume();
 cq('camend').onclick = finishCam;
 cq('camok').onclick = closeCam;
 cq('camsend').onclick = async () => {
