@@ -281,6 +281,12 @@ html.petting{overflow:hidden}
 html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px;background:var(--ink);color:var(--bg)}
 #view h2.t{font:700 30px var(--num);text-align:center}
 </style>
+<style>#bell{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 10px);z-index:30;width:44px;height:44px;border:0;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font-size:20px}
+#bell b{position:absolute;top:0;right:0;min-width:18px;border-radius:9px;background:#ff3b30;color:#fff;font:600 12px/18px system-ui}
+#ncenter{position:fixed;inset:0;z-index:40;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 16px 40px;background:var(--glass);-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px)}
+#ncenter button{font:16px system-ui;color:var(--ink);background:var(--off);border:0;border-radius:14px;padding:12px;margin:4px 0}
+#nlist button{display:flex;gap:10px;align-items:center;width:100%;text-align:left}#nlist .new{font-weight:700}#nlist small{display:block;opacity:.6;font-weight:400}</style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <main id="moi">
@@ -480,6 +486,9 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <button type="button" id="velook">Compris</button>
 </div></div>
 <p id="amsg" role="status"></p>
+<button type="button" id="bell" aria-label="Notifications" hidden>🔔<b hidden></b></button>
+<div id="ncenter" role="dialog" aria-label="Notifications" hidden><button type="button" id="nclose">‹ Fermer</button> <button type="button" id="nall">Tout marquer comme lu</button><h2>Notifications</h2>
+<button type="button" id="non">ACTIVER LES NOTIFICATIONS</button><p id="nstate">Soyez averti dès qu’un ami vous écrit, envoie un vocal ou des pompes certifiées.</p><p id="nfil"></p><div id="nlist"></div></div>
 <nav id="tabs"><button type="button" id="tabMoi" class="on">Moi</button><button type="button" id="tabAmis">Amis</button></nav>
 <div id="pop" hidden role="alertdialog" aria-labelledby="poptitle"><div><span id="popicon"></span><strong id="poptitle"></strong><p id="poptext"></p></div></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -2185,6 +2194,7 @@ $('accept').onclick = async () => {
     await setProfile({ sharing: true });
     if (!links.some(l => l.members.includes(a.uid)))
       await fs.setDoc(fs.doc(db, 'links', a.uid + '_' + user.uid), { members: [a.uid, user.uid], code: a.code });
+    pushEvent({ type: 'acc', to: a.uid });
     $('ask').hidden = true; asking = null; clearCode(); say('Vous êtes amis 🎉');
   } catch { say('L\u2019invitation n\u2019a pas pu être acceptée.'); }
 };
@@ -2207,6 +2217,7 @@ function start(u){
   stops.forEach(s => s()); stops = [];
   friends.forEach(f => f.stop?.()); friends.clear();
   user = u; mine = profile = null; links = []; closeFriend(); say('');
+  pushStart(u);
   $('login').hidden = !!u; $('account').hidden = !u; $('ask').hidden = true; renderList(); socialStart();
   if (!u) return;
   $('pass').value = '';
@@ -2257,7 +2268,7 @@ const isFriend = id => links.some(l => l.members.includes(id));
 const drop = (col, id) => fs.deleteDoc(fs.doc(db, col, id)).catch(() => {});
 const stamp = (who) => 'pompesVu_' + user.uid + '_' + who;
 const seen = who => { try { return +localStorage.getItem(stamp(who)) || 0; } catch { return 0; } };
-const markSeen = who => { try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); };
+const markSeen = who => { try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
 const unread = who => { const m = lastMsg.get(who)?.msg; return !!m && m.from !== user?.uid && m.ms > seen(who); };
 const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, from: x.from, text: String(x.text || ''), audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
 const paintUnread = () => { $('tabAmis').classList.toggle('dot', !!user && [...lastMsg.keys()].some(unread)); };
@@ -2307,9 +2318,10 @@ function watchMessages(){
       const fresh = v.ready && m && m.id !== v.msg?.id && m.from !== user.uid;
       v.msg = m; v.ready = true;
       if (chatWith === id) markSeen(id);
-      else if (fresh) say('Nouveau message : ' + roomName(id));
+      else if (fresh) say(nameIn(id, m.from) + ' ' + what(m)[1]);
       paintUnread(); paintRooms();
     }, gone));
+    v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => { v.recent = snap.docs.map(readMsg); paintNotifs(); }, () => {}));
     v.stops.push(fs.onSnapshot(fs.query(sub(id, 'days'), fs.orderBy('day', 'desc'), fs.limit(900)), snap => { v.marks = snap.docs.map(d => d.data()); paintRooms(); }, () => {}));
     watchCar(id, v);
     v.stops.push(fs.onSnapshot(sub(id, 'restores'), snap => { v.restores = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); }, () => {}));
@@ -2322,6 +2334,7 @@ function watchCar(id, v){
 }
 const markCerts = () => { const ids = new Set((lastMsg.get(chatWith)?.certs || []).map(c => c.id)); for (const n of document.querySelectorAll('#msgs [data-id]')) n.classList.toggle('cert', ids.has(n.dataset.id)); };
 function paintRooms(){
+  paintNotifs();
   renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo();
   if (chatWith) { $('cflame').textContent = flameTag(chatWith); carBanner(chatWith); }
   paintCar();
@@ -2467,6 +2480,7 @@ function renderResults(){
       try {
         await setProfile({ sharing: true });
         await fs.setDoc(fs.doc(db, 'requests', user.uid + '_' + r.id), { from: user.uid, to: r.id, name: profile.name, toName: r.name });
+      pushEvent({ type: 'req', to: r.id });
         say('Demande envoyée. Ton partage est activé.');
       } catch { say('Demande impossible.'); }
     }));
@@ -2474,6 +2488,7 @@ function renderResults(){
   }
 }
 function renderRequests(){
+  paintNotifs();
   const box = $('requests'); box.textContent = '';
   for (const r of incoming) {
     const card = el('section', 'card');
@@ -2483,6 +2498,7 @@ function renderRequests(){
           await setProfile({ sharing: true });
           await fs.setDoc(fs.doc(db, 'links', r.from + '_' + user.uid), { members: [r.from, user.uid], code: '' });
           await drop('requests', r.from + '_' + user.uid);
+          pushEvent({ type: 'acc', to: r.from });
           say('Vous êtes amis 🎉');
         } catch { say('Impossible d\u2019accepter cette demande.'); }
       }),
@@ -2558,6 +2574,7 @@ async function post(id, data, text){
       batch.set(msg, data); batch.set(fs.doc(db, ...pathOf(id), 'days', today + '_' + user.uid), { uid: user.uid, day: today, msg: msg.id });
       await batch.commit().catch(() => fs.setDoc(msg, data));
     }
+    pushEvent({ type: 'msg', room: pathOf(id).join('/'), id: msg.id });
   } catch { if (text && chatWith === id) $('text').value = text; say('Message non envoyé.'); }
 }
 
@@ -2780,7 +2797,7 @@ async function sendCert(id, s){
   batch.set(fs.doc(db, ...pathOf(id), 'certs', s.id), cert);
   batch.set(fs.doc(db, ...pathOf(id), 'messages', s.id), { from: user.uid, text, at: fs.serverTimestamp() });
   if (!flameOf(id).today.includes(user.uid)) batch.set(fs.doc(db, ...pathOf(id), 'days', day + '_' + user.uid), { uid: user.uid, day, msg: s.id });
-  try { await batch.commit(); return true; } catch { say('Envoi refusé : les règles Firebase sont-elles à jour ?'); return false; }
+  try { await batch.commit(); pushEvent({ type: 'msg', room: pathOf(id).join('/'), id: s.id }); return true; } catch { say('Envoi refusé : les règles Firebase sont-elles à jour ?'); return false; }
 }
 window.__auto = { TIERS, BRANDS: () => BRANDS, lineup, unlockAt, collective, carModel };
 // ───── Pompes certifiées : la caméra analyse sur l'appareil, aucune image n'est gardée ni envoyée ─────
@@ -2790,7 +2807,19 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 // Tout est relatif à la position haute de la personne : la place du téléphone et la morphologie ne comptent pas.
 function repCounter(){
   const s = { go: false, count: 0, knees: false, phase: 'wait', ok: false, why: '', issue: '', ready: false, t: -1e9, kOn: 0, kOff: 0, seen: -1e9 };
-  let ang = null, hgt = null, sho = null, arm = 0, top = null, low = null, spoiled = false;
+  let ang = null, hgt = null, sho = null, arm = 0, top = null, low = null, spoiled = false, bad = 0, drift = 0, held = 0, t0 = 0;
+  // posture de pompe : buste plutôt horizontal (profil, trois quarts) ou raccourci par la perspective (face) ; jambes non verticales
+  const posture = (lm, aspect) => {
+    const see = i => (lm[i]?.visibility ?? 0) > .5, at = i => [lm[i].x * aspect, lm[i].y];
+    const mid = ids => { const v = ids.filter(see); return v.length ? [0, 1].map(k => v.reduce((t, i) => t + at(i)[k], 0) / v.length) : null; };
+    const sh = mid([11, 12]), hip = mid([23, 24]), sw = see(11) && see(12) ? Math.hypot(at(11)[0] - at(12)[0], at(11)[1] - at(12)[1]) : 0;
+    const tilt = (a, b) => Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) * 180 / Math.PI;
+    if (!sh || !hip) return { ok: true, sw };   // hanches hors champ : l'appui des mains et l'amplitude tranchent
+    const low = mid([27, 28]) || mid([25, 26]);
+    const torso = tilt(sh, hip) <= 45 || (sw > 0 && hip[1] - sh[1] < sw);
+    const legs = !low || tilt(hip, low) <= 65 || (sw > 0 && low[1] - sh[1] < sw * 1.3);
+    return { ok: torso && legs, sw };
+  };
   const deg = (a, b, c) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]); return Math.acos(Math.max(-1, Math.min(1, u.reduce((t, v, i) => t + v * w[i], 0) / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180 / Math.PI; };
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
   s.push = (lm, ms, aspect = .75, world = null) => {
@@ -2818,32 +2847,42 @@ function repCounter(){
       if (s.kOn >= 8) s.knees = true; if (s.kOff >= 5) s.knees = false;
     }
     if (s.knees) spoiled = true;
+    const pos = posture(lm, aspect);
+    bad = pos.ok ? 0 : bad + 1;
+    if (!pos.ok && (s.phase === 'wait' || bad >= 5)) { s.phase = 'wait'; top = low = null; return idle('Placez-vous au sol, en position de pompe.'); }
     s.ok = true;
+    const wr = () => Object.fromEntries(arms.map(x => [x.ix[0], pt(x.ix[2])]));
     if (s.phase === 'wait') {
       const straight = ang > 122 && hgt > arm * .35;              // mains sous les épaules, bras tendus
       s.ready = !s.go && straight && !s.knees;
-      if (s.go && straight) { s.phase = 'up'; top = { ang, hgt, sho }; low = null; spoiled = s.knees; }
+      if (s.go && straight) { s.phase = 'up'; top = { ang, hgt, sho, wr: wr() }; low = null; spoiled = s.knees; }
       else s.why = straight ? '' : 'Position de départ : bras tendus.';
       return s;
     }
     const bend = top.ang - ang, drop = (top.hgt - hgt) / top.hgt, move = (sho - top.sho) / top.hgt;
-    // les épaules descendent VERS les mains : on écarte les flexions de bras debout et les gestes
-    const deep = (ang <= 112 && bend >= 25 && drop >= .13 && move >= .08) || (bend >= 42 && drop >= .2 && move >= .12) || (bend >= 15 && drop >= .4 && move >= .28);
+    // les mains sont des appuis : si les deux poignets voyagent, ce n'est pas une pompe
+    const moved = arms.filter(x => top.wr[x.ix[0]]).map(x => Math.hypot(...pt(x.ix[2]).map((v, i) => v - top.wr[x.ix[0]][i])) / arm);
+    drift = moved.length && Math.min(...moved) > .4 ? drift + 1 : 0;
+    // amplitude selon la vue : de profil le coude est fiable ; de face ou trois quarts, c'est surtout la descente des épaules
+    const front = pos.sw > arm * .35;
+    const deep = bad === 0 && ((front ? bend >= 40 && drop >= .2 && move >= .17 : bend >= 45 && ang <= 112 && drop >= .2 && move >= .15) || (bend >= 60 && drop >= .18 && move >= .13));
+    held = deep ? held + 1 : 0;
     if (s.phase === 'up') {
       s.why = '';
       if (hgt > top.hgt) top.hgt = hgt, top.sho = sho; else if (bend < 12 && drop < .08) { top.hgt += (hgt - top.hgt) * .05; top.sho += (sho - top.sho) * .05; }
       top.ang = Math.max(ang, top.ang - .15);
-      if (bend > 18 || drop > .12) { s.phase = 'going'; low = { ang, hgt }; spoiled = s.knees; if (deep) s.phase = 'low'; }
+      if (bend > 18 || drop > .12) { s.phase = 'going'; low = { ang, hgt }; spoiled = s.knees; t0 = ms; }
     } else {
       low.ang = Math.min(low.ang, ang); low.hgt = Math.min(low.hgt, hgt);
-      if (deep) s.phase = 'low';
+      if (held >= 2) s.phase = 'low';   // position basse confirmée sur deux images
+      if (drift >= 3) spoiled = true;
       // remontée : l'essentiel de l'amplitude est repris, pas besoin de verrouiller les coudes
       const roseH = (hgt - low.hgt) / Math.max(1e-6, top.hgt - low.hgt), roseA = (ang - low.ang) / Math.max(1, top.ang - low.ang);
-      if (roseH >= .68 && (roseA >= .6 || ang > 150) && top.hgt - hgt < top.hgt * .22) {
-        if (s.phase === 'low' && !spoiled && ms - s.t > 450) { s.count++; s.t = ms; s.why = ''; }
+      if (roseH >= .7 && (roseA >= .65 || ang > 145) && top.hgt - hgt < top.hgt * .22) {
+        if (s.phase === 'low' && !spoiled && ms - t0 > 350 && ms - s.t > 450) { s.count++; s.t = ms; s.why = ''; }
         else if (s.phase === 'going' && (top.hgt - low.hgt) > top.hgt * .1) s.why = 'Descends un peu plus bas.';
         s.phase = 'up'; low = null; spoiled = false;
-        top = { ang: Math.max(ang, top.ang - 8), hgt: Math.max(hgt, top.hgt * .93), sho: Math.min(sho, top.sho + top.hgt * .07) };
+        top = { ang: Math.max(ang, top.ang - 8), hgt: Math.max(hgt, top.hgt * .93), sho: Math.min(sho, top.sho + top.hgt * .07), wr: wr() };
       }
       // la personne a changé de place ou s'est relevée : on recale la position haute, sans rien perdre
       else if (hgt > top.hgt * 1.35) { s.phase = 'wait'; top = low = null; }
@@ -2942,6 +2981,73 @@ cq('certbtn').onclick = () => openCam(chatWith);
 cq('certme').onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.__cert = { repCounter };
+// ───── Notifications dans l'application : calculées depuis les messages et demandes, sans serveur ─────
+let notifs = [], filter = '', goal = new URLSearchParams(location.search).get('n');
+const PUSH = 'https://pompes-notif.yfvc6zt9rg.workers.dev';
+const nq = id => document.getElementById(id);
+const allKey = () => 'pompesNotifsLues_' + user.uid;
+const allRead = () => { try { return +localStorage.getItem(allKey()) || 0; } catch { return 0; } };
+const what = m => { const c = m.text.match(/^💪 POMPES CERTIFIÉES : (\d+)/); return c ? ['Pompes certifiées', 'vous envoie ' + c[1] + ' pompes certifiées'] : m.audio ? ['Message vocal', 'vous envoie un message vocal'] : ['Message', 'vous envoie un message']; };
+const nameIn = (id, from) => isGroup(id) ? (groupOf(id)?.names?.[from] || 'Un membre') : roomName(id);
+function pushStart(u){ if (u) { if (window.Notification?.permission === 'granted') subscribe(); follow(); } notifs = []; nq('bell').hidden = !u; if (!u) { nq('ncenter').hidden = true; nq('bell').querySelector('b').hidden = true; nq('nlist').textContent = ''; } }
+function paintNotifs(){
+  if (!user) return;
+  const done = allRead(), list = [];
+  for (const [id, v] of lastMsg) for (const m of v.recent || []) if (m.from !== user.uid) {
+    const [title, text] = what(m), name = nameIn(id, m.from);
+    list.push({ go: id, title, ms: m.ms, face: friends.get(isGroup(id) ? m.from : id)?.data || { name }, body: name + ' ' + text + (isGroup(id) ? ' dans ' + roomName(id) : ''), read: m.ms <= Math.max(seen(id), done) });
+  }
+  for (const r of incoming) list.push({ go: 'amis', title: 'Demande d’ami', ms: Infinity, face: { name: r.name }, body: r.name + ' souhaite vous ajouter en ami', read: false });
+  notifs = list.sort((a, b) => b.ms - a.ms).slice(0, 100);
+  const n = notifs.filter(x => !x.read).length, b = nq('bell').querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
+  const box = nq('nlist'); box.textContent = notifs.length ? '' : 'Aucune notification pour le moment.';
+  for (const x of notifs.filter(x => !filter || (filter === 'Amis' ? x.go === 'amis' : filter === 'Certifications' ? x.title === 'Pompes certifiées' : x.title === 'Message' || x.title === 'Message vocal'))) {
+    const row = el('button', x.read ? '' : 'new'), txt = el('span', '', x.body); row.type = 'button';
+    txt.append(el('small', '', x.title + (isFinite(x.ms) ? ' · ' + new Date(x.ms).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : ' · en attente')));
+    row.append(avatar(x.face), txt);
+    row.onclick = () => { nq('ncenter').hidden = true; show('amis'); if (x.go !== 'amis') openChat(x.go); };
+    box.append(row);
+  }
+}
+nq('bell').onclick = () => { paintNotifs(); nq('ncenter').hidden = false; };
+nq('nclose').onclick = () => nq('ncenter').hidden = true;
+nq('nall').onclick = () => { try { localStorage.setItem(allKey(), String(Math.max(0, ...notifs.filter(x => isFinite(x.ms)).map(x => x.ms)))); } catch {} paintNotifs(); };
+for (const f of ['Toutes', 'Messages', 'Amis', 'Certifications']) { const b = el('button', '', f); b.type = 'button'; b.onclick = () => { filter = f === 'Toutes' ? '' : f; paintNotifs(); }; nq('nfil').append(b, ' '); }
+async function callPush(data){
+  const r = await fetch(PUSH, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await user.getIdToken(), ...data }) });
+  const out = await r.json(); if (!r.ok) throw new Error(out.error); return out;
+}
+// appelé après chaque envoi réussi ; une erreur réseau est retentée une fois
+function pushEvent(event){ if (PUSH.startsWith('https')) callPush({ event }).catch(() => setTimeout(() => callPush({ event }).catch(e => console.warn('push', e)), 3000)); }
+async function subscribe(){
+  const say2 = t => nq('nstate').textContent = t;
+  if (!PUSH.startsWith('https')) return say2('Serveur de notifications pas encore configuré.');
+  try {
+    const { key } = await (await fetch(PUSH)).json();
+    await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
+    const { statuses } = await callPush({ sub: sub.toJSON() });
+    if (statuses[0] >= 300) throw new Error('refus ' + statuses[0]);
+    nq('non').hidden = true; say2('Notifications activées sur cet appareil ✓');
+  } catch (e) { nq('non').hidden = false; say2('Activation impossible : ' + e.message); }
+}
+nq('non').onclick = async () => {
+  if (!('PushManager' in window)) return nq('nstate').textContent = 'Ouvre l’application depuis son icône sur l’écran d’accueil (iOS 16.4 ou plus).';
+  if (await Notification.requestPermission() === 'granted') subscribe();
+  else nq('nstate').textContent = 'Refusé. Réactive dans Réglages de l’iPhone › Notifications › Pompes 2027.';
+};
+// ouverture au bon endroit, même après un redémarrage complet
+let goalTimer = 0;
+function follow(){
+  clearInterval(goalTimer); let tries = 0;
+  goalTimer = setInterval(() => {
+    if (++tries > 60) return clearInterval(goalTimer);
+    if (!goal || !user || !profile || (goal !== 'amis' && !lastMsg.has(goal))) return;
+    const to = goal; goal = null; clearInterval(goalTimer); history.replaceState(null, '', location.pathname);
+    nq('ncenter').hidden = true; show('amis'); if (to !== 'amis') openChat(to);
+  }, 250);
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { goal = e.data.go; follow(); } });
 // ───── Messages vocaux : enregistrés sur l'appareil, envoyés dans le message lui-même (pas de Storage sur le plan gratuit) ─────
 const VMAX = 60, VBARS = 36;
 const vr = { rec: null, chunks: [], stream: null, ctx: null, an: null, peaks: [], t0: 0, timer: 0, blob: null, url: null, dur: 0, mime: '', audio: null };
