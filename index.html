@@ -281,11 +281,54 @@ html.petting{overflow:hidden}
 html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px;background:var(--ink);color:var(--bg)}
 #view h2.t{font:700 30px var(--num);text-align:center}
 </style>
-<style>#bell{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 10px);z-index:30;width:44px;height:44px;border:0;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font-size:20px}
-#bell b{position:absolute;top:0;right:0;min-width:18px;border-radius:9px;background:#ff3b30;color:#fff;font:600 12px/18px system-ui}
-#ncenter{position:fixed;inset:0;z-index:40;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 16px 40px;background:var(--glass);-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px)}
-#ncenter button{font:16px system-ui;color:var(--ink);background:var(--off);border:0;border-radius:14px;padding:12px;margin:4px 0}
-#nlist button{display:flex;gap:10px;align-items:center;width:100%;text-align:left}#nlist .new{font-weight:700}#nlist small{display:block;opacity:.6;font-weight:400}</style>
+<style>
+/* ── Centre de notifications ── */
+#bell{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 10px);z-index:30;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:99px;background:var(--glass);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+#bell[hidden]{display:none}
+#bell b{position:absolute;top:3px;right:2px;min-width:16px;padding:0 4px;border-radius:9px;background:#ff3b30;color:#fff;font:600 10.5px/16px -apple-system,system-ui;box-shadow:0 0 0 2px var(--bg)}
+#nveil{position:fixed;inset:0;z-index:39;background:#000;opacity:0;pointer-events:none}
+#ncenter{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;touch-action:pan-y;background:radial-gradient(70% 38% at 4% 0%,color-mix(in srgb,var(--c1) 70%,transparent),transparent 70%),radial-gradient(60% 34% at 100% 22%,color-mix(in srgb,var(--c2) 60%,transparent),transparent 70%),radial-gradient(70% 40% at 30% 100%,color-mix(in srgb,var(--c3) 45%,transparent),transparent 70%),var(--bg);box-shadow:-12px 0 34px -14px #0006}
+#ncenter[hidden],#nveil[hidden]{display:none}
+.nanim{transition:transform .38s cubic-bezier(.32,.72,0,1),opacity .38s cubic-bezier(.32,.72,0,1)}
+#nhead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;max-width:492px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+#nhead h2{font:600 17px/44px -apple-system,system-ui,sans-serif}
+#nclose,#nall{border:0;background:none;color:var(--ink);font:15px -apple-system,system-ui,sans-serif;min-height:44px}
+#nclose{justify-self:start;width:44px;height:44px;display:grid;place-items:center;border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line)}
+#nall{justify-self:end;padding:0 6px;color:var(--mute)}
+#nall[data-sure]{color:#e5342b;font-weight:600}
+#nall[hidden]{visibility:hidden;display:block}
+#nscroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 12px calc(env(safe-area-inset-bottom) + 96px)}
+#ncol{max-width:468px;min-height:100%;margin:0 auto;display:flex;flex-direction:column}
+#npush:empty{display:none}
+#npush .ncard{margin:4px 0 12px;padding:18px;border-radius:24px;text-align:center;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade)}
+#npush p{font-size:14px;color:var(--mute);text-wrap:balance}
+#npush button{margin-top:12px;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:var(--ink);color:var(--bg);font:600 15px -apple-system,system-ui,sans-serif}
+#npush .nok{margin:0 0 4px;text-align:center;font-size:12px}
+#nlist h3{margin:14px 6px 6px;font:600 13px -apple-system,system-ui,sans-serif;color:var(--mute)}
+.nrow{position:relative;margin-bottom:6px;border-radius:22px;overflow:hidden;isolation:isolate}
+.ndel{position:absolute;top:0;bottom:0;right:0;width:0;display:flex;align-items:center;justify-content:flex-start;overflow:hidden;border:0;padding:0;background:#e5342b;color:#fff;border-radius:22px}
+.ndel span{flex:none;width:88px;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px -apple-system,system-ui,sans-serif}
+.nfront{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:11px 14px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--card) 62%,transparent);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge);text-align:left;font:15px/1.3 -apple-system,system-ui,sans-serif;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color .5s,transform .34s cubic-bezier(.32,.72,0,1)}
+.nrow.new .nfront{background:linear-gradient(105deg,color-mix(in srgb,var(--c2) 72%,var(--card)),color-mix(in srgb,var(--c1) 45%,var(--card)))}
+.nrow.drag .nfront,.nrow.drag .ndel{transition:none}
+.ndel{transition:width .34s cubic-bezier(.32,.72,0,1)}
+.nfront .ava{flex:none}
+.ntxt{flex:1;min-width:0;overflow-wrap:anywhere}
+.ntxt b{font-weight:600}
+.ntxt small{display:block;margin-top:2px;font-size:12.5px;color:var(--mute)}
+.ndot{flex:none;width:8px;height:8px;border-radius:50%;background:#2f7bff;opacity:0;transition:opacity .5s}
+.nrow.new .ndot{opacity:1}
+.nrow.in{animation:nin .4s cubic-bezier(.32,.72,0,1)}
+@keyframes nin{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+#nempty{margin:auto;padding:40px 20px;text-align:center;color:var(--mute);animation:nin .5s cubic-bezier(.32,.72,0,1)}
+#nempty[hidden]{display:none}
+#nempty i{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 16px;border-radius:50%;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),-6px -3px 22px -8px #5ab4ff66,6px 8px 22px -8px #ff6fc855;color:var(--ink)}
+#nempty strong{display:block;margin-bottom:4px;font-size:18px;color:var(--ink)}
+#nundo{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);max-width:420px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 18px;border-radius:99px;background:color-mix(in srgb,var(--ink) 88%,transparent);color:var(--bg);font-size:14px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--shade);animation:nup .34s cubic-bezier(.32,.72,0,1)}
+#nundo[hidden]{display:none}
+#nundo button{min-height:40px;padding:0 14px;border:0;border-radius:99px;background:none;color:inherit;font:700 14px -apple-system,system-ui,sans-serif}
+@keyframes nup{from{opacity:0;transform:translateY(16px)}}
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -486,9 +529,15 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <button type="button" id="velook">Compris</button>
 </div></div>
 <p id="amsg" role="status"></p>
-<button type="button" id="bell" aria-label="Notifications" hidden>🔔<b hidden></b></button>
-<div id="ncenter" role="dialog" aria-label="Notifications" hidden><button type="button" id="nclose">‹ Fermer</button> <button type="button" id="nall">Tout marquer comme lu</button><h2>Notifications</h2>
-<button type="button" id="non">ACTIVER LES NOTIFICATIONS</button><p id="nstate">Soyez averti dès qu’un ami vous écrit, envoie un vocal ou des pompes certifiées.</p><p id="nfil"></p><div id="nlist"></div></div>
+<button type="button" id="bell" aria-label="Notifications" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b></button>
+<div id="nveil" hidden></div>
+<div id="ncenter" role="dialog" aria-label="Notifications" hidden>
+  <div id="nhead"><button type="button" id="nclose" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Notifications</h2><button type="button" id="nall" hidden>Tout supprimer</button></div>
+  <div id="nscroll"><div id="ncol"><div id="npush"></div><div id="nlist"></div>
+    <div id="nempty" hidden><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><strong>Tout est à jour</strong>Vos nouvelles notifications apparaîtront ici.</div>
+  </div></div>
+  <div id="nundo" role="status" hidden><span></span><button type="button">Annuler</button></div>
+</div>
 <nav id="tabs"><button type="button" id="tabMoi" class="on">Moi</button><button type="button" id="tabAmis">Amis</button></nav>
 <div id="pop" hidden role="alertdialog" aria-labelledby="poptitle"><div><span id="popicon"></span><strong id="poptitle"></strong><p id="poptext"></p></div></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -2227,7 +2276,7 @@ function start(u){
   const live = { includeMetadataChanges: true }, fail = () => say('Connexion à la base impossible.');
   stops.push(fs.onSnapshot(fs.doc(db, 'users', u.uid), live, snap => {
     if (snap.metadata.fromCache) return;
-    mine = snap.data() || {}; P.merge(mine.e || {}); P.pet.adopt(mine.pet); pushMine(); paintSharing(); if (!snap.metadata.fromCache) warmCode();
+    mine = snap.data() || {}; ncAdopt(mine.nc); P.merge(mine.e || {}); P.pet.adopt(mine.pet); pushMine(); paintSharing(); if (!snap.metadata.fromCache) warmCode();
   }, fail));
   let asked = false;
   stops.push(fs.onSnapshot(fs.doc(db, 'profiles', u.uid), live, snap => {
@@ -2284,7 +2333,7 @@ function socialStart(){
   const watch = (ref, run) => socialStops.push(fs.onSnapshot(ref, run, fail));
   const mineWhere = (col, field) => fs.query(fs.collection(db, col), fs.where(field, '==', user.uid));
   const list = snap => snap.docs.map(d => d.data());
-  watch(mineWhere('requests', 'to'), s => { incoming = list(s); renderRequests(); });
+  watch(mineWhere('requests', 'to'), s => { incoming = list(s); if (!s.metadata?.fromCache) ncPrune(); renderRequests(); });
   watch(mineWhere('requests', 'from'), s => { outgoing = list(s); renderRequests(); renderResults(); });
   watch(mineWhere('blocks', 'by'), s => { blocked = list(s); renderBlocked(); renderResults(); });
   socialStops.push(fs.onSnapshot(mineGroups(), s => { groups = s.docs.map(d => ({ ...d.data(), id: d.id })); watchMessages(); }, fail));
@@ -2981,61 +3030,354 @@ cq('certbtn').onclick = () => openCam(chatWith);
 cq('certme').onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.__cert = { repCounter };
-// ───── Notifications dans l'application : calculées depuis les messages et demandes, sans serveur ─────
-let notifs = [], filter = '', goal = new URLSearchParams(location.search).get('n');
+// ───── Notifications dans l'application : calculées depuis les messages et demandes ─────
+// On n'enregistre jamais que l'état du centre, dans users/{uid}.nc : supprimer ne touche à aucun message, certification ou demande.
+//   cut  : tout message jusqu'à cette date est retiré du centre ("Tout supprimer")
+//   del  : { clé: date } entrées retirées une par une (0 = restaurée)
+//   seen : tout message jusqu'à cette date a été consulté
+//   req  : { uid: date } première apparition d'une demande d'ami ; read : { clé: 1 } demandes consultées
+let notifs = [], goal = new URLSearchParams(location.search).get('n');
 const PUSH = 'https://pompes-notif.yfvc6zt9rg.workers.dev';
 const nq = id => document.getElementById(id);
-const allKey = () => 'pompesNotifsLues_' + user.uid;
-const allRead = () => { try { return +localStorage.getItem(allKey()) || 0; } catch { return 0; } };
 const what = m => { const c = m.text.match(/^💪 POMPES CERTIFIÉES : (\d+)/); return c ? ['Pompes certifiées', 'vous envoie ' + c[1] + ' pompes certifiées'] : m.audio ? ['Message vocal', 'vous envoie un message vocal'] : ['Message', 'vous envoie un message']; };
 const nameIn = (id, from) => isGroup(id) ? (groupOf(id)?.names?.[from] || 'Un membre') : roomName(id);
-function pushStart(u){ if (u) { if (window.Notification?.permission === 'granted') subscribe(); follow(); } notifs = []; nq('bell').hidden = !u; if (!u) { nq('ncenter').hidden = true; nq('bell').querySelector('b').hidden = true; nq('nlist').textContent = ''; } }
+
+// ── état synchronisé ──
+let nc = {}, ncPending = {}, ncReady = false, ncSeq = 0;
+const ncKey = () => 'pompesNotifs_' + user.uid;
+const ncMerge = (a, b) => { const out = { ...a }; for (const [k, v] of Object.entries(b || {})) out[k] = v && typeof v === 'object' ? { ...out[k], ...v } : v; return out; };
+const ncStore = () => { try { localStorage.setItem(ncKey(), JSON.stringify({ nc, pending: ncPending })); } catch {} };
+function ncLoad(){
+  nc = {}; ncPending = {}; ncReady = false;
+  try {
+    const c = JSON.parse(localStorage.getItem(ncKey()) || 'null');
+    if (c) { nc = c.nc || {}; ncPending = c.pending || {}; ncReady = true; }
+  } catch {}
+}
+// écrit ce qui attend ; reste en mémoire tant que le serveur n'a pas confirmé
+function ncFlush(){
+  if (!user || !mine || !Object.keys(ncPending).length) return;
+  const seq = ++ncSeq;
+  fs.setDoc(fs.doc(db, 'users', user.uid), { nc: ncPending }, { merge: true })
+    .then(() => { if (seq === ncSeq) { ncPending = {}; ncStore(); } })
+    .catch(() => say('Synchronisation des notifications impossible pour l\u2019instant.'));
+}
+function ncSave(patch){ nc = ncMerge(nc, patch); ncPending = ncMerge(ncPending, patch); ncStore(); ncFlush(); }
+function ncAdopt(remote){
+  if (!user) return;
+  const first = !ncReady || Object.keys(ncPending).length;
+  nc = ncMerge(remote || {}, ncPending); ncReady = true;
+  // ancien « Tout marquer comme lu », gardé sur ce téléphone
+  if (nc.seen == null) { try { const old = +localStorage.getItem('pompesNotifsLues_' + user.uid); if (old) nc.seen = old; } catch {} }
+  ncStore(); if (first) setTimeout(ncFlush);
+  paintNotifs();
+}
+// une demande disparue (acceptée, refusée, annulée) pourra réapparaître plus tard
+function ncPrune(){
+  if (!ncReady || !user) return;
+  const here = new Set(incoming.map(r => r.from)), req = {}, del = {}, read = {};
+  for (const [uid, at] of Object.entries(nc.req || {})) if (at && !here.has(uid)) { req[uid] = 0; del['r:' + uid] = 0; read['r:' + uid] = 0; }
+  if (Object.keys(req).length) ncSave({ req, del, read });
+}
+
+// ── liste ──
+function ncBuild(){
+  const list = [], fresh = {};
+  for (const [id, v] of lastMsg) for (const m of v.recent || []) if (m.from !== user.uid) {
+    const name = nameIn(id, m.from), key = id + ':' + m.id;
+    if (m.ms <= (nc.cut || 0) || nc.del?.[key]) continue;
+    list.push({ key, go: id, ms: m.ms, face: friends.get(isGroup(id) ? m.from : id)?.data || { name }, name, text: what(m)[1] + (isGroup(id) ? ' dans ' + roomName(id) : ''), read: m.ms <= Math.max(seen(id), nc.seen || 0) });
+  }
+  for (const r of incoming) {
+    const key = 'r:' + r.from;
+    if (!nc.req?.[r.from]) fresh[r.from] = Date.now();
+    if (nc.del?.[key]) continue;
+    list.push({ key, go: 'amis', ms: nc.req?.[r.from] || fresh[r.from], face: friends.get(r.from)?.data || { name: r.name }, name: r.name, text: 'souhaite vous ajouter en ami', read: !!nc.read?.[key] });
+  }
+  if (Object.keys(fresh).length) ncSave({ req: fresh });
+  return list.sort((a, b) => b.ms - a.ms);
+}
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+function when(ms){
+  const d = new Date(ms), days = Math.round((midnight(new Date()) - midnight(d)) / 864e5);
+  const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  if (days <= 0) return ['Aujourd\u2019hui', hm];
+  if (days === 1) return ['Hier', hm];
+  if (days < 7) return ['Cette semaine', d.toLocaleDateString('fr-FR', { weekday: 'long' }) + ' ' + hm];
+  return ['Plus tôt', d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })];
+}
+const rows = new Map(), heads = new Map();
+const TRASH = '<span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Supprimer</span>';
+function ncRow(x){
+  const row = el('div', 'nrow'), del = el('button', 'ndel'), front = el('button', 'nfront'), txt = el('span', 'ntxt');
+  del.type = front.type = 'button'; del.setAttribute('aria-label', 'Supprimer la notification'); del.innerHTML = TRASH; del.tabIndex = -1;
+  txt.append(el('span'), el('small'));
+  front.append(el('span', 'ava'), txt, el('i', 'ndot'));
+  row.append(del, front); row.dataset.key = x.key;
+  del.onclick = () => ncDelete(x.key);
+  front.onclick = () => { if (performance.now() < noTap) return; if (ncOpenRow) return ncSnap(); const it = rows.get(x.key)?.item; if (it) ncOpenItem(it); };
+  front.onkeydown = e => { if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); ncDelete(x.key); } };
+  return row;
+}
+function ncFill(r, x){
+  r.item = x;
+  const front = r.el.lastChild, [line, small] = front.children[1].children;
+  const face = x.name + '|' + (x.face.photo || '').length + (x.face.photo || '').slice(-24);
+  if (r.face !== face) { r.face = face; front.children[0].replaceWith(avatar(x.face)); }
+  const sig = x.name + '|' + x.text;
+  if (r.sig !== sig) { r.sig = sig; line.textContent = ''; line.append(el('b', '', x.name), ' ' + x.text); }
+  small.textContent = when(x.ms)[1];
+  r.el.classList.toggle('new', !x.read);
+  front.setAttribute('aria-label', x.name + ' ' + x.text + ', ' + small.textContent + (x.read ? '' : ', non lue'));
+}
+// retire une ligne en douceur
+function ncLeave(node, delay = 0){
+  node.classList.add('out'); node.style.pointerEvents = 'none';
+  if (nq('ncenter').hidden || !node.animate) return node.remove();
+  const h = node.offsetHeight;
+  node.animate([{ height: h + 'px', opacity: 1, marginBottom: getComputedStyle(node).marginBottom }, { height: 0, opacity: 0, marginBottom: 0, marginTop: 0 }], { duration: 260, delay, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+  setTimeout(() => node.remove(), 270 + delay);
+}
+let painted = false;
 function paintNotifs(){
   if (!user) return;
-  const done = allRead(), list = [];
-  for (const [id, v] of lastMsg) for (const m of v.recent || []) if (m.from !== user.uid) {
-    const [title, text] = what(m), name = nameIn(id, m.from);
-    list.push({ go: id, title, ms: m.ms, face: friends.get(isGroup(id) ? m.from : id)?.data || { name }, body: name + ' ' + text + (isGroup(id) ? ' dans ' + roomName(id) : ''), read: m.ms <= Math.max(seen(id), done) });
+  const all = ncReady ? ncBuild() : [];
+  notifs = all;
+  const n = all.filter(x => !x.read).length, b = nq('bell').querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
+  nq('bell').setAttribute('aria-label', n ? 'Notifications, ' + n + ' non lues' : 'Notifications');
+  const box = nq('nlist'), show_ = all.slice(0, 100), keys = new Set(show_.map(x => x.key)), labels = new Set(show_.map(x => when(x.ms)[0]));
+  let wave = 0;
+  for (const [key, r] of rows) if (!keys.has(key)) { rows.delete(key); if (ncOpenRow === r.el) ncOpenRow = null; ncLeave(r.el, Math.min(wave++, 8) * 28); }
+  for (const [label, h] of heads) if (!labels.has(label)) { heads.delete(label); ncLeave(h); }
+  let at = box.firstChild, group = '';
+  const place = node => { while (at && at.classList.contains('out')) at = at.nextSibling; if (node === at) at = at.nextSibling; else box.insertBefore(node, at); };
+  for (const x of show_) {
+    const label = when(x.ms)[0];
+    if (label !== group) { group = label; if (!heads.has(label)) heads.set(label, el('h3', '', label)); place(heads.get(label)); }
+    let r = rows.get(x.key);
+    if (!r) { r = { el: ncRow(x) }; rows.set(x.key, r); if (painted && !nq('ncenter').hidden) r.el.classList.add('in'); r.el.addEventListener('animationend', e => e.currentTarget.classList.remove('in')); }
+    ncFill(r, x); place(r.el);
   }
-  for (const r of incoming) list.push({ go: 'amis', title: 'Demande d’ami', ms: Infinity, face: { name: r.name }, body: r.name + ' souhaite vous ajouter en ami', read: false });
-  notifs = list.sort((a, b) => b.ms - a.ms).slice(0, 100);
-  const n = notifs.filter(x => !x.read).length, b = nq('bell').querySelector('b'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
-  const box = nq('nlist'); box.textContent = notifs.length ? '' : 'Aucune notification pour le moment.';
-  for (const x of notifs.filter(x => !filter || (filter === 'Amis' ? x.go === 'amis' : filter === 'Certifications' ? x.title === 'Pompes certifiées' : x.title === 'Message' || x.title === 'Message vocal'))) {
-    const row = el('button', x.read ? '' : 'new'), txt = el('span', '', x.body); row.type = 'button';
-    txt.append(el('small', '', x.title + (isFinite(x.ms) ? ' · ' + new Date(x.ms).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : ' · en attente')));
-    row.append(avatar(x.face), txt);
-    row.onclick = () => { nq('ncenter').hidden = true; show('amis'); if (x.go !== 'amis') openChat(x.go); };
-    box.append(row);
-  }
+  painted = ncReady;
+  nq('nall').hidden = !all.length; if (!all.length) ncDisarm();
+  nq('nempty').hidden = !ncReady || !!all.length;
 }
-nq('bell').onclick = () => { paintNotifs(); nq('ncenter').hidden = false; };
-nq('nclose').onclick = () => nq('ncenter').hidden = true;
-nq('nall').onclick = () => { try { localStorage.setItem(allKey(), String(Math.max(0, ...notifs.filter(x => isFinite(x.ms)).map(x => x.ms)))); } catch {} paintNotifs(); };
-for (const f of ['Toutes', 'Messages', 'Amis', 'Certifications']) { const b = el('button', '', f); b.type = 'button'; b.onclick = () => { filter = f === 'Toutes' ? '' : f; paintNotifs(); }; nq('nfil').append(b, ' '); }
+
+// ── supprimer, annuler ──
+let undoTimer = 0, undoRun = null;
+function ncOffer(text, run){
+  undoRun = run; nq('nundo').firstElementChild.textContent = text; nq('nundo').hidden = false;
+  clearTimeout(undoTimer); undoTimer = setTimeout(ncForget, 5000);
+}
+function ncForget(){ clearTimeout(undoTimer); undoRun = null; nq('nundo').hidden = true; }
+nq('nundo').lastElementChild.onclick = () => { const run = undoRun; ncForget(); run?.(); paintNotifs(); };
+function ncTrim(){
+  const all = Object.entries(nc.del || {});
+  if (all.length <= 400 || !fs.deleteField) return;
+  const gone = all.sort((a, b) => a[1] - b[1]).slice(0, all.length - 300), del = {};
+  for (const [k] of gone) { del[k] = fs.deleteField(); delete nc.del[k]; }
+  fs.setDoc(fs.doc(db, 'users', user.uid), { nc: { del } }, { merge: true }).catch(() => {});
+}
+function ncDelete(key){
+  const x = rows.get(key)?.item; if (!x) return;
+  if (ncOpenRow === rows.get(key).el) ncOpenRow = null;
+  ncSave({ del: { [key]: x.ms || 1 } }); paintNotifs(); ncTrim();
+  ncOffer('Notification supprimée', () => ncSave({ del: { [key]: 0 } }));
+}
+let sureTimer = 0;
+function ncDisarm(){ clearTimeout(sureTimer); const b = nq('nall'); delete b.dataset.sure; b.textContent = 'Tout supprimer'; }
+nq('nall').onclick = () => {
+  const b = nq('nall');
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirmer'; sureTimer = setTimeout(ncDisarm, 3000); return; }
+  ncDisarm(); ncSnap();
+  const all = notifs, before = nc.cut || 0, cut = Math.max(before, ...all.filter(x => x.go !== 'amis').map(x => x.ms));
+  const asks = all.filter(x => x.go === 'amis'), del = Object.fromEntries(asks.map(x => [x.key, x.ms]));
+  ncSave({ cut, del }); paintNotifs();
+  ncOffer('Notifications supprimées', () => ncSave({ cut: before, del: Object.fromEntries(asks.map(x => [x.key, 0])) }));
+};
+
+// ── consulter ──
+function ncMarkSeen(){
+  if (!user || !ncReady) return;
+  const patch = {}, top = Math.max(nc.seen || 0, ...notifs.filter(x => x.go !== 'amis').map(x => x.ms));
+  if (top > (nc.seen || 0)) patch.seen = top;
+  const read = Object.fromEntries(notifs.filter(x => x.go === 'amis' && !x.read).map(x => [x.key, 1]));
+  if (Object.keys(read).length) patch.read = read;
+  if (Object.keys(patch).length) { ncSave(patch); paintNotifs(); }
+}
+
+// ── ouvrir, fermer (bouton, geste depuis le bord gauche, retour de Safari) ──
+// Installée sur l'écran d'accueil, l'appli n'a pas de geste retour : on le fournit. Dans Safari, celui du navigateur suffit.
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const under = () => [...document.querySelectorAll('body > main'), nq('tabs'), nq('bell')];
+let ncTimer = 0;
+// p : 0 = centre ouvert, 1 = centre parti à droite
+function ncPose(p, animate){
+  for (const n of [nq('ncenter'), nq('nveil'), ...document.querySelectorAll('body > main')]) n.classList.toggle('nanim', animate);
+  nq('ncenter').style.transform = p ? `translateX(${p * 100}%)` : '';
+  nq('nveil').style.opacity = .22 * (1 - p);
+  for (const m of document.querySelectorAll('body > main')) m.style.transform = p < 1 ? `translateX(${-22 * (1 - p)}%)` : '';
+}
+function ncRest(open){
+  for (const n of under()) { n.classList.remove('nanim'); if (n.tagName === 'MAIN') n.style.transform = ''; }
+  nq('ncenter').classList.remove('nanim'); nq('ncenter').style.transform = '';
+  if (!open) { nq('ncenter').hidden = nq('nveil').hidden = true; document.documentElement.style.overflow = ''; paintNotifs(); }
+}
+const ncIsOpen = () => !nq('ncenter').hidden && !nq('ncenter').dataset.closing;
+function ncShow(){
+  if (ncIsOpen()) return;
+  clearTimeout(ncTimer); delete nq('ncenter').dataset.closing;
+  nq('ncenter').hidden = nq('nveil').hidden = false; nq('nscroll').scrollTop = 0; document.documentElement.style.overflow = 'hidden';
+  painted = false; paintNotifs(); paintPush();
+  ncPose(1, false); nq('ncenter').offsetWidth; ncPose(0, true);
+  ncTimer = setTimeout(() => ncRest(true), 400);
+  if (!history.state?.nc) history.pushState({ nc: 1 }, '');
+  checkPush();
+}
+function ncHide(animate){
+  if (!ncIsOpen()) return;
+  clearTimeout(ncTimer); ncForget(); ncDisarm(); ncSnap(); ncMarkSeen();
+  if (!animate) return ncRest(false);
+  nq('ncenter').dataset.closing = 1; ncPose(1, true);
+  ncTimer = setTimeout(() => { delete nq('ncenter').dataset.closing; ncRest(false); }, 390);
+}
+function ncClose(animate = true){ ncHide(animate); if (history.state?.nc) history.back(); }
+addEventListener('popstate', () => { if (!history.state?.nc) ncHide(false); });
+if (history.state?.nc) history.replaceState(null, '');   // rechargement avec le centre ouvert
+function ncOpenItem(x){ ncClose(false); show('amis'); if (x.go !== 'amis') openChat(x.go); }
+nq('bell').onclick = ncShow;
+nq('nclose').onclick = () => ncClose();
+
+// ── gestes : un seul à la fois, l'axe est décidé après 10 px ──
+let ncOpenRow = null, g = null, noTap = 0;
+const ncSlide = (row, x) => { row.lastChild.style.transform = x ? `translateX(${x}px)` : ''; row.firstChild.style.width = x < 0 ? Math.max(0, -x - 6) + 'px' : ''; };
+function ncSnap(){ if (ncOpenRow) { ncSlide(ncOpenRow, 0); ncOpenRow.firstChild.tabIndex = -1; ncOpenRow = null; } }
+nq('ncenter').addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button > 0 || g) return;
+  const edge = e.clientX <= 28 && standalone(), row = edge ? null : e.target.closest('.nrow:not(.out)');
+  if (ncOpenRow && ncOpenRow !== row) ncSnap();
+  if (!edge && !row) return;
+  g = { id: e.pointerId, x: e.clientX, y: e.clientY, edge, row, base: row && row === ncOpenRow ? -88 : 0, on: false, dx: 0, last: [e.clientX, e.timeStamp], v: 0 };
+});
+nq('ncenter').addEventListener('pointermove', e => {
+  if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (!g.on) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.4 || (g.edge && dx < 0) || (g.row && !g.base && dx > 0)) { g = null; return; }   // défilement
+    g.on = true; g.x = e.clientX; g.row?.classList.add('drag');
+    try { nq('ncenter').setPointerCapture(g.id); } catch {}
+    return;
+  }
+  if (e.timeStamp > g.last[1]) g.v = (e.clientX - g.last[0]) / (e.timeStamp - g.last[1]);
+  g.last = [e.clientX, e.timeStamp];
+  g.dx = dx;
+  if (g.edge) ncPose(Math.max(0, Math.min(1, dx / innerWidth)), false);
+  else ncSlide(g.row, Math.min(0, g.base + dx));
+});
+function ncRelease(e){
+  if (!g || e.pointerId !== g.id) return;
+  const { on, edge, row, base, dx, last, v } = g, speed = e.timeStamp - last[1] < 80 ? v : 0; g = null;
+  if (!on) return;
+  noTap = performance.now() + 350;
+  const ok = e.type === 'pointerup';
+  if (edge) {
+    if (ok && speed > -.2 && (dx > innerWidth * .36 || speed > .5)) return ncClose();
+    ncPose(0, true); ncTimer = setTimeout(() => ncRest(true), 400); return;
+  }
+  row.classList.remove('drag');
+  const x = Math.min(0, base + dx), w = row.offsetWidth;
+  // suppression directe : au-delà de la moitié, ou coup sec vers la gauche
+  if (ok && (-x > w * .5 || (speed < -.8 && -x > 80))) { ncSlide(row, -w - 6); ncOpenRow = null; return setTimeout(() => ncDelete(row.dataset.key), 180); }
+  if (ok && -x > 44 && speed < .3) { ncSlide(row, -88); ncOpenRow = row; row.firstChild.tabIndex = 0; }
+  else { ncSlide(row, 0); if (ncOpenRow === row) ncOpenRow = null; }
+}
+nq('ncenter').addEventListener('pointerup', ncRelease);
+nq('ncenter').addEventListener('pointercancel', ncRelease);
+// le bord gauche appartient au geste retour, pas au défilement
+nq('ncenter').addEventListener('touchmove', e => { if (g?.on && e.cancelable) e.preventDefault(); }, { passive: false });
+nq('nscroll').addEventListener('scroll', () => ncSnap(), { passive: true });
+
+function pushStart(u){
+  if (!u) { ncHide(false); rows.clear(); heads.clear(); nq('nlist').textContent = ''; nq('bell').querySelector('b').hidden = true; notifs = []; ncReady = false; push = ''; ncForget(); }
+  nq('bell').hidden = !u;
+  if (!u) return;
+  rows.clear(); heads.clear(); nq('nlist').textContent = ''; painted = false; ncLoad();
+  checkPush(true); follow();
+}
+
+// ───── Notifications push : l'état affiché vient toujours d'iOS et de l'abonnement réel, jamais d'une simple préférence ─────
 async function callPush(data){
   const r = await fetch(PUSH, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await user.getIdToken(), ...data }) });
   const out = await r.json(); if (!r.ok) throw new Error(out.error); return out;
 }
 // appelé après chaque envoi réussi ; une erreur réseau est retentée une fois
 function pushEvent(event){ if (PUSH.startsWith('https')) callPush({ event }).catch(() => setTimeout(() => callPush({ event }).catch(e => console.warn('push', e)), 3000)); }
-async function subscribe(){
-  const say2 = t => nq('nstate').textContent = t;
-  if (!PUSH.startsWith('https')) return say2('Serveur de notifications pas encore configuré.');
-  try {
-    const { key } = await (await fetch(PUSH)).json();
-    await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
-    const { statuses } = await callPush({ sub: sub.toJSON() });
-    if (statuses[0] >= 300) throw new Error('refus ' + statuses[0]);
-    nq('non').hidden = true; say2('Notifications activées sur cet appareil ✓');
-  } catch (e) { nq('non').hidden = false; say2('Activation impossible : ' + e.message); }
+
+// '' (vérification) · unsupported · ask · denied · lost · error · on
+let push = '', pushWhy = '', pushBusy = null;
+const pushKey = () => 'pompesPush_' + user.uid;
+const pushSaved = () => { try { return JSON.parse(localStorage.getItem(pushKey()) || 'null'); } catch { return null; } };
+const supported = () => PUSH.startsWith('https') && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function paintPush(){
+  const box = nq('npush'); box.textContent = '';
+  if (!push) return;
+  if (push === 'on') return box.append(el('p', 'nok', 'Notifications activées'));
+  const card = el('div', 'ncard');
+  const say2 = (text, label) => { card.append(el('p', '', text)); if (label) { const b = el('button', '', label); b.type = 'button'; b.id = 'non'; b.onclick = enablePush; card.append(b); } box.append(card); };
+  if (push === 'unsupported') say2('Pour recevoir les notifications, ouvrez l\u2019application depuis son icône sur l\u2019écran d\u2019accueil (iOS 16.4 ou plus).');
+  else if (push === 'ask') say2('Soyez averti dès qu\u2019un ami vous écrit ou vous envoie des pompes certifiées.', 'Activer les notifications');
+  else if (push === 'denied') say2('Les notifications sont désactivées. Pour les rétablir : Réglages de l\u2019iPhone › Notifications › Pompes 2027.');
+  else if (push === 'lost') say2('L\u2019abonnement de cet appareil a expiré.', 'Réactiver les notifications');
+  else say2('L\u2019enregistrement de cet appareil n\u2019a pas abouti. Vérifiez la connexion.' + (pushWhy ? ' (Détail : ' + pushWhy + ')' : ''), 'Réessayer');
 }
-nq('non').onclick = async () => {
-  if (!('PushManager' in window)) return nq('nstate').textContent = 'Ouvre l’application depuis son icône sur l’écran d’accueil (iOS 16.4 ou plus).';
-  if (await Notification.requestPermission() === 'granted') subscribe();
-  else nq('nstate').textContent = 'Refusé. Réactive dans Réglages de l’iPhone › Notifications › Pompes 2027.';
-};
+const setPush = state => { push = state; paintPush(); };
+// vérifie autorisation, abonnement et enregistrement serveur ; renouvelle en silence si possible
+function checkPush(register = false){
+  if (!user) return;
+  if (pushBusy) return pushBusy;
+  const uid = user.uid;
+  return pushBusy = (async () => {
+    if (!supported()) return setPush('unsupported');
+    if (Notification.permission === 'denied') return setPush('denied');
+    if (Notification.permission !== 'granted') return setPush('ask');
+    const saved = pushSaved();
+    try {
+      await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      const known = sub && saved?.endpoint === sub.endpoint;
+      if (known) setPush('on');
+      // à chaque lancement (comme avant), puis au plus deux fois par jour
+      if (known && !register && Date.now() - saved.at < 432e5) return;
+      let key;
+      const create = async () => {
+        key ||= (await (await fetch(PUSH)).json()).key;
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
+      };
+      if (!sub) { try { sub = await create(); } catch (e) { if (e?.name === 'NotAllowedError') return setPush('lost'); throw e; } }
+      let { statuses } = await callPush({ sub: sub.toJSON() });
+      if (statuses?.[0] === 404 || statuses?.[0] === 410) { await sub.unsubscribe(); sub = await create(); ({ statuses } = await callPush({ sub: sub.toJSON() })); }
+      if (statuses?.[0] >= 300) throw new Error('refus ' + statuses[0]);
+      if (user?.uid !== uid) return;
+      try { localStorage.setItem(pushKey(), JSON.stringify({ endpoint: sub.endpoint, at: Date.now() })); } catch {}
+      setPush('on');
+    } catch (e) {
+      console.warn('push', e); pushWhy = String(e?.message || e).slice(0, 120);
+      // déjà enregistré et abonnement intact : une panne réseau ne redemande rien
+      if (push !== 'on' && push !== 'lost') setPush('error');
+    }
+  })().finally(() => pushBusy = null);
+}
+async function enablePush(){
+  if (!supported()) return setPush('unsupported');
+  // demandée directement dans le toucher : iOS l'exige
+  if (await Notification.requestPermission() !== 'granted') return setPush(Notification.permission === 'denied' ? 'denied' : 'ask');
+  await pushBusy; await checkPush(true);
+}
+// retour dans l'appli : l'autorisation a pu changer dans les réglages
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { checkPush(); ncFlush(); paintNotifs(); } });
+addEventListener('online', ncFlush);
+
 // ouverture au bon endroit, même après un redémarrage complet
 let goalTimer = 0;
 function follow(){
@@ -3044,7 +3386,7 @@ function follow(){
     if (++tries > 60) return clearInterval(goalTimer);
     if (!goal || !user || !profile || (goal !== 'amis' && !lastMsg.has(goal))) return;
     const to = goal; goal = null; clearInterval(goalTimer); history.replaceState(null, '', location.pathname);
-    nq('ncenter').hidden = true; show('amis'); if (to !== 'amis') openChat(to);
+    ncClose(false); show('amis'); if (to !== 'amis') openChat(to);
   }, 250);
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { goal = e.data.go; follow(); } });
