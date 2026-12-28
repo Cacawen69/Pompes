@@ -1819,7 +1819,19 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
 // ── état : choix enregistré sur l'appareil (et dans la sauvegarde privée du compte) ──
 const KEY = 'pompesPet';
 let pet = {}; try { pet = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-const flames = () => P.validated(P.total());
+// Le compagnon avance d'au plus une journée validée par jour, même si des centaines de pompes sont faites en avance.
+// Recalculé à partir des saisies datées : identique après actualisation ou reconnexion.
+function flames(){
+  const today = P.iso(), byDay = {};
+  for (const e of Object.values(P.entries())) if (e.n > 0 && (today < P.START || e.d >= P.START)) byDay[e.d] = (byDay[e.d] || 0) + e.n;
+  const dates = Object.keys(byDay).sort(); if (!dates.length) return 0;
+  let f = 0, total = 0;
+  for (let t = Date.parse(dates[0]), end = Date.parse(today); t <= end; t += 864e5) {
+    total += byDay[new Date(t).toISOString().slice(0, 10)] || 0;
+    if (f < P.validated(total)) f++;
+  }
+  return f;
+}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(pet)); } catch {} };
 function save(change) { pet = { ...pet, ...change, t: Date.now() }; store(); paint(); dispatchEvent(new Event('pet-change')); }
 P.pet = { get: () => pet, reset() { pet = {}; paint(); }, adopt(remote) { if (remote && (remote.t || 0) > (pet.t || 0)) { pet = { ...remote }; store(); paint(); } } };
@@ -1881,6 +1893,7 @@ $p('preset').onclick = () => big?.reset();
 $p('pauto').onclick = () => { if (!big) return; big.state.auto = !big.state.auto; $p('pauto').classList.toggle('on', big.state.auto); $p('pauto').setAttribute('aria-pressed', big.state.auto); };
 $p('velook').onclick = () => { $p('velo').hidden = true; };
 addEventListener('pompes-change', paint);
+let lastDay = P.iso(); setInterval(() => { if (!document.hidden && P.iso() !== lastDay) { lastDay = P.iso(); paint(); } }, 30000);   // nouveau jour sans recharger
 document.addEventListener('visibilitychange', () => { if (document.hidden) big?.stop(); else { paint(); if (!$p('pview').hidden) big?.start(); } });
 P.three = { view3d, CUSTOM };
 window.__three = P.three;
@@ -2773,50 +2786,71 @@ window.__auto = { TIERS, BRANDS: () => BRANDS, lineup, unlockAt, collective, car
 // ───── Pompes certifiées : la caméra analyse sur l'appareil, aucune image n'est gardée ni envoyée ─────
 const POSE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
-// Compteur : épaules (11,12), coudes (13,14), poignets (15,16), genoux (25,26). Jamais les hanches ni les chevilles.
+// Compteur : on suit la flexion des coudes et la descente des épaules par rapport aux mains.
+// Tout est relatif à la position haute de la personne : la place du téléphone et la morphologie ne comptent pas.
 function repCounter(){
-  const s = { go: false, count: 0, knees: false, phase: 'wait', ok: false, why: '', issue: '', ready: false, top: 0, rest: null, t: -1e9, smooth: null, kOn: 0, kOff: 0, lost: 0, spoiled: false, deep: false };
-  // Un seul message à la fois, par ordre d'importance. Les genoux ne bloquent jamais.
-  s.push = (lm, ms, aspect = .75, light = 128) => {
-    const vis = i => lm?.[i]?.visibility ?? 0, pt = i => ({ x: lm[i].x * aspect, y: lm[i].y });
+  const s = { go: false, count: 0, knees: false, phase: 'wait', ok: false, why: '', issue: '', ready: false, t: -1e9, kOn: 0, kOff: 0, seen: -1e9 };
+  let ang = null, hgt = null, sho = null, arm = 0, top = null, low = null, spoiled = false;
+  const deg = (a, b, c) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]); return Math.acos(Math.max(-1, Math.min(1, u.reduce((t, v, i) => t + v * w[i], 0) / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180 / Math.PI; };
+  const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
+  s.push = (lm, ms, aspect = .75, world = null) => {
     s.issue = ''; s.ready = false;
-    if (!lm) { s.ok = false; s.issue = 'Placez-vous dans le cadre.'; return s; }
-    const avg = a => a.reduce((t, i) => t + vis(i), 0) / a.length;
-    const lv = avg([11, 13, 15]), rv = avg([12, 14, 16]);
-    const side = lv >= rv ? [11, 13, 15, 25] : [12, 14, 16, 26], weak = lv < rv ? 'gauche' : 'droit';
-    if (Math.max(lv, rv) < .5) s.issue = 'On ne voit pas suffisamment vos bras.';
-    else if (Math.min(lv, rv) < .6) s.issue = 'Votre bras ' + weak + ' est difficile à détecter.';
-    if (s.issue) { s.ok = false; s.why = s.issue; if (Math.max(lv, rv) < .5 && ++s.lost > 8) s.phase = 'wait'; return s; }
-    s.lost = 0;
-    const [a, b, c, k] = side.map(pt), u = [a.x - b.x, a.y - b.y], v = [c.x - b.x, c.y - b.y];
-    let angle = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1)))) * 180 / Math.PI;
-    s.smooth = s.smooth == null ? angle : s.smooth * .5 + angle * .5; angle = s.smooth;
-    const height = c.y - a.y, arm = Math.hypot(...u) + Math.hypot(...v);
-    // cadrage : distance, centrage, bras coupés, lumière
-    const mid = (lm[11].x + lm[12].x) / 2, cut = side.slice(0, 3).some(i => lm[i].y > .97 || lm[i].x < .02 || lm[i].x > .98);
-    if (arm < .18) s.issue = 'Rapprochez-vous de la caméra.';
-    else if (arm > .62) s.issue = 'Éloignez-vous légèrement de la caméra.';
-    else if (mid < .2 || mid > .8 || cut) s.issue = 'Placez-vous davantage au centre de l’image.';
-    else if (light < 55) s.issue = 'Améliorez l’éclairage.';
-    else if (lm[11].y < .12 && lm[12].y < .12) s.issue = 'Placez votre téléphone un peu plus bas.';
-    if (height < arm * .15 && s.phase === 'wait') { s.ok = false; s.why = 'Mettez-vous en position de pompe, bras tendus.'; s.issue = s.issue || s.why; return s; }
-    // genoux : alerte seulement après plusieurs images très nettes
-    const kv = vis(side[3]), down = kv > .8 && c.y - k.y < arm * .16;
-    if (down) { s.kOn++; s.kOff = 0; } else { s.kOff++; s.kOn = 0; }
-    if (s.kOn >= 12) s.knees = true; if (s.kOff >= 8) s.knees = false;
-    if (s.knees) s.spoiled = true;
-    s.ok = true;
-    s.ready = !s.issue && !s.go && angle > 150 && !s.knees;
-    if (s.phase === 'wait') { if (s.go && angle > 150 && !s.knees) { s.phase = 'up'; s.top = height; s.rest = c; s.spoiled = s.deep = false; } else s.why = s.issue || 'Position de départ : bras tendus.'; return s; }
-    if (s.rest && Math.hypot(c.x - s.rest.x, c.y - s.rest.y) > arm * .3) { s.phase = 'wait'; s.why = 'Garde les mains au sol, au même endroit.'; return s; }
-    if (s.phase === 'up') { s.top = Math.max(s.top * .995, height); if (angle < 135) { s.phase = 'going'; s.deep = false; s.spoiled = s.knees; } }
-    else {
-      if (angle < 100 && height < s.top * .7) { s.phase = 'low'; s.deep = true; }
-      if (angle > 150) { if (s.deep && !s.spoiled && ms - s.t > 600) { s.count++; s.t = ms; } else if (!s.deep) s.why = 'Descends plus bas.'; s.phase = 'up'; s.deep = s.spoiled = false; }
+    const vis = i => lm?.[i]?.visibility ?? 0, pt = i => [lm[i].x * aspect, lm[i].y];
+    // un seul bras bien vu suffit
+    const arms = [[11, 13, 15, 25], [12, 14, 16, 26]].map(ix => ({ ix, v: Math.min(vis(ix[0]), vis(ix[1]), vis(ix[2])) })).filter(x => x.v > .35);
+    if (!arms.length) { if (ms - s.seen > 1500) { s.phase = 'wait'; top = low = ang = null; } return idle(lm ? 'On ne voit pas suffisamment vos bras.' : 'Placez-vous dans le cadre.'); }
+    if (ms - s.seen > 1500) { s.phase = 'wait'; top = low = ang = null; }
+    s.seen = ms;
+    const sum = arms.reduce((t, x) => t + x.v, 0), mean = f => arms.reduce((t, x) => t + f(x.ix) * x.v, 0) / sum;
+    let angle = mean(([a, b, c]) => deg(pt(a), pt(b), pt(c)));
+    // les points 3D corrigent la perspective quand le modèle les fournit
+    if (world) angle = (angle + mean(([a, b, c]) => deg(...[a, b, c].map(i => [world[i].x, world[i].y, world[i].z])))) / 2;
+    const h = mean(([a, , c]) => lm[c].y - lm[a].y), y = mean(([a]) => lm[a].y);
+    const len = mean(([a, b, c]) => Math.hypot(...pt(a).map((v, i) => v - pt(b)[i])) + Math.hypot(...pt(b).map((v, i) => v - pt(c)[i])));
+    arm = Math.max(len, arm * .997);
+    const mix = (old, v) => old == null ? v : old + (v - old) * .6;
+    ang = mix(ang, angle); hgt = mix(hgt, h); sho = mix(sho, y);
+    // genoux posés : seulement de profil, jugé bras tendus (en bas d'une vraie pompe les genoux sont naturellement près du sol)
+    const [a0, , c0, k0] = arms.reduce((m, x) => x.v > m.v ? x : m).ix;
+    if (ang > 122 && hgt > arm * .5) {
+      const down = vis(k0) > .85 && Math.abs(lm[k0].x - lm[c0].x) * aspect > arm * .65 && lm[c0].y - lm[k0].y < arm * .18 && lm[k0].y - lm[a0].y > arm * .4;
+      if (down) { s.kOn++; s.kOff = 0; } else { s.kOff++; s.kOn = 0; }
+      if (s.kOn >= 8) s.knees = true; if (s.kOff >= 5) s.knees = false;
     }
-    s.why = s.why || s.issue;
+    if (s.knees) spoiled = true;
+    s.ok = true;
+    if (s.phase === 'wait') {
+      const straight = ang > 122 && hgt > arm * .35;              // mains sous les épaules, bras tendus
+      s.ready = !s.go && straight && !s.knees;
+      if (s.go && straight) { s.phase = 'up'; top = { ang, hgt, sho }; low = null; spoiled = s.knees; }
+      else s.why = straight ? '' : 'Position de départ : bras tendus.';
+      return s;
+    }
+    const bend = top.ang - ang, drop = (top.hgt - hgt) / top.hgt, move = (sho - top.sho) / top.hgt;
+    // les épaules descendent VERS les mains : on écarte les flexions de bras debout et les gestes
+    const deep = (ang <= 112 && bend >= 25 && drop >= .13 && move >= .08) || (bend >= 42 && drop >= .2 && move >= .12) || (bend >= 15 && drop >= .4 && move >= .28);
+    if (s.phase === 'up') {
+      s.why = '';
+      if (hgt > top.hgt) top.hgt = hgt, top.sho = sho; else if (bend < 12 && drop < .08) { top.hgt += (hgt - top.hgt) * .05; top.sho += (sho - top.sho) * .05; }
+      top.ang = Math.max(ang, top.ang - .15);
+      if (bend > 18 || drop > .12) { s.phase = 'going'; low = { ang, hgt }; spoiled = s.knees; if (deep) s.phase = 'low'; }
+    } else {
+      low.ang = Math.min(low.ang, ang); low.hgt = Math.min(low.hgt, hgt);
+      if (deep) s.phase = 'low';
+      // remontée : l'essentiel de l'amplitude est repris, pas besoin de verrouiller les coudes
+      const roseH = (hgt - low.hgt) / Math.max(1e-6, top.hgt - low.hgt), roseA = (ang - low.ang) / Math.max(1, top.ang - low.ang);
+      if (roseH >= .68 && (roseA >= .6 || ang > 150) && top.hgt - hgt < top.hgt * .22) {
+        if (s.phase === 'low' && !spoiled && ms - s.t > 450) { s.count++; s.t = ms; s.why = ''; }
+        else if (s.phase === 'going' && (top.hgt - low.hgt) > top.hgt * .1) s.why = 'Descends un peu plus bas.';
+        s.phase = 'up'; low = null; spoiled = false;
+        top = { ang: Math.max(ang, top.ang - 8), hgt: Math.max(hgt, top.hgt * .93), sho: Math.min(sho, top.sho + top.hgt * .07) };
+      }
+      // la personne a changé de place ou s'est relevée : on recale la position haute, sans rien perdre
+      else if (hgt > top.hgt * 1.35) { s.phase = 'wait'; top = low = null; }
+    }
     return s;
   };
+  s.restart = () => { s.phase = 'wait'; top = low = null; };
   return s;
 }
 
@@ -2828,7 +2862,7 @@ async function loadDetector(){
   return lib.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1 });
 }
 function openCam(room){
-  Object.assign(cam, { room, run: false, spent: 0, counter: repCounter(), result: null, last: -1 });
+  Object.assign(cam, { room, started: false, readySince: null, run: false, spent: 0, counter: repCounter(), result: null, last: -1 });
   cq('cam').hidden = false; document.documentElement.classList.add('petting');
   cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true; cq('camdenied').hidden = true; cq('camgo').hidden = false;
   cq('camwhere').textContent = room ? 'Pour : ' + roomName(room) : 'Pour ton suivi personnel';
@@ -2863,27 +2897,26 @@ async function startCam(){
   }
   btn.disabled = false; btn.textContent = 'Activer la caméra';
 }
-function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.phase = 'wait'; }
+function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.restart(); }
 function pause(){ if (!cam.run) return; cam.run = false; cam.spent += performance.now() - cam.start; cq('knees').hidden = true; }
 function loop(){
   cam.raf = requestAnimationFrame(loop);
   const video = cq('camvideo'); if (!cam.run || !cam.detector || video.currentTime === cam.last && !window.__detector) return;
   cam.last = video.currentTime;
-  const now = performance.now(), lm = cam.detector.detectForVideo(video, now).landmarks?.[0];
-  const w = video.videoWidth || 480, h = video.videoHeight || 640, s = cam.counter.push(lm, now, w / h);
+  const now = performance.now(), res = cam.detector.detectForVideo(video, now), lm = res.landmarks?.[0];
+  const w = video.videoWidth || 480, h = video.videoHeight || 640, s = cam.counter.push(lm, now, w / h, res.worldLandmarks?.[0]);
   const cv = cq('camdraw'); if (cv.width !== w) { cv.width = w; cv.height = h; }
   const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
   if (lm) { g.lineWidth = w / 110; g.strokeStyle = s.ok ? '#5bd99a' : '#ffb05c'; g.fillStyle = '#fff';
-    for (const [a, b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]) if (lm[a].visibility > .5 && lm[b].visibility > .5) { g.beginPath(); g.moveTo(lm[a].x * w, lm[a].y * h); g.lineTo(lm[b].x * w, lm[b].y * h); g.stroke(); }
-    for (const i of [11,12,13,14,15,16,25,26]) if (lm[i].visibility > .5) { g.beginPath(); g.arc(lm[i].x * w, lm[i].y * h, w / 70, 0, 7); g.fill(); g.stroke(); } }
+    for (const [a, b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]) if (lm[a].visibility > .35 && lm[b].visibility > .35) { g.beginPath(); g.moveTo(lm[a].x * w, lm[a].y * h); g.lineTo(lm[b].x * w, lm[b].y * h); g.stroke(); }
+    for (const i of [11,12,13,14,15,16,25,26]) if (lm[i].visibility > .35) { g.beginPath(); g.arc(lm[i].x * w, lm[i].y * h, w / 70, 0, 7); g.fill(); g.stroke(); } }
   if (!cam.started) {
     if (s.ready) { cam.readySince ??= now; }
     else cam.readySince = null;
-    const held = cam.readySince && now - cam.readySince > 1000;
-    if (held) { cam.started = true; cam.counter.go = true; cam.counter.count = 0; cam.counter.phase = 'wait'; cam.start = now; cam.spent = 0; cq('camready').hidden = true; }
-    else { s.count = 0; cq('camnum').textContent = ''; cq('camready').hidden = !s.ready; cq('camwhy').textContent = s.ready ? 'Restez en position.' : (s.issue || 'Mettez-vous en position de pompe, bras tendus.'); cq('knees').hidden = true; return; }
+    const held = cam.readySince && now - cam.readySince > 600;
+    if (held) { cam.started = true; cam.counter.go = true; cam.counter.count = 0; cam.counter.restart(); cam.start = now; cam.spent = 0; cq('camready').hidden = true; }
+    else { cq('camnum').textContent = ''; cq('camready').hidden = !s.ready; cq('camwhy').textContent = s.ready ? 'Restez en position.' : (s.issue || 'Mettez-vous en position de pompe, bras tendus.'); cq('knees').hidden = true; return; }
   }
-  if (!s.ok || s.phase === 'wait' && !s.ready && s.issue) cq('camwhy').textContent = s.issue || s.why;
   cq('camnum').textContent = s.count; cq('camwhy').textContent = s.why || (s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
 }
 function finishCam(){
