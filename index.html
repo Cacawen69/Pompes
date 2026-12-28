@@ -229,7 +229,27 @@ html.petting{overflow:hidden}
 #cbanner:empty{display:none}
 #cbanner b,#cbanner small{display:block}
 #cbanner small{color:var(--mute)}
-#composer #certbtn{background:var(--off)}
+#composer #certbtn,#composer #micbtn{background:var(--off);color:var(--ink);flex:none;width:44px;padding:0}
+#recbar{padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-top:1px solid var(--line)}
+#recbar>div{display:flex;align-items:center;gap:10px}
+#recbar>div[hidden]{display:none}
+#recbar .round{width:44px;height:44px;flex:none}
+#recbar .round.on{background:var(--ink);color:var(--bg)}
+#recbar .wave{flex:1;height:44px;min-width:0}
+#recbar span{font:600 16px var(--num);font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
+#recrec #recstop{background:#e5383b;color:#fff}
+.wave{display:flex;align-items:center;justify-content:center;gap:3px;overflow:hidden}
+.wave i{display:block;width:3px;border-radius:3px;background:var(--mute);opacity:.55;transition:height .12s}
+.wave i.on{background:var(--ok);opacity:1}
+#recwave i{background:#e5383b;opacity:.9}
+.voice{display:flex;align-items:center;gap:8px;min-width:200px;padding:2px 0}
+.voice .vplay{width:36px;height:36px;flex:none;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;padding:0}
+.voice .vwave{flex:1;height:34px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0}
+.voice .vwave i{display:block;width:2px;border-radius:2px;background:currentColor;opacity:.35;transition:opacity .15s}
+.voice .vwave i.on{opacity:1}
+.voice small{font-size:12px;min-width:34px;text-align:right;color:inherit;opacity:.75}
+.bubble.own .voice .vplay{background:#fff;color:#111}
+
 #msgs .bubble.cert{border:2px solid var(--ok);font-weight:700}
 #certme{width:100%;height:46px;margin-top:10px;border-radius:99px;background:var(--off);color:var(--ink)}
 #cam{position:fixed;inset:0;z-index:13;display:flex;flex-direction:column;background:#0c0e0d;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto}
@@ -412,7 +432,11 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <div id="chead"><button type="button" id="cback" aria-label="Retour">‹</button><div id="cwho"></div><span class="flame" id="cflame"></span><button type="button" id="cinfo" aria-label="Flamme et membres">ⓘ</button></div>
   <div id="msgs" aria-live="polite"></div>
   <div id="cbanner"></div>
-  <form id="composer"><button type="button" id="certbtn" aria-label="Pompes certifiées">💪</button><input type="text" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"><button type="submit" aria-label="Envoyer">↑</button></form>
+  <form id="composer"><button type="button" id="certbtn" aria-label="Pompes certifiées">💪</button><button type="button" id="micbtn" aria-label="Message vocal">🎙</button><input type="text" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"><button type="submit" aria-label="Envoyer">↑</button></form>
+  <div id="recbar" hidden>
+    <div id="recrec" hidden><button type="button" class="round" id="reccancel" aria-label="Annuler">🗑</button><span id="rectime">0:00</span><div class="wave" id="recwave"></div><button type="button" class="round on" id="recstop" aria-label="Arrêter">■</button></div>
+    <div id="recprev" hidden><button type="button" class="round on" id="recplay" aria-label="Écouter">▶</button><div class="wave" id="prevwave"></div><span id="prevtime">0:00</span><button type="button" class="round" id="recdel" aria-label="Supprimer">🗑</button><button type="button" class="round on" id="recsend" aria-label="Envoyer le vocal">↑</button></div>
+  </div>
 </div>
 <div id="info" hidden>
   <div id="ihead"><button type="button" id="iback" aria-label="Retour">‹</button><b id="iwho"></b></div>
@@ -438,7 +462,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 </div>
 <div id="cam" hidden role="dialog" aria-label="Pompes certifiées">
   <header><button type="button" class="round" id="camclose" aria-label="Fermer">×</button><b>POMPES CERTIFIÉES</b><span class="round" style="visibility:hidden"></span></header>
-  <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Activer la caméra</button></div>
+  <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Activer la caméra</button></div>
   <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
     <div class="row"><button type="button" class="big2" id="campause">Pause</button><button type="button" class="big2" id="camend">Terminer</button></div></div>
   <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend"></button><button type="button" class="big2" id="camok">Terminé</button></div>
@@ -1244,7 +1268,7 @@ function renderList(){
       card.append(head, el('p', 'fnum', fmt(s.total) + ' / 66 795'), bar,
         el('p', 'hint', pct(s.share) + ' · ' + s.ok + ' journées validées'));
       const m = lastMsg.get(id)?.msg;
-      if (m) { const p = el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi : ' : '') + m.text); p.append(el('small', 'when', ' · ' + new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))); card.append(p); }
+      if (m) { const p = el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi : ' : '') + (m.audio ? '🎙 Message vocal' : m.text)); p.append(el('small', 'when', ' · ' + new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))); card.append(p); }
       card.append(btn('main', unread(id) ? 'Nouveau message' : 'Message', () => openChat(id)), open);
       open.className = 'soft';
     }
@@ -1467,7 +1491,7 @@ const stamp = (who) => 'pompesVu_' + user.uid + '_' + who;
 const seen = who => { try { return +localStorage.getItem(stamp(who)) || 0; } catch { return 0; } };
 const markSeen = who => { try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); };
 const unread = who => { const m = lastMsg.get(who)?.msg; return !!m && m.from !== user?.uid && m.ms > seen(who); };
-const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, from: x.from, text: String(x.text || ''), ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
+const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, from: x.from, text: String(x.text || ''), audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
 const paintUnread = () => { $('tabAmis').classList.toggle('dot', !!user && [...lastMsg.keys()].some(unread)); };
 
 const mineGroups = () => fs.query(fs.collection(db, 'groups'), fs.where('members', 'array-contains', user.uid));
@@ -1543,7 +1567,7 @@ function renderGroups(){
     const id = 'g:' + g.id, m = lastMsg.get(id)?.msg, card = el('section', 'card'), head = el('div', 'fhead');
     head.append(avatar(g), el('b', '', g.name), el('span', 'flame', flameTag(id)));
     card.append(head, el('p', 'hint', g.members.length + (g.members.length > 1 ? ' membres' : ' membre')));
-    if (m) card.append(el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi' : g.names?.[m.from] || 'Membre') + ' : ' + m.text));
+    if (m) card.append(el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi' : g.names?.[m.from] || 'Membre') + ' : ' + (m.audio ? '🎙 Message vocal' : m.text)));
     card.append(btn('main', unread(id) ? 'Nouveau message' : 'Ouvrir', () => openChat(id)), btn('link', 'Flamme et membres', () => openInfo(id)));
     box.append(card);
   }
@@ -1740,7 +1764,7 @@ function openChat(id){
       if (label !== day) box.append(el('p', 'daysep', day = label));
       const own = m.from === user.uid, bubble = el('div', 'bubble' + (own ? ' own' : ''));
       if (!own && isGroup(id)) bubble.append(el('em', '', groupOf(id)?.names?.[m.from] || 'Membre'));
-      bubble.append(el('span', '', m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
+      bubble.append(m.audio ? voiceBubble(m) : el('span', '', m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
       bubble.dataset.id = m.id; box.append(bubble);
     }
     markCerts();
@@ -1750,21 +1774,25 @@ function openChat(id){
 function closeChat(){ chatStop?.(); chatStop = null; chatWith = null; $('chat').hidden = true; if (!infoFor) document.documentElement.classList.remove('chatting'); $('msgs').textContent = ''; $('text').value = ''; renderList(); renderGroups(); }
 $('cback').onclick = closeChat;
 $('cinfo').onclick = () => openInfo(chatWith);
-$('composer').onsubmit = async ev => {
+$('composer').onsubmit = ev => {
   ev.preventDefault(); const text = $('text').value.trim(), id = chatWith; if (!text || !id) return;
   $('text').value = ''; $('text').focus();
-  const data = { from: user.uid, text: text.slice(0, 1000), at: fs.serverTimestamp() }, today = flameDay(Date.now());
+  post(id, { from: user.uid, text: text.slice(0, 1000), at: fs.serverTimestamp() }, text);
+};
+// Envoi commun : le premier message du jour compte pour la flamme, les deux écritures partent ensemble
+async function post(id, data, text){
+  const today = flameDay(Date.now());
   try {
     const msg = fs.doc(messagesOf(id));
     if ((lastMsg.get(id)?.marks || []).some(m => m.uid === user.uid && m.day === today)) await fs.setDoc(msg, data);
     else {
-      // le premier message du jour compte pour la flamme : les deux écritures partent ensemble
       const batch = fs.writeBatch(db);
       batch.set(msg, data); batch.set(fs.doc(db, ...pathOf(id), 'days', today + '_' + user.uid), { uid: user.uid, day: today, msg: msg.id });
       await batch.commit().catch(() => fs.setDoc(msg, data));
     }
-  } catch { if (chatWith === id) $('text').value = text; say('Message non envoyé.'); }
-};
+  } catch { if (text && chatWith === id) $('text').value = text; say('Message non envoyé.'); }
+}
+
 // le champ reste au-dessus du clavier de l'iPhone
 function fitChat(){ const v = window.visualViewport; if (!v || $('chat').hidden) return; $('chat').style.height = v.height + 'px'; $('chat').style.top = v.offsetTop + 'px'; $('msgs').scrollTop = $('msgs').scrollHeight; }
 window.visualViewport?.addEventListener('resize', fitChat); window.visualViewport?.addEventListener('scroll', fitChat);
@@ -2032,21 +2060,37 @@ async function loadDetector(){
 function openCam(room){
   Object.assign(cam, { room, run: false, spent: 0, counter: repCounter(), result: null, last: -1 });
   cq('cam').hidden = false; document.documentElement.classList.add('petting');
-  cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true;
+  cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true; cq('camdenied').hidden = true; cq('camgo').hidden = false;
   cq('camwhere').textContent = room ? 'Pour : ' + roomName(room) : 'Pour ton suivi personnel';
+  camAuto();
 }
 function stopCam(){
   cancelAnimationFrame(cam.raf); cam.run = false; cam.stream?.getTracks().forEach(t => t.stop()); cam.stream = null; cq('camvideo').srcObject = null;
 }
 function closeCam(){ stopCam(); cq('cam').hidden = true; document.documentElement.classList.remove('petting'); }
+// Autorisation déjà accordée : la séance démarre sans étape intermédiaire
+async function camAuto(){
+  let state = 'prompt';
+  try { state = (await navigator.permissions?.query({ name: 'camera' }))?.state || 'prompt'; } catch {}
+  if (state === 'denied') return camRefused();
+  if (state === 'granted' || localStorage.getItem('pompesCamOk')) startCam();
+}
+function camRefused(){
+  cam.stream?.getTracks().forEach(t => t.stop()); cq('camdenied').hidden = false; cq('camgo').hidden = true; cq('camintro').hidden = false; cq('camlive').hidden = true;
+}
 async function startCam(){
   const btn = cq('camgo'); btn.disabled = true; btn.textContent = 'Chargement…';
   try {
     cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    try { localStorage.setItem('pompesCamOk', '1'); } catch {}
     const video = cq('camvideo'); video.srcObject = cam.stream; await video.play().catch(() => {});
     cam.detector ||= await loadDetector();
     cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camnum').textContent = '0'; resume(); loop();
-  } catch (e) { stopCam(); say(e?.name === 'NotAllowedError' ? 'Autorise la caméra dans Safari, puis réessaie.' : 'La détection n’a pas pu démarrer. Vérifie ta connexion.'); }
+  } catch (e) {
+    stopCam();
+    if (e?.name === 'NotAllowedError' || e?.name === 'NotFoundError') camRefused();
+    else say('La détection n’a pas pu démarrer. Vérifie ta connexion.');
+  }
   btn.disabled = false; btn.textContent = 'Activer la caméra';
 }
 function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.phase = 'wait'; cq('campause').textContent = 'Pause'; }
@@ -2088,6 +2132,104 @@ cq('certbtn').onclick = () => openCam(chatWith);
 cq('certme').onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.__cert = { repCounter };
+// ───── Messages vocaux : enregistrés sur l'appareil, envoyés dans le message lui-même (pas de Storage sur le plan gratuit) ─────
+const VMAX = 60, VBARS = 36;
+const vr = { rec: null, chunks: [], stream: null, ctx: null, an: null, peaks: [], t0: 0, timer: 0, blob: null, url: null, dur: 0, mime: '', audio: null };
+const vq = id => document.getElementById(id);
+const fmtDur = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const pickMime = () => ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(m => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+const blobB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+const peaks36 = p => {
+  if (!p.length) return Array(VBARS).fill(.08);
+  return Array.from({ length: VBARS }, (_, i) => { const a = Math.floor(i * p.length / VBARS), b = Math.max(a + 1, Math.floor((i + 1) * p.length / VBARS)); let m = 0; for (let j = a; j < b && j < p.length; j++) m = Math.max(m, p[j]); return Math.round(Math.max(.08, m) * 100) / 100; });
+};
+const barsIn = (box, values) => { box.textContent = ''; return values.map(v => { const s = document.createElement('i'); s.style.height = Math.max(4, Math.round(v * 34)) + 'px'; box.append(s); return s; }); };
+
+// ── enregistrement ──
+function vShow(state){ vq('recbar').hidden = !state; vq('composer').hidden = state; vq('recrec').hidden = state !== 'rec'; vq('recprev').hidden = state !== 'prev'; }
+function vStart(){
+  if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return say('Les messages vocaux ne sont pas disponibles sur ce navigateur.');
+  if (!chatWith) return;
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    vr.stream = stream; vr.mime = pickMime(); vr.chunks = []; vr.peaks = [];
+    vr.rec = new MediaRecorder(stream, { ...(vr.mime ? { mimeType: vr.mime } : {}), audioBitsPerSecond: 24000 });
+    vr.rec.ondataavailable = e => { if (e.data.size) vr.chunks.push(e.data); };
+    vr.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    vr.an = vr.ctx.createAnalyser(); vr.an.fftSize = 1024; vr.ctx.createMediaStreamSource(stream).connect(vr.an);
+    vr.rec.start(250); vr.t0 = performance.now(); vShow('rec'); vq('recwave').textContent = '';
+    vr.timer = setInterval(vSample, 100);
+  }).catch(e => say(e?.name === 'NotAllowedError' ? 'Autorise le micro dans les réglages de ton iPhone pour envoyer un vocal.' : 'Micro indisponible.'));
+}
+function vSample(){
+  const buf = new Uint8Array(vr.an.fftSize); vr.an.getByteTimeDomainData(buf);
+  let s = 0; for (const v of buf) { const x = (v - 128) / 128; s += x * x; }
+  vr.peaks.push(Math.min(1, Math.sqrt(s / buf.length) * 4));
+  const sec = (performance.now() - vr.t0) / 1000; vq('rectime').textContent = fmtDur(sec);
+  barsIn(vq('recwave'), peaks36(vr.peaks.slice(-VBARS)));
+  if (sec >= VMAX) vStop();
+}
+function vStop(){
+  if (!vr.rec || vr.rec.state === 'inactive') return;
+  clearInterval(vr.timer); vr.dur = Math.max(1, Math.round((performance.now() - vr.t0) / 1000));
+  vr.rec.onstop = () => {
+    vr.blob = new Blob(vr.chunks, { type: vr.mime || 'audio/webm' });
+    vr.stream?.getTracks().forEach(t => t.stop()); vr.ctx?.close().catch(() => {});
+    vr.url = URL.createObjectURL(vr.blob); vr.audio = new Audio(vr.url);
+    vr.audio.onended = () => { vq('recplay').textContent = '▶'; };
+    vq('prevtime').textContent = fmtDur(vr.dur); barsIn(vq('prevwave'), peaks36(vr.peaks)); vShow('prev');
+  };
+  vr.rec.stop();
+}
+function vReset(){
+  clearInterval(vr.timer); vr.stream?.getTracks().forEach(t => t.stop()); vr.ctx?.close?.().catch?.(() => {});
+  vr.audio?.pause(); if (vr.url) URL.revokeObjectURL(vr.url);
+  Object.assign(vr, { rec: null, chunks: [], stream: null, ctx: null, an: null, peaks: [], blob: null, url: null, dur: 0, audio: null });
+  vShow(null);
+}
+async function vSend(){
+  const id = chatWith; if (!id || !vr.blob) return;
+  if (vr.blob.size > 480000) return say('Vocal trop long : essaie plus court.');
+  const btn = vq('recsend'); btn.disabled = true;
+  try {
+    const data = { from: user.uid, text: '', at: fs.serverTimestamp(), audio: await blobB64(vr.blob), mime: vr.blob.type || vr.mime, dur: vr.dur, peaks: peaks36(vr.peaks) };
+    await post(id, data, '');
+    vReset();
+  } catch { say('Vocal non envoyé.'); }
+  btn.disabled = false;
+}
+vq('micbtn').onclick = vStart;
+vq('recstop').onclick = vStop;
+vq('reccancel').onclick = vReset;
+vq('recdel').onclick = vReset;
+vq('recsend').onclick = vSend;
+vq('recplay').onclick = () => {
+  if (!vr.audio) return;
+  if (vr.audio.paused) { vr.audio.play().catch(() => say('Lecture impossible.')); vq('recplay').textContent = '❚❚'; }
+  else { vr.audio.pause(); vq('recplay').textContent = '▶'; }
+};
+
+// ── lecture dans la discussion ──
+function voiceBubble(m){
+  const wrap = document.createElement('div'); wrap.className = 'voice';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'vplay'; btn.textContent = '▶'; btn.setAttribute('aria-label', 'Lire le vocal');
+  const bars = document.createElement('div'); bars.className = 'vwave';
+  const bits = barsIn(bars, m.peaks?.length ? m.peaks : Array(VBARS).fill(.3));
+  const time = document.createElement('small'); time.textContent = fmtDur(m.dur || 0);
+  let audio = null;
+  const get = () => {
+    if (!audio) {
+      const bytes = Uint8Array.from(atob(m.audio), c => c.charCodeAt(0));
+      audio = new Audio(URL.createObjectURL(new Blob([bytes], { type: m.mime || 'audio/webm' })));
+      audio.onended = () => { btn.textContent = '▶'; };
+      audio.ontimeupdate = () => { const d = audio.duration && isFinite(audio.duration) ? audio.duration : (m.dur || 1); const k = Math.round(audio.currentTime / d * bits.length); bits.forEach((s, i) => s.classList.toggle('on', i < k)); time.textContent = fmtDur(audio.currentTime); };
+    }
+    return audio;
+  };
+  btn.onclick = () => { const a = get(); if (a.paused) { a.play().catch(() => say('Lecture impossible.')); btn.textContent = '❚❚'; } else { a.pause(); btn.textContent = '▶'; } };
+  bars.onclick = e => { const a = get(), r = bars.getBoundingClientRect(), d = a.duration && isFinite(a.duration) ? a.duration : (m.dur || 1); a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; };
+  wrap.append(btn, bars, time);
+  return wrap;
+}
 </script>
 </body>
 </html>
