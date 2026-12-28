@@ -99,6 +99,7 @@ html body .d.part.liquid{background:color-mix(in srgb,var(--partbg) 52%,transpar
 #amis button.small{height:38px;padding:0 14px;border-radius:99px;background:var(--off);color:var(--ink);font-size:15px}
 .preview{margin-top:8px;color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .preview.new{color:var(--ink);font-weight:700}
+.preview .when{color:var(--mute);font-weight:500}
 #tabs button.dot::after{content:'';position:absolute;top:9px;right:20px;width:10px;height:10px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px var(--bg)}
 #chat{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:8;display:flex;flex-direction:column;background:var(--bg);animation:chatin .42s cubic-bezier(.32,.72,0,1)}
 #chat[hidden]{display:none}
@@ -403,6 +404,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <section class="card today"><p class="hint" id="vday"></p><div class="big"><span id="vdone">0</span><small>/<span id="vgoal">1</span></small></div><div class="bar"><i id="vdaybar"></i></div></section>
   <section class="card goal"><h3>POMPES RÉALISÉES</h3><div class="count"><span id="vtotal">0</span> <small>/ 66 795</small></div><div class="bar"><i id="vbar"></i></div><p id="vpct"></p></section>
   <div class="stats"><div class="card"><span>Journées validées</span><b id="vvalid">0</b></div></div>
+  <section class="card" id="vsafe"></section>
   <div><div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div><div class="grid" id="vdays"></div></div>
 </div>
 </main>
@@ -902,7 +904,7 @@ function hero(id, k) {
   return { p, head: [0, hy + (id === 'mage' ? .68 + g * .15 : .3), 0, .25, hy + .07, .25] };
 }
 // ── humour ──
-const FUN = { crotte: ['Crotte rigolote'], patate: ['Patate sportive'], toast: ['Grille-pain'] };
+const FUN = { crotte: ['Caca'], patate: ['Patate sportive'], toast: ['Grille-pain'] };
 function fun(id, k) {
   const g = k / 18, p = []; let head;
   if (id === 'crotte') { const c = k >= 17 ? '#d9a521' : '#8a5a33', n = 2 + Math.min(3, Math.floor(k / 4)), s = .65 + g * .4; let y = -.25;
@@ -1242,13 +1244,13 @@ function renderList(){
       card.append(head, el('p', 'fnum', fmt(s.total) + ' / 66 795'), bar,
         el('p', 'hint', pct(s.share) + ' · ' + s.ok + ' journées validées'));
       const m = lastMsg.get(id)?.msg;
-      if (m) card.append(el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi : ' : '') + m.text));
+      if (m) { const p = el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi : ' : '') + m.text); p.append(el('small', 'when', ' · ' + new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))); card.append(p); }
       card.append(btn('main', unread(id) ? 'Nouveau message' : 'Message', () => openChat(id)), open);
       open.className = 'soft';
     }
     const rm = el('button', 'link', 'Retirer cet ami'); rm.type = 'button';
     rm.onclick = () => { if (rm.dataset.sure) removeFriend(id); else { rm.dataset.sure = 1; rm.textContent = 'Confirmer le retrait'; } };
-    card.append(btn('link', 'Flamme', () => openInfo(id)), rm, btn('link', 'Signaler', () => report(id)), twice('link', 'Bloquer', () => block(id, d?.name))); box.append(card);
+    card.append(rm); box.append(card);
   }
 }
 
@@ -1268,6 +1270,8 @@ function renderFriend(){
   $('vbar').style.width = 100 * s.share + '%';
   $('vpct').textContent = pct(s.share) + ' de l\u2019objectif 2027';
   $('vvalid').textContent = s.ok;
+  const safe = $('vsafe'); safe.textContent = '';
+  safe.append(el('h3', '', 'CONFIDENTIALITÉ'), twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)));
   friendCells ||= P.buildCalendar($('vdays'));
   P.paintCells(friendCells, s.total, s.day);
 }
