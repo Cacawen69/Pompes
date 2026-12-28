@@ -329,6 +329,71 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 #nundo button{min-height:40px;padding:0 14px;border:0;border-radius:99px;background:none;color:inherit;font:700 14px -apple-system,system-ui,sans-serif}
 @keyframes nup{from{opacity:0;transform:translateY(16px)}}
 </style>
+<style>
+/* ── Distribution des pompes certifiées ── */
+.restbtn{width:100%;min-height:46px;margin-top:10px;border:1px solid var(--edge);border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line),inset 3px 0 8px -5px #7fd4ff,inset -3px 0 8px -5px #ff8fd8;color:var(--ink);font-weight:700}
+.restbtn[hidden]{display:none}
+#cam .big2.ghost{background:#ffffff1f;color:#fff}
+#give{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:35;display:flex;flex-direction:column;color:var(--ink);background:radial-gradient(70% 38% at 4% 0%,color-mix(in srgb,var(--c1) 75%,transparent),transparent 70%),radial-gradient(60% 40% at 100% 20%,color-mix(in srgb,var(--c2) 75%,transparent),transparent 70%),var(--bg);animation:petin .32s cubic-bezier(.32,.72,0,1)}
+#give[hidden]{display:none}
+.giving{overflow:hidden}
+#give{-webkit-user-select:none;user-select:none}
+#give input{-webkit-user-select:text;user-select:text}
+#give header{display:flex;align-items:center;gap:8px;margin:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px}
+#give header b{flex:1;text-align:center}
+#give .round{width:44px;height:44px;flex:none;border-radius:50%;background:var(--off);color:var(--ink);font-size:24px;padding:0}
+#gscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 16px}
+#glist,#gfoot{width:100%;max-width:460px;margin:0 auto}
+#glist h2{text-align:center;margin-top:10px;font:700 24px var(--num)}
+#glist h3{margin:18px 4px 8px;font-size:12px;color:var(--mute);letter-spacing:.06em}
+#glist p{text-align:center;margin-top:8px}
+.ghero{display:flex;flex-direction:column;align-items:center;padding:6px 0}
+.gbig{font:700 64px/1 var(--num);font-variant-numeric:tabular-nums}
+.ghero small{color:var(--mute);margin-top:2px}
+.gavail{font-weight:700}
+.gall,.gmain,.gsoft{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:99px;font-weight:700}
+.gall{background:linear-gradient(100deg,#dff3ff,#f7e6ff 55%,#e6fff1);color:#10231a;box-shadow:inset 0 1px 1px #fff,0 6px 18px -8px #0005;font-size:14px}
+.gmain{background:var(--ink);color:var(--bg)}
+.gmain:disabled{opacity:.4}
+.gsoft{background:var(--off);color:var(--ink);min-height:44px;font-size:14px}
+.gsoft:disabled{opacity:.45}
+.grow{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 8px 8px 10px;border-radius:24px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line);transition:box-shadow .2s}
+.grow.on{box-shadow:inset 0 1px 0 var(--edge),0 0 0 2px var(--ok)}
+.gpick{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0;border:0;background:none;color:var(--ink);text-align:left}
+.gpick b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gtick{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--mute);font-style:normal;font-size:13px}
+.on .gtick{background:var(--ok);border-color:var(--ok);color:#fff}
+.gqty{display:flex;align-items:center;gap:3px;flex:none}
+.gstep{width:38px;height:44px;border:0;border-radius:16px;background:var(--off);color:var(--ink);font-size:21px;padding:0;touch-action:manipulation}
+html body .gqty input{width:54px;min-width:0;height:44px;margin:0;padding:0;border:0;border-radius:14px;background:transparent;color:var(--ink);text-align:center;font:700 19px var(--num)}
+html body .gqty input:not([readonly]){background:var(--off)}
+#gfoot{padding:8px 14px calc(env(safe-area-inset-bottom) + 10px);text-align:center}
+#gsum{font:700 17px var(--num);font-variant-numeric:tabular-nums}
+#gpeople{color:var(--mute)}
+.gline{width:100%;display:flex;justify-content:space-between;gap:10px;margin-top:6px;padding:11px 14px;border:0;border-radius:18px;background:var(--glass);color:var(--ink);box-shadow:0 0 0 1px var(--line);font:inherit}
+.gline span{font:700 17px var(--num);white-space:nowrap}
+.gcard{margin-top:14px}
+.gchips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.gchips button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:var(--off);color:var(--ink)}
+.gchips button.on{background:var(--ink);color:var(--bg)}
+.gdone{width:96px;height:96px;margin:26px auto 0;display:grid;place-items:center;border-radius:50%;background:var(--ok);color:#fff;font-size:54px;animation:pop .5s cubic-bezier(.3,1.5,.6,1)}
+#msgs .bubble.cert{min-width:232px;max-width:86%;padding:12px 14px;border:1px solid var(--edge);border-radius:28px;background:linear-gradient(135deg,color-mix(in srgb,#7fd4ff 22%,var(--card)),color-mix(in srgb,#ff8fd8 14%,var(--card)) 55%,color-mix(in srgb,#5bd99a 24%,var(--card)));color:var(--ink);box-shadow:inset 0 1px 1px #fff9,0 10px 26px -14px #0007;font-weight:400}
+.chead{display:flex;align-items:center;gap:8px}
+.chead div b,.chead div span{display:block}
+.chead div span{font-size:12px;opacity:.7}
+.cbig{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;margin:8px 0 2px}
+.cbig span{grid-row:span 2;font-size:34px}
+.cbig strong{font:700 34px/1 var(--num)}
+.cbig em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em}
+html body #cbanner .cprog{flex:1;min-width:0}
+.cprog b{font-size:14px}
+.cprog small{font-size:12px;line-height:1.35}
+.cprog .bar{height:5px;margin:3px 0}
+.cprog .ok{color:var(--ok);font-weight:600}
+#cbanner.reached{animation:reach .9s cubic-bezier(.3,1.5,.6,1)}
+@keyframes reach{40%{transform:scale(1.04);box-shadow:0 0 0 3px var(--ok),0 0 26px var(--ok)}}
+.gtier{font:700 26px var(--num)}
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -413,6 +478,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <div id="pfull" hidden><button type="button" id="popen" aria-label="Ouvrir mon compagnon en 3D"><canvas id="pmini" width="236" height="224"></canvas><div><b id="pname"></b><span class="hint" id="pstage"></span><div id="pflames"></div><div class="bar"><i id="pbar"></i></div><span class="hint" id="pnext"></span></div></button></div>
 </section>
 <button type="button" id="certme">💪 Pompes certifiées</button>
+<button type="button" class="restbtn" hidden></button>
 <div class="legend"><span><i style="background:var(--ok)"></i>Validé ✅</span><span><i style="background:var(--part)"></i>En cours</span><span><i style="background:var(--mute)"></i>À faire</span></div>
 <div>
   <div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
@@ -440,6 +506,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
     </div>
     <div id="secFlames" class="sec" hidden><div id="flamelist"></div><p class="hint" style="text-align:center">Chaque jour, au moins deux personnes envoient un message.</p></div>
     <div id="secFriends" class="sec">
+      <button type="button" class="restbtn" hidden></button>
     <div id="requests"></div>
     <div id="list"></div>
     <section class="card">
@@ -518,7 +585,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Activer la caméra</button></div>
   <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
     <div class="row"><button type="button" class="big2" id="camend">Terminer</button></div></div>
-  <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend"></button><button type="button" class="big2" id="camok">Terminé</button></div>
+  <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend">ENVOYER MES POMPES CERTIFIÉES</button><button type="button" class="big2 ghost" id="camstats">Voir mes statistiques</button><button type="button" class="big2" id="camok">Terminé</button></div>
 </div>
 <div id="velo" hidden role="alertdialog" aria-labelledby="velotitle"><div>
   <svg width="84" height="58" viewBox="0 0 84 58" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19" cy="39" r="14"/><circle cx="65" cy="39" r="14"/><path d="M19 39l13-22h24l9 22M32 17l11 22h-24M43 39l13-22-4-10h9M27 12h10"/><path d="M10 5l64 48" stroke="#ff453a" stroke-width="5"/></svg><strong id="velotitle">🚨 ALERTE COMPAGNON 🚨</strong>
@@ -528,6 +595,11 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
   <p>Choisissez un autre compagnon.</p>
   <button type="button" id="velook">Compris</button>
 </div></div>
+<div id="give" hidden role="dialog" aria-label="Envoyer mes pompes certifiées">
+  <header><button type="button" class="round" id="gclose" aria-label="Retour">‹</button><b>Envoyer mes pompes</b><span class="round" style="visibility:hidden"></span></header>
+  <div id="gscroll"><div id="glist"></div></div>
+  <div id="gfoot"></div>
+</div>
 <p id="amsg" role="status"></p>
 <button type="button" id="bell" aria-label="Notifications" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b></button>
 <div id="nveil" hidden></div>
@@ -2267,6 +2339,7 @@ function start(u){
   friends.forEach(f => f.stop?.()); friends.clear();
   user = u; mine = profile = null; links = []; closeFriend(); say('');
   pushStart(u);
+  ledgerStart();
   $('login').hidden = !!u; $('account').hidden = !u; $('ask').hidden = true; renderList(); socialStart();
   if (!u) return;
   $('pass').value = '';
@@ -2381,7 +2454,9 @@ function watchCar(id, v){
   v.stops.push(fs.onSnapshot(sub(id, 'certs'), snap => { v.certs = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); if (chatWith === id) markCerts(); }, () => {}));
   v.stops.push(fs.onSnapshot(fs.doc(db, ...pathOf(id), 'car', 'main'), snap => { v.brand = snap.exists() ? snap.data().brand : null; paintRooms(); }, () => {}));
 }
-const markCerts = () => { const ids = new Set((lastMsg.get(chatWith)?.certs || []).map(c => c.id)); for (const n of document.querySelectorAll('#msgs [data-id]')) n.classList.toggle('cert', ids.has(n.dataset.id)); };
+const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || []).map(c => [c.id, c])), box = document.getElementById('msgs'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  for (const n of box.querySelectorAll('[data-id]')) { const c = ids.get(n.dataset.id); n.classList.toggle('cert', !!c); if (c && !n.dataset.card) certCard(n, c); }
+  if (bottom) box.scrollTop = box.scrollHeight; };
 function paintRooms(){
   paintNotifs();
   renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo();
@@ -2436,7 +2511,7 @@ function renderInfo(){
   const f = flameOf(id), g = isGroup(id) ? groupOf(id) : null, box = $('ibody');
   if (isGroup(id) && !g) return;   // le groupe arrive
   const car = roomCar(id);
-  const key = JSON.stringify([f, g, admin, friends.size, car.brand, car.k, car.st.total]);
+  const key = JSON.stringify([f, g, admin, friends.size, car.brand, car.k, car.st.total, car.st.today, car.st.tier]);
   if ($('info').dataset.key === key) return;   // ne pas effacer une saisie en cours
   $('info').dataset.key = key;
   $('iwho').textContent = roomName(id); box.textContent = '';
@@ -2660,13 +2735,32 @@ const BRANDS = {
 };
 // ───── Voiture collective : une par discussion, elle n'avance qu'avec les pompes certifiées ─────
 const TIERS = [['peugeot','dacia','renault','citroen'], ['skoda','volkswagen','ford','kia'], ['audi','bmw','mercedes','tesla'], ['porsche','bugatti','lamborghini','mclaren','ferrari']];
-const NEED = ['10 jours de suite avec des pompes certifiées', '10 pompes certifiées dans la même journée', '50 pompes certifiées dans la même journée', '100 pompes certifiées dans la même journée'];
+const NEED = ['10 jours de suite avec au moins 1 pompe certifiée', 'Après le palier 1 : 10 jours de suite à 10 pompes', 'Après le palier 2 : 10 jours de suite à 50 pompes', 'Après le palier 3 : 10 jours de suite à 100 pompes'];
 // classement de chaque marque : du plus simple au plus prestigieux (gamme, sport, compétition, puis ancienneté)
 const RANK = { C: 0, M: .2, B: 1, W: 1.2, S: 1.5, A: 1.8, O: 2, K: 2.4, R: 3.6, T: 4.2, G: 4.6, P: 5 };
 const lineup = brand => { const list = BRANDS[brand][1]; return list.map((m, i) => ({ ...m, k: RANK[m.t] + 3 * i / list.length })).sort((a, b) => a.k - b.k); };
 const unlockAt = k => k <= 12 ? 25 * k : k <= 26 ? 300 + 200 * (k - 12) : 3100 + 600 * (k - 26);
 const carLevel = (total, size) => { let k = 0; while (k < size - 1 && unlockAt(k + 1) <= total) k++; return k; };
 const monthOf = d => new Date(d * 86400000 + 43200000).toISOString().slice(0, 7);
+// ── quatre paliers, jour par jour : chaque palier demande 10 jours de suite à son objectif ──
+const GOALS = [1, 1, 10, 50, 100];   // GOALS[p] = objectif quotidien du palier p (p = 0 : rien encore)
+function progression(days, today){
+  let tier = 0, max = 0, streak = 0, under = 0, total = 0; const events = [], held = {};
+  const end = days.size ? Math.max(today, ...days.keys()) : today;
+  for (let d = days.size ? Math.min(...days.keys()) : today; d <= end; d++) {
+    const n = days.get(d) || 0, closed = d < end; total += n;
+    if (tier) {
+      if (n >= GOALS[tier]) under = 0;
+      else if (closed && ++under >= 3) { under = 0; if (tier > 1) { tier--; streak = 0; events.push({ day: d, tier, down: true }); } }
+    }
+    if (tier < 4) {
+      if (n >= GOALS[tier + 1]) streak++; else if (closed) streak = 0;       // la journée en cours n'est pas encore perdue
+      if (streak >= 10) { tier++; streak = 0; under = 0; max = Math.max(max, tier); events.push({ day: d, tier, down: false }); }
+    }
+    for (let p = 1; p <= tier; p++) held[p] = total;                          // total au dernier jour où le palier était actif
+  }
+  return { tier, max, streak, under, events, held, goal: GOALS[tier], next: tier < 4 ? GOALS[tier + 1] : null };
+}
 // certs : [{ uid, n, day }] ; today : numéro du jour
 function collective(certs, today){
   const days = new Map(), by = {}; let total = 0;
@@ -2678,22 +2772,29 @@ function collective(certs, today){
     else if (d < today && series) { const m = monthOf(d); if ((graces[m] || 0) < 3) graces[m] = (graces[m] || 0) + 1; else series = 0; }
     best = Math.max(best, series);
   }
-  const top = Math.max(0, ...days.values()), strong = [...days].filter(([, n]) => n >= 100).map(([d]) => d), last = strong.length ? Math.max(...strong) : null;
-  const one = best >= 10, tiers = [one, one && top >= 10, one && top >= 50, one && top >= 100];
-  const under = last == null ? 0 : Math.max(0, today - last - 1);          // jours entiers consécutifs sous le seuil
-  const suspended = tiers[3] && under >= 4 && (days.get(today) || 0) < 100;
-  if (suspended) tiers[3] = false;
-  const kept = suspended ? certs.filter(c => c.day <= last).reduce((a, c) => a + c.n, 0) : total;
-  return { total, by, series, best, used: graces[monthOf(today)] || 0, tiers, suspended, under, kept, today: days.get(today) || 0 };
+  const p = progression(days, today);
+  return { total, by, series, best, used: graces[monthOf(today)] || 0, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4].map(t => p.tier >= t) };
 }
 const tierOf = brand => TIERS.findIndex(t => t.includes(brand));
 function roomCar(id){
   const v = lastMsg.get(id), st = collective(v?.certs || [], flameDay(Date.now())), brand = BRANDS[v?.brand] ? v.brand : null;
   if (!brand) return { st, brand, model: null };
-  const tier = tierOf(brand), line = lineup(brand), open = st.tiers[tier], frozen = tier === 3 && st.suspended;
-  const k = open || frozen ? carLevel(frozen ? st.kept : st.total, line.length) : -1;
+  const tier = tierOf(brand), line = lineup(brand), open = st.tiers[tier], frozen = !open && st.max > tier;   // rétrogradé : le modèle obtenu reste
+  const k = open || frozen ? carLevel(open ? st.total : st.held[tier + 1], line.length) : -1;
   return { st, brand, tier, line, k, model: k < 0 ? null : line[k], frozen };
 }
+const palier = st => st.tier ? 'Palier ' + st.tier : 'Avant le palier 1';
+const pompes = n => fmtN(n) + (n > 1 ? ' pompes' : ' pompe');
+const todayText = st => fmtN(st.today) + ' / ' + pompes(st.goal) + ' aujourd’hui';
+const nextText = st => st.next ? st.streak + ' jour' + (st.streak > 1 ? 's' : '') + ' sur 10 à ' + pompes(st.next) + ' pour le palier ' + (st.tier + 1) : 'Palier maximum atteint';
+function careText(st){
+  if (st.today >= st.goal) return '✓ Objectif du jour validé';
+  if (st.tier > 1 && st.under === 2) return 'Dernier jour pour garder le palier ' + st.tier + ' : encore ' + pompes(st.goal - st.today);
+  const left = 'Encore ' + pompes(st.goal - st.today) + ' pour l’objectif du jour';
+  return st.tier > 1 && st.under ? left + ' · ' + st.under + ' jour sous le seuil' : left;
+}
+const meter = (value, max) => { const bar = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, 100 * value / max)) + '%'; bar.append(i); return bar; };
+
 
 // ── voitures 3D : silhouette extrudée, roues, vitres et feux ──
 const OUTLINE = {
@@ -2788,16 +2889,19 @@ function carThumb(m){
 }
 const carName = r => !r.brand ? 'Choisis une marque' : r.model ? BRANDS[r.brand][0] + ' ' + r.model.name : BRANDS[r.brand][0] + ' : palier verrouillé';
 function carBanner(id){
-  const box = document.getElementById('cbanner'), r = roomCar(id), key = [id, r.brand, r.k, r.st.total].join();
+  const box = document.getElementById('cbanner'), r = roomCar(id), st = r.st, key = [id, r.brand, r.k, st.total, st.today, st.tier, st.streak, st.under].join();
   if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
-  const mid = el('span'); mid.append(el('b', '', carName(r)), el('small', '', fmtN(r.st.total) + ' pompes certifiées ensemble'));
+  const mid = el('span', 'cprog'), done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === 2;
+  mid.append(el('b', '', palier(st) + ' · ' + todayText(st)), meter(st.today, st.goal), el('small', '', nextText(st)), el('small', done ? 'ok' : risk ? 'warn' : '', careText(st)));
   box.append(carThumb(r.model), mid); box.onclick = () => openCar(id);
+  // petite fête, une seule fois par discussion et par jour
+  if (done && chatWith === id) { const k = 'pompesObjectif_' + user.uid + '_' + id, day = flameDay(Date.now()) + '-' + st.goal; try { if (localStorage.getItem(k) !== day) { localStorage.setItem(k, day); box.classList.remove('reached'); void box.offsetWidth; box.classList.add('reached'); say('Objectif du jour atteint ✅'); } } catch {} }
 }
 const fmtN = n => n.toLocaleString('fr-FR');
 function carCard(id){
   const r = roomCar(id), card = el('section', 'card carcard');
   card.append(el('h3', '', 'VOITURE COLLECTIVE'));
-  const open = btn('carbtn', '', () => openCar(id)); open.append(carThumb(r.model), el('b', '', carName(r)), el('span', 'hint', fmtN(r.st.total) + ' pompes certifiées · toucher pour ouvrir en 3D'));
+  const open = btn('carbtn', '', () => openCar(id)); open.append(carThumb(r.model), el('b', '', carName(r)), el('span', 'hint', palier(r.st) + ' · ' + todayText(r.st)), el('span', 'hint', fmtN(r.st.total) + ' pompes certifiées · toucher pour ouvrir en 3D'));
   card.append(open); return card;
 }
 let carRoom = null, carView = null;
@@ -2806,18 +2910,20 @@ function closeCar(){ carRoom = null; document.getElementById('cview').hidden = t
 function paintCar(){
   const id = carRoom; if (!id) return;
   const r = roomCar(id), st = r.st, $c = x => document.getElementById(x);
-  const key = JSON.stringify([id, r.brand, r.k, st]); if ($c('cbody').dataset.key === key) return; $c('cbody').dataset.key = key;
+  const key = JSON.stringify([id, r.brand, r.k, r.frozen, st]); if ($c('cbody').dataset.key === key) return; $c('cbody').dataset.key = key;
   $c('ctitle').textContent = carName(r); $c('csub').textContent = roomName(id) + (r.model ? ' · niveau ' + (r.k + 1) + '/' + r.line.length : '');
   carView ||= P.three.view3d($c('cbig'), { interactive: true });
   const shown = (r.model?.name || 'velo') + r.brand;
   if (carView) { if ($c('cbig').dataset.car !== shown) { $c('cbig').dataset.car = shown; carView.set(carModel(r.model)); $c('cstagebox').classList.remove('swap'); void $c('cstagebox').offsetWidth; $c('cstagebox').classList.add('swap'); } else carView.draw(); carView.start(); }
   const body = $c('cbody'); body.textContent = '';
   const block = (title, ...nodes) => { body.append(el('h3', '', title), ...nodes); };
-  if (r.model && r.k < r.line.length - 1) {
-    const goal = unlockAt(r.k + 1), from = unlockAt(r.k), have = r.frozen ? st.kept : st.total, bar = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, 100 * (have - from) / (goal - from))) + '%'; bar.append(i);
+  block('PROGRESSION', el('p', 'gtier', palier(st)), el('p', '', todayText(st)), meter(st.today, st.goal), el('p', st.today >= st.goal ? 'hint' : st.tier > 1 && st.under === 2 ? 'warn' : 'hint', careText(st)), el('p', 'hint', nextText(st)),
+    el('p', 'hint', st.tier > 1 ? 'Pour garder le palier : ' + st.goal + ' par jour. Trois jours de suite en dessous font redescendre d’un palier.' : st.tier ? 'Le palier 1 est acquis : il ne redescend pas.' : ''));
+  if (r.model && r.k < r.line.length - 1 && !r.frozen) {
+    const goal = unlockAt(r.k + 1), from = unlockAt(r.k), have = st.total, bar = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, 100 * (have - from) / (goal - from))) + '%'; bar.append(i);
     block('PROCHAIN MODÈLE', el('p', '', r.line[r.k + 1].name), bar, el('p', 'hint', 'Objectif ' + fmtN(goal) + ' · réalisé ' + fmtN(have) + ' · reste ' + fmtN(Math.max(0, goal - have))));
   }
-  if (r.frozen) body.append(el('p', 'warn', 'Palier 4 suspendu : plus de 3 jours sous 100 pompes. Une journée à 100 le réactive.'));
+  if (r.frozen) body.append(el('p', 'warn', 'Palier ' + (r.tier + 1) + ' en pause : le modèle obtenu est conservé. 10 jours à ' + GOALS[r.tier + 1] + ' pompes le réactivent.'));
   const members = isGroup(id) ? groupOf(id)?.members || [] : [user.uid, id];
   const who = u => u === user.uid ? 'Toi' : (isGroup(id) ? groupOf(id)?.names?.[u] : friends.get(u)?.data?.name) || 'Ancien membre';
   block('CONTRIBUTIONS', ...[...new Set([...members, ...Object.keys(st.by)])].map(u => { const row = el('div', 'row'); row.append(el('b', '', who(u)), el('span', '', fmtN(st.by[u] || 0))); return row; }));
@@ -2831,24 +2937,14 @@ function paintCar(){
   block('AUTRES', (() => { const c = el('div', 'chips'); c.append(btn('chip locked', '🚲 Vélo 🔒', () => { document.getElementById('velo').hidden = false; })); return c; })());
   if (r.brand && r.k >= 0) block('MODÈLES OBTENUS', (() => { const c = el('div', 'chips'); r.line.slice(0, r.k + 1).forEach(m => c.append(btn('chip', m.name, () => { carView?.set(carModel(m)); $c('cbig').dataset.car = ''; $c('ctitle').textContent = BRANDS[r.brand][0] + ' ' + m.name; $c('cscroll').scrollTo({ top: 0, behavior: 'smooth' }); }))); return c; })());
   const log = [...(lastMsg.get(id)?.certs || [])].sort((a, b) => b.ms - a.ms).slice(0, 15);
+  if (st.events.length) block('PALIERS', ...[...st.events].reverse().slice(0, 12).map(e => el('p', 'hint', (e.down ? 'Retour au palier ' : 'Palier débloqué : ') + e.tier + ' · ' + dayText(e.day))));
   block('HISTORIQUE', ...(log.length ? log.map(c => el('p', 'hint', who(c.uid) + ' : ' + c.n + ' pompes, ' + dayText(c.day))) : [el('p', 'hint', 'Aucune séance certifiée pour l’instant.')]));
 }
 document.getElementById('cclose').onclick = closeCar;
 document.getElementById('creset').onclick = () => carView?.reset();
 document.getElementById('cauto').onclick = e => { if (!carView) return; carView.state.auto = !carView.state.auto; e.currentTarget.classList.toggle('on', carView.state.auto); };
 
-// envoi d'une séance : un identifiant unique, un seul salon possible (vérifié par la base)
-async function sendCert(id, s){
-  const text = '💪 POMPES CERTIFIÉES : ' + s.n + ' pompes en ' + Math.floor(s.dur / 60) + ' min ' + s.dur % 60 + ' s';
-  const day = flameDay(Date.now()), batch = fs.writeBatch(db);
-  const cert = { uid: user.uid, n: s.n, dur: s.dur, day, at: fs.serverTimestamp() };
-  batch.set(fs.doc(db, 'certs', s.id), { ...cert, room: pathOf(id).join('/') });
-  batch.set(fs.doc(db, ...pathOf(id), 'certs', s.id), cert);
-  batch.set(fs.doc(db, ...pathOf(id), 'messages', s.id), { from: user.uid, text, at: fs.serverTimestamp() });
-  if (!flameOf(id).today.includes(user.uid)) batch.set(fs.doc(db, ...pathOf(id), 'days', day + '_' + user.uid), { uid: user.uid, day, msg: s.id });
-  try { await batch.commit(); pushEvent({ type: 'msg', room: pathOf(id).join('/'), id: s.id }); return true; } catch { say('Envoi refusé : les règles Firebase sont-elles à jour ?'); return false; }
-}
-window.__auto = { TIERS, BRANDS: () => BRANDS, lineup, unlockAt, collective, carModel };
+window.__auto = { TIERS, BRANDS: () => BRANDS, lineup, unlockAt, collective, progression, carModel };
 // ───── Pompes certifiées : la caméra analyse sur l'appareil, aucune image n'est gardée ni envoyée ─────
 const POSE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
@@ -3015,21 +3111,228 @@ function finishCam(){
   P.add(cam.result.id, n);                                   // une seule fois dans le suivi personnel
   cq('camdone').hidden = false; cq('camcount').textContent = n;
   cq('camwhen').textContent = 'Durée ' + Math.floor(dur / 60) + ' min ' + dur % 60 + ' s · ' + now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  cq('camsend').hidden = !cam.room; cq('camsend').disabled = false; cq('camsend').textContent = cam.room ? 'Envoyer à ' + roomName(cam.room) : '';
-  cq('camnote').textContent = 'Ajouté à ton suivi personnel.';
+  cq('camnote').textContent = 'Ajouté à ton suivi personnel.' + (user ? '' : ' Connecte-toi dans « Amis » avant la séance pour pouvoir l’envoyer.');
+  cq('camsend').hidden = !user; register({ ...cam.result, day: flameDay(Date.now()), ms: Date.now() });
 }
 cq('camgo').onclick = startCam;
 cq('camclose').onclick = () => { if (cam.run && cam.counter.count) finishCam(); else closeCam(); };
 cq('camend').onclick = finishCam;
 cq('camok').onclick = closeCam;
-cq('camsend').onclick = async () => {
-  const b = cq('camsend'); b.disabled = true;
-  if (await sendCert(cam.room, cam.result)) { b.textContent = 'Envoyé ✓'; } else b.disabled = false;
-};
+cq('camsend').onclick = () => openGive(cam.result?.id, cam.room);
+cq('camstats').onclick = () => { closeCam(); show('moi'); scrollTo({ top: 0, behavior: 'smooth' }); };
 cq('certbtn').onclick = () => openCam(chatWith);
 cq('certme').onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.__cert = { repCounter };
+// ───── Distribution des pompes certifiées : une séance, des parts par discussion ─────
+// Registre certs/{séance} : n certifiées, sent déjà distribuées. Chaque part = une transaction, identifiant fixe (jamais deux fois).
+let ledger = [], ledgerStop = null, give = null, giving = false;
+const gq = id => document.getElementById(id);
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const pendKey = () => 'pompesRegistre_' + user.uid, planKey = () => 'pompesPlan_' + user.uid;
+const restOf = c => Math.max(0, c.n - c.sent);
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// parts égales ; les unités en trop tournent d'un envoi à l'autre pour ne favoriser personne
+function splitEven(total, keys, turn){
+  const out = {}, k = keys.length; if (!k) return out;
+  const base = Math.floor(total / k), extra = total - base * k, from = turn % k;
+  keys.forEach((key, i) => out[key] = base + ((i - from + k) % k < extra ? 1 : 0));
+  return out;
+}
+
+// enregistre la séance au serveur ; reste sur le téléphone tant que ce n'est pas confirmé
+function register(s){
+  if (!user) return;
+  lsSet(pendKey(), [...lsGet(pendKey(), []).filter(x => x.id !== s.id), s]);
+  return registerPending();
+}
+let registering = null;
+function registerPending(){
+  if (!user || !fs) return;
+  return registering ||= (async () => {
+    for (const s of lsGet(pendKey(), [])) {
+      try {
+        const ref = fs.doc(db, 'certs', s.id);
+        if (!(await fs.getDoc(ref).then(d => d.exists(), () => false))) await fs.setDoc(ref, { uid: user.uid, n: s.n, dur: s.dur, day: s.day, at: fs.serverTimestamp(), sent: 0 });
+        lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id));
+      } catch (e) {
+        if (e?.code === 'permission-denied' && s.day < flameDay(Date.now()) - 1) lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id));   // trop ancienne
+      }
+    }
+  })().finally(() => registering = null);
+}
+function ledgerStart(){
+  ledgerStop?.(); ledgerStop = null; ledger = []; closeGive(); paintRest();
+  if (!user) return;
+  ledgerStop = fs.onSnapshot(fs.query(fs.collection(db, 'certs'), fs.where('uid', '==', user.uid)), snap => {
+    ledger = snap.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).filter(c => Number.isInteger(c.sent))
+      .map(c => ({ id: c.id, n: c.n, sent: c.sent, dur: c.dur, day: c.day, ms: c.at?.toMillis ? c.at.toMillis() : +c.at || Date.now() })).sort((a, b) => b.ms - a.ms);
+    paintRest(); if (give && !giving) paintGive();
+  }, () => {});
+  setTimeout(registerPending, 800);
+}
+addEventListener('online', () => registerPending());
+function paintRest(){
+  const total = ledger.reduce((t, c) => t + restOf(c), 0), plan = user && lsGet(planKey(), null);
+  for (const b of document.querySelectorAll('.restbtn')) {
+    b.hidden = !total && !plan;
+    b.textContent = plan ? '⏳ Un envoi est à terminer' : '🏅 ' + fmtN(total) + ' pompe' + (total > 1 ? 's certifiées' : ' certifiée') + ' à envoyer';
+    b.onclick = () => openGive(plan?.sid || ledger.find(restOf)?.id);
+  }
+}
+
+// ── destinataires éligibles : ami, discussion, flamme déjà commencée, pas bloqué ──
+function proofDay(id){
+  const who = new Map();
+  for (const m of lastMsg.get(id)?.marks || []) { if (!who.has(m.day)) who.set(m.day, new Set()); who.get(m.day).add(m.uid); }
+  const days = [...who].filter(([, s]) => s.has(user.uid) && s.has(id)).map(([d]) => d);
+  return days.length ? Math.max(...days) : 0;
+}
+const eligibleFriends = () => !user ? [] : [...new Set(links.map(l => l.members.find(m => m !== user.uid)))].filter(id => !blocked.some(b => b.uid === id) && proofDay(id));
+const eligibleGroups = () => groups.map(g => 'g:' + g.id);
+
+// ── envoi d'une part : tout ou rien ──
+async function sendPart(sid, id, n, lot){
+  const [kind, rid] = pathOf(id), aid = sid + '-' + lot, today = flameDay(Date.now());
+  const led = fs.doc(db, 'certs', sid), att = fs.doc(db, kind, rid, 'certs', aid), msg = fs.doc(db, kind, rid, 'messages', aid), mark = fs.doc(db, kind, rid, 'days', today + '_' + user.uid);
+  const proof = isGroup(id) ? 0 : proofDay(id);
+  await fs.runTransaction(db, async tx => {
+    const done = await tx.get(att), c = (await tx.get(led)).data(), marked = await tx.get(mark);
+    if (done.exists()) return;                                   // déjà envoyée (double toucher, coupure, autre appareil)
+    if (!c || c.sent + n > c.n) throw Object.assign(new Error('solde'), { solde: true });
+    tx.update(led, { sent: c.sent + n, last: { kind, rid, id: aid, n } });
+    tx.set(att, { uid: user.uid, n, dur: c.dur, day: c.day, at: fs.serverTimestamp(), cert: sid, proof });
+    tx.set(msg, { from: user.uid, text: '💪 POMPES CERTIFIÉES : ' + n + (n > 1 ? ' pompes' : ' pompe'), at: fs.serverTimestamp() });
+    if (!marked.exists()) tx.set(mark, { uid: user.uid, day: today, msg: aid });
+  });
+  pushEvent({ type: 'msg', room: kind + '/' + rid, id: aid });
+}
+// le plan reste sur le téléphone jusqu'à la dernière part : une coupure ou une actualisation ne double rien
+async function runPlan(){
+  const plan = lsGet(planKey(), null); if (!plan || giving) return;
+  giving = true; paintGive(); let error = '';
+  for (const p of plan.parts) {
+    if (p.done) continue;
+    try { await sendPart(plan.sid, p.room, p.n, p.lot); p.done = true; lsSet(planKey(), plan); paintGive(); }
+    catch (e) { error = e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.' : e?.code === 'permission-denied' ? 'Envoi refusé par la base. Les nouvelles règles Firebase sont-elles publiées ?' : 'Connexion interrompue. Rien ne sera envoyé deux fois.'; break; }
+  }
+  giving = false;
+  if (!error) { lsSet(planKey(), null); if (give) { give.step = 'done'; give.sent = plan.parts; } }
+  else if (give) { give.step = 'retry'; give.error = error; }
+  paintGive(); paintRest();
+}
+
+// ── écran ──
+function openGive(sid, room){
+  if (!user) return say('Connecte-toi dans « Amis » pour envoyer tes pompes.');
+  if (!sid) return;
+  const plan = lsGet(planKey(), null);
+  give = { sid: plan?.sid || sid, step: plan ? 'retry' : 'pick', sel: new Set(), qty: {}, custom: false, preset: room, error: plan ? 'Cet envoi n’est pas terminé.' : '' };
+  gq('give').hidden = false; document.documentElement.classList.add('giving'); gq('gscroll').scrollTop = 0; registerPending(); paintGive(); fitGive();
+}
+function closeGive(){ if (!gq('give')) return; give = null; gq('give').hidden = true; document.documentElement.classList.remove('giving'); }
+function fitGive(){ const v = window.visualViewport, box = gq('give'); if (!v || box.hidden) return; box.style.height = v.height + 'px'; box.style.top = v.offsetTop + 'px'; }
+window.visualViewport?.addEventListener('resize', fitGive); window.visualViewport?.addEventListener('scroll', fitGive);
+const current_ = () => ledger.find(c => c.id === give.sid) || (user && lsGet(pendKey(), []).filter(s => s.id === give.sid).map(s => ({ ...s, sent: 0, ms: s.ms || Date.now() }))[0]);
+const turn = () => +lsGet('pompesTour', 0) || 0;
+function resplit(){
+  const c = current_(); if (!c) return;
+  if (!give.custom) give.qty = splitEven(restOf(c), [...give.sel], turn());
+  else for (const k of Object.keys(give.qty)) if (!give.sel.has(k)) delete give.qty[k];
+}
+const spent = () => [...give.sel].reduce((t, k) => t + (give.qty[k] || 0), 0);
+const sessionText = c => new Date(c.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + new Date(c.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + Math.floor(c.dur / 60) + ' min ' + c.dur % 60 + ' s';
+
+function personRow(id){
+  const on = give.sel.has(id), row = el('div', 'grow' + (on ? ' on' : '')), pick = el('button', 'gpick'), n = el('div', 'gqty');
+  row.dataset.id = id; pick.type = 'button'; pick.setAttribute('aria-pressed', on); pick.setAttribute('aria-label', (on ? 'Retirer ' : 'Choisir ') + roomName(id));
+  pick.append(el('i', 'gtick', on ? '✓' : ''), roomFace(id), el('b', '', roomName(id)));
+  pick.onclick = () => { on ? give.sel.delete(id) : give.sel.add(id); if (!on && give.custom) give.qty[id] = 0; resplit(); paintGive(); };
+  const input = el('input'); input.type = 'text'; input.inputMode = 'numeric'; input.setAttribute('pattern', '[0-9]*'); input.value = on ? String(give.qty[id] || 0) : ''; input.placeholder = '0';
+  input.setAttribute('aria-label', 'Pompes pour ' + roomName(id)); input.readOnly = !give.custom;
+  const set = v => { if (!on) give.sel.add(id); give.custom = true; give.qty[id] = v; };
+  input.onfocus = () => { if (!give.custom) { give.custom = true; input.readOnly = false; paintTotals(); } setTimeout(() => { input.select(); row.scrollIntoView({ block: 'center' }); }, 250); };
+  input.oninput = () => {
+    if (!/^\d{0,5}$/.test(input.value)) { input.value = String(give.qty[id] || 0); return say('Nombre entier positif uniquement.'); }
+    const fresh = !on; set(+input.value); if (fresh) { row.classList.add('on'); pick.firstChild.textContent = '✓'; pick.setAttribute('aria-pressed', 'true'); } paintTotals();
+  };
+  const step = d => { const c = current_(), now = give.qty[id] || 0, free = restOf(c) - spent() + (on ? now : 0); set(Math.max(0, Math.min(free, now + d))); paintGive(); };
+  const minus = btn('gstep', '−', () => step(-1)), plus = btn('gstep', '+', () => step(1));
+  minus.setAttribute('aria-label', 'Une de moins pour ' + roomName(id)); plus.setAttribute('aria-label', 'Une de plus pour ' + roomName(id));
+  n.append(minus, input, plus); row.append(pick, n); return row;
+}
+function paintTotals(){
+  if (give?.step !== 'pick') return;
+  const c = current_(), avail = restOf(c), s = spent(), left = avail - s, people = [...give.sel].filter(k => give.qty[k] > 0).length;
+  gq('gsum').textContent = 'Distribué ' + fmtN(s) + ' · ' + (left < 0 ? fmtN(-left) + ' en trop' : 'Reste ' + fmtN(left));
+  gq('gsum').className = left < 0 ? 'warn' : '';
+  const main = gq('gmain'); main.textContent = 'VÉRIFIER L’ENVOI'; main.disabled = left < 0 || !s;
+  main.onclick = () => { if (spent() > restOf(current_()) || !spent()) return; document.activeElement?.blur(); give.step = 'check'; paintGive(); };
+  gq('gmode').textContent = give.custom ? 'Revenir à la répartition égale' : 'PERSONNALISER LA RÉPARTITION';
+  gq('gmode').disabled = !give.sel.size;
+  gq('gpeople').textContent = people + ' destinataire' + (people > 1 ? 's' : '');
+}
+function paintGive(){
+  if (!give) return;
+  const c = current_(), body = gq('glist'), foot = gq('gfoot'); body.textContent = ''; foot.textContent = '';
+  const hero = (big, label, small) => { const h = el('div', 'ghero'); h.append(el('div', 'gbig', big), el('b', '', label), el('small', '', small)); return h; };
+  const action = (text, run, id = 'gmain') => { const b = btn('gmain', text, run); b.id = id; return b; };
+  if (give.step === 'done') {
+    const total = give.sent.reduce((t, p) => t + p.n, 0);
+    body.append(el('div', 'gdone', '✓'), el('h2', '', 'Pompes envoyées !'), el('p', 'hint', fmtN(total) + ' pompes certifiées · les discussions sont à jour.'),
+      ...give.sent.map(p => btn('gline', '', () => { closeGive(); closeCam(); show('amis'); openChat(p.room); })));
+    body.querySelectorAll('.gline').forEach((b, i) => b.append(el('b', '', roomName(give.sent[i].room)), el('span', '', fmtN(give.sent[i].n) + ' ›')));
+    if (c && restOf(c)) body.append(el('p', 'hint', 'Il te reste ' + fmtN(restOf(c)) + ' pompes, à envoyer quand tu veux.'));
+    foot.append(action('Terminé', closeGive)); return;
+  }
+  if (give.step === 'retry') {
+    const plan = lsGet(planKey(), null); if (!plan) { give.step = 'pick'; return paintGive(); }
+    body.append(el('h2', '', giving ? 'Envoi en cours…' : 'Envoi à terminer'), el('p', 'warn', giving ? '' : give.error),
+      ...plan.parts.map(p => { const r = el('div', 'gline'); r.append(el('b', '', roomName(p.room)), el('span', '', fmtN(p.n) + (p.done ? ' ✓' : ' · en attente'))); return r; }));
+    const go = action(giving ? 'Envoi…' : 'RÉESSAYER', runPlan); go.disabled = giving;
+    foot.append(go); if (!giving) foot.append(btn('gsoft', 'Abandonner les parts en attente', () => { lsSet(planKey(), null); give.step = 'pick'; give.error = ''; paintGive(); paintRest(); }));
+    return;
+  }
+  if (!c) { body.append(el('p', 'hint', 'Enregistrement de la séance… Vérifie ta connexion. Si rien ne change, les nouvelles règles Firebase ne sont pas publiées.')); return; }
+  const avail = restOf(c);
+  body.append(hero(fmtN(c.n), 'pompes certifiées', sessionText(c)));
+  if (c.sent) body.append(el('p', 'gavail', 'Disponible : ' + fmtN(avail) + ' (' + fmtN(c.sent) + ' déjà envoyées)'));
+  if (!avail) { body.append(el('p', 'hint', 'Cette séance est entièrement distribuée.')); foot.append(action('Fermer', closeGive)); return; }
+  if (give.step === 'check') {
+    const parts = [...give.sel].filter(k => give.qty[k] > 0), total = spent(), left = avail - total;
+    body.append(el('h3', '', 'RÉCAPITULATIF'), ...parts.map(k => { const r = el('div', 'gline'); r.append(el('b', '', roomName(k)), el('span', '', fmtN(give.qty[k]))); return r; }));
+    const sum = el('div', 'gcard'); for (const [a, b] of [['Certifiées', c.n], ['Déjà envoyées', c.sent], ['Total distribué maintenant', total], ['Reliquat', left]]) { const r = el('div', 'gline'); r.append(el('b', '', a), el('span', '', fmtN(b))); sum.append(r); }
+    body.append(sum, el('p', left ? 'warn' : 'hint', left ? 'Il restera ' + fmtN(left) + ' pompes, à envoyer plus tard.' : 'Toutes les pompes sont distribuées.'), el('p', 'hint', 'Un envoi confirmé est définitif.'));
+    const go = action('CONFIRMER L’ENVOI', () => {
+      if (giving || lsGet(planKey(), null)) return; go.disabled = true;
+      const lot = newId('e'); lsSet(planKey(), { sid: c.id, parts: parts.map(k => ({ room: k, n: give.qty[k], lot, done: false })) });
+      lsSet('pompesTour', turn() + 1); give.step = 'retry'; give.error = ''; registerPending(); Promise.resolve(registering).then(runPlan);
+    });
+    foot.append(go, btn('gsoft', 'Modifier', () => { give.step = 'pick'; paintGive(); })); return;
+  }
+  const friendsOk = eligibleFriends(), groupsOk = eligibleGroups(), others = ledger.filter(restOf);
+  if (give.preset) { const p = give.preset; give.preset = null; if (friendsOk.includes(p) || groupsOk.includes(p)) { give.sel.add(p); resplit(); } }
+  if (others.length > 1) { const chips = el('div', 'gchips'); for (const o of others) chips.append(btn(o.id === c.id ? 'on' : '', new Date(o.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + restOf(o), () => { give.sid = o.id; give.custom = false; give.qty = {}; resplit(); paintGive(); })); body.append(chips); }
+  if (friendsOk.length) body.append(btn('gall', 'ENVOYER À TOUS MES AMIS ÉLIGIBLES', () => { give.custom = false; give.sel = new Set(friendsOk); resplit(); give.step = 'check'; paintGive(); }));
+  const mode = btn('gsoft', '', () => { give.custom = !give.custom; if (!give.custom) resplit(); paintGive(); }); mode.id = 'gmode'; body.append(mode);
+  body.append(el('h3', '', 'AMIS AVEC UNE FLAMME'), ...(friendsOk.length ? friendsOk.map(personRow) : [el('p', 'hint', 'Aucun ami éligible : il faut avoir commencé une flamme ensemble (chacun un message le même jour).')]));
+  if (groupsOk.length) body.append(el('h3', '', 'GROUPES'), ...groupsOk.map(personRow));
+  const sum = el('p'); sum.id = 'gsum'; sum.setAttribute('role', 'status'); const who = el('small'); who.id = 'gpeople';
+  foot.append(sum, who, action('', null)); paintTotals();
+}
+gq('gclose').onclick = () => { if (give?.step === 'check') { give.step = 'pick'; return paintGive(); } closeGive(); };
+
+// ── carte « certification » dans la discussion : seulement si la base contient vraiment l'attribution ──
+function certCard(bubble, c){
+  const id = chatWith, mineSent = c.uid === user.uid, data = mineSent ? profile : friends.get(c.uid)?.data;
+  const name = mineSent ? 'Toi' : data?.name || groupOf(id)?.names?.[c.uid] || 'Membre', time = bubble.querySelector('small');
+  const head = el('div', 'chead'), who = el('div'); who.append(el('b', '', name), el('span', '', 'Certification · séance du ' + new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
+  head.append(avatar(data || { name }), who);
+  const big = el('div', 'cbig'); big.append(el('span', '', '🏅'), el('strong', '', fmtN(c.n)), el('em', '', c.n > 1 ? 'POMPES CERTIFIÉES' : 'POMPE CERTIFIÉE'));
+  bubble.textContent = ''; bubble.append(head, big); if (time) bubble.append(time); bubble.dataset.card = '1';
+}
 // ───── Notifications dans l'application : calculées depuis les messages et demandes ─────
 // On n'enregistre jamais que l'état du centre, dans users/{uid}.nc : supprimer ne touche à aucun message, certification ou demande.
 //   cut  : tout message jusqu'à cette date est retiré du centre ("Tout supprimer")
