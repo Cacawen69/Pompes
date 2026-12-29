@@ -490,6 +490,17 @@ html body #chat .mx button.mxread{display:flex;align-items:center;gap:3px;backgr
 #rx .rxtext{width:100%;margin-top:10px;font-size:15px;border-radius:99px}
 @keyframes rxin{from{opacity:0;transform:translateY(8px) scale(.94)}}
 @media (prefers-reduced-motion:reduce){.rxbar,.rxsheet{animation:none}}
+#cstagebox #cbig{display:flex;justify-content:center;align-items:center;width:100%;height:320px;cursor:pointer;touch-action:manipulation}
+#cbig canvas,#cbig .ff{width:320px;height:320px;max-width:100%;object-fit:contain}
+#cbody .tiers{grid-template-columns:repeat(5,1fr);gap:4px}
+#cbody .tier .orb .ff{width:100%;height:100%}
+#cbody .tier.lock .orb{filter:grayscale(1);opacity:.45}
+#cbody .tier.lock .ff *{animation:none}
+.fete{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:radial-gradient(#6a3d20ee,#09070df5 70%);animation:fetein .4s}
+.fete .ff{height:75%;animation:fetepop .9s cubic-bezier(.3,1.6,.5,1)}
+.fete b{font-size:19px}
+@keyframes fetein{from{opacity:0}}
+@keyframes fetepop{from{transform:scale(.1) rotate(-20deg);filter:brightness(4)}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -670,8 +681,8 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
 <div id="cview" hidden role="dialog" aria-label="Flamme collective">
   <div id="cscroll">
     <header><button type="button" class="round" id="cclose" aria-label="Fermer">‹</button><div><b id="ctitle"></b><span class="hint" id="csub"></span></div><span class="round" style="visibility:hidden"></span></header>
-    <div id="cstagebox"><canvas id="cbig" aria-label="Flamme en 3D : glisse pour la tourner"></canvas>
-      <div id="ctools"><button type="button" class="round" id="cauto" aria-label="Rotation automatique">⟳</button><button type="button" class="round" id="creset" aria-label="Revenir à la vue de départ">⌖</button></div></div>
+    <div id="cstagebox"><div id="cbig" role="img" aria-label="Flamme en 3D : glisse pour la tourner, touche deux fois pour la replacer"></div>
+      </div>
     <div id="cbody"></div>
   </div>
 </div>
@@ -3547,7 +3558,7 @@ function roomFire(id){
 const palier = st => st.tier ? 'Palier ' + st.tier : 'Avant le palier 1';
 const pompes = n => fmtN(n) + (n > 1 ? ' pompes' : ' pompe');
 const todayText = st => fmtN(st.today) + ' / ' + pompes(st.goal) + ' aujourd’hui';
-const nextText = st => st.next ? st.streak + ' jour' + (st.streak > 1 ? 's' : '') + ' sur 10 à ' + pompes(st.next) + ' pour le palier ' + (st.tier + 1) : 'Palier maximum atteint';
+const nextText = st => st.next ? 'Prochain : ' + LOOKS[st.tier + 1][0] + ' · ' + st.streak + '/10 jours à ' + pompes(st.next) : 'Palier maximum atteint';
 function careText(st){
   if (st.today >= st.goal) return '✓ Objectif du jour validé';
   if (st.tier > 1 && st.under === 2) return 'Dernier jour pour garder le palier ' + st.tier + ' : encore ' + pompes(st.goal - st.today);
@@ -3557,84 +3568,170 @@ function careText(st){
 const meter = (value, max) => { const bar = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, 100 * value / max)) + '%'; bar.append(i); return bar; };
 
 
-// ───── flammes 3D haute définition (WebGL, rendu volumétrique) ─────
-//          nom, couleur extérieure, cœur, langues, anneaux, étincelles
-const LOOKS = [['Braise éteinte', [.22,.07,.03], [.8,.25,.05], 1, 0, 0],
-  ['Flamme simple', [.85,.2,.02], [1,.7,.15], 1, 0, 4],
-  ['Flamme de bronze', [.6,.24,.07], [1,.72,.4], 3, 1, 14],
-  ['Flamme d’argent', [.38,.55,.85], [.97,.99,1], 5, 2, 26],
-  ['Flamme d’or', [1,.52,0], [1,.96,.6], 7, 3, 44]];
-const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+// ───── personnages flammes (SVG en volume, animés) ─────
+const LOOKS = [['Flamme éteinte'],['Flamme simple'],['Flamme de bronze'],['Flamme d’argent'],['Flamme d’or']];
+//   clair, moyen, sombre, cœur, liseré, corps
+const ART=[['#8a7a78','#453638','#170f13','#ff7a2e','#b9a7a4','M100 82C112 100 122 100 132 96C130 112 168 132 168 170C168 204 138 218 100 218C60 218 32 204 32 170C32 142 56 124 66 120C68 130 74 132 80 132C76 112 86 98 100 82Z'],
+['#ffd45a','#ff6a14','#a81604','#fff3a0','#ffb02e','M112 20C104 52 130 62 148 88C154 78 154 68 152 62C178 92 180 122 176 148C172 192 140 218 100 218C54 218 24 188 24 146C24 112 46 94 56 74C58 90 64 98 74 102C68 68 86 40 112 20Z'],
+['#ffd2a6','#c4723a','#4f230d','#ffc58a','#ffe0c0','M100 18C110 46 128 58 134 78C146 70 150 58 148 46C170 70 164 94 172 110C178 108 184 100 186 94C194 122 182 138 180 158C174 196 142 220 100 220C58 220 26 196 20 158C18 138 6 122 14 94C16 100 22 108 28 110C36 94 30 70 52 46C50 58 54 70 66 78C72 58 90 46 100 18Z'],
+['#ffffff','#9fb8d8','#2e4368','#eaf6ff','#ffffff','M108 4C102 34 118 50 134 70L152 50C152 72 150 80 158 96C172 118 176 134 174 152C170 196 138 220 100 220C60 220 30 196 26 154C24 120 48 100 60 80L54 46C68 62 72 66 80 70C88 46 92 24 108 4Z'],
+['#fff6b8','#ffb514','#8a4300','#fffbe0','#fff0a0','M100 4C106 30 122 40 126 62C138 56 146 42 146 26C166 48 156 74 164 90C176 88 186 76 186 62C204 92 186 122 184 152C180 198 144 222 100 222C56 222 20 198 16 152C14 122 -4 92 14 62C14 76 24 88 36 90C44 74 34 48 54 26C54 42 62 56 74 62C78 40 94 30 100 4Z']];
+let artN=0;
+function flameSvgArt(t, level = 0){
+  const [hi,mid,lo,core,rim,d]=ART[t], u='f'+(++artN), k=(t?.9:.86)+.1*Math.min(1,level/24);
+  const star=(x,y,r,c='#fff')=>`<path class="tw" style="animation-delay:-${(x%7)/3}s" fill="${c}" d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z"/>`;
+  const eye=(x,y,rx,ry,iris)=>`<g class="eye"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" stroke="${lo}" stroke-width="3"/><ellipse cx="${x}" cy="${y+2}" rx="${rx*.68}" ry="${ry*.7}" fill="${iris}"/><ellipse cx="${x}" cy="${y+3}" rx="${rx*.36}" ry="${ry*.4}" fill="#160a06"/><circle cx="${x-rx*.25}" cy="${y-ry*.22}" r="${rx*.27}" fill="#fff"/><circle cx="${x+rx*.3}" cy="${y+ry*.38}" r="${rx*.12}" fill="#fff"/></g>`;
+  const line=(p,w=5,c=lo)=>`<path d="${p}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const face=[
+    // endormie
+    line('M62 160Q76 172 90 160')+line('M112 160Q126 172 140 160')+line('M62 160l-6 4M140 160l6 4',3)+line('M62 160Q76 172 90 160M112 160Q126 172 140 160',2,'#ff9a50')+`<ellipse cx="101" cy="190" rx="8" ry="10" fill="#140a0a" stroke="#ff8a3a" stroke-width="2.5"/><text class="zz" x="160" y="96" font-size="24" font-weight="700" fill="${rim}">z</text>`,
+    // joyeuse
+    eye(75,146,17,22,'#8a3a08')+eye(125,146,17,22,'#8a3a08')+line('M60 116Q74 108 88 116')+line('M112 116Q126 108 140 116')+`<path d="M76 176Q100 184 124 176Q120 207 100 207Q80 207 76 176Z" fill="#5a0d05" stroke="${lo}" stroke-width="3"/><path d="M87 199Q100 187 113 199Q101 209 87 199Z" fill="#ff7a7a"/>`,
+    // déterminée
+    eye(74,148,16,16,'#7a4018')+eye(126,148,16,16,'#7a4018')+line('M54 122L92 134',8)+line('M146 122L108 134',8)+`<path d="M78 184Q102 192 128 176Q120 204 98 202Q84 200 78 184Z" fill="#3c1406" stroke="${lo}" stroke-width="3"/><path d="M82 186Q102 192 123 180L120 187Q102 196 86 192Z" fill="#fff4e6"/>`,
+    // sereine
+    eye(74,146,15,20,'#2f6fc4')+eye(126,146,15,20,'#2f6fc4')+`<path d="M57 144Q58 124 74 124Q90 124 91 140Q74 132 57 144ZM109 140Q110 124 126 124Q142 124 143 144Q126 132 109 140Z" fill="#b9cce6"/>`+line('M57 143Q74 131 91 139M109 139Q126 131 143 143',4)+line('M58 141l-9-7M142 141l9-7',3.5)+line('M84 184Q100 198 116 184',5.5)+line('M80 181l6 5M120 181l-6 5',3),
+    // royale
+    eye(73,146,17,20,'#b76b00')+`<g>${line('M109 148Q126 130 144 148',7)}</g>`+line('M56 118Q72 106 90 118',6)+line('M110 114Q128 102 146 116',6)+`<path d="M68 172Q100 182 134 170Q128 210 100 210Q74 208 68 172Z" fill="#541d00" stroke="${lo}" stroke-width="3"/><path d="M71 175Q100 185 131 173L128 186Q101 195 75 187Z" fill="#fff"/><path d="M84 202Q100 190 118 201Q101 214 84 202Z" fill="#ff8266"/>`+star(108,180,7)][t];
+  const extra=[
+    line('M54 190l16-12 10 8 12-6M148 186l-18-6-6 14-12 4M70 140l10-10',3,'#ff7a2e')+`<g class="smoke">${line('M92 72q-16-16 0-30t-2-30',6,'#ffffff55')}</g>`,
+    line('M46 150Q40 120 66 98M158 156Q166 128 154 104',5,'#ffd45a88')+star(30,62,7,'#ffd45a')+star(174,44,9,'#ffb02e'),
+    line('M32 160Q60 118 56 76M168 160Q142 118 148 72M100 34Q112 70 100 100',3,'#ffe0c077')+[[44,184],[156,184],[58,200],[142,200],[100,108]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="url(#${u}g)" stroke="#4f230d"/>`).join(''),
+    `<path d="M108 6L100 70L60 80ZM152 52L134 104L174 150ZM27 156L58 120L66 208Z" fill="#fff" opacity=".28"/><path d="M100 88l11 16-11 16-11-16Z" fill="#7fd6ff" stroke="#fff" stroke-width="2.5"/>`+star(30,54,11)+star(178,100,8)+star(166,30,6),
+    `<path d="M66 100L60 62L82 80L100 52L118 80L140 62L134 100Q100 90 66 100Z" fill="url(#${u}g)" stroke="#8a4300" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="82" r="7" fill="#e8364f" stroke="#fff" stroke-width="2"/>`+star(22,34,12,'#ffe27a')+star(180,30,9,'#ffe27a')+star(190,170,8,'#ffe27a')+star(10,176,6,'#ffe27a')][t];
+  return `<svg class="ff ff${t}" viewBox="0 0 200 240" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><style>.ff g,.ff .tw{transform-box:fill-box;transform-origin:50% 100%}.ff .bd{animation:ffb ${t?2.6:4.2}s ease-in-out infinite}.ff .lk{animation:ffl 1.4s ease-in-out infinite}.ff .eye{transform-origin:center;animation:ffe 4.6s infinite}.ff .tw{transform-origin:center;animation:fft 2.2s ease-in-out infinite}.ff .zz,.ff .smoke{animation:ffz 3.6s ease-in-out infinite}@keyframes ffb{50%{transform:scale(1.025,.965)}}@keyframes ffl{50%{transform:scale(.95,1.07) skewX(2deg)}}@keyframes ffe{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}@keyframes fft{50%{transform:scale(.4);opacity:.4}}@keyframes ffz{50%{transform:translateY(-9px);opacity:.35}}@media (prefers-reduced-motion:reduce){.ff *{animation:none!important}}</style>
+<defs><radialGradient id="${u}a" cx=".36" cy=".48" r=".72"><stop offset="0" stop-color="${hi}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></radialGradient><radialGradient id="${u}c" cx=".5" cy=".7" r=".5"><stop offset="0" stop-color="${core}" stop-opacity="${t?.95:.55}"/><stop offset="1" stop-color="${core}" stop-opacity="0"/></radialGradient><radialGradient id="${u}o"><stop offset=".3" stop-color="${t?mid:core}" stop-opacity="${t?.55:.3}"/><stop offset="1" stop-color="${mid}" stop-opacity="0"/></radialGradient><linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset=".75" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient><clipPath id="${u}k"><path d="${d}"/></clipPath></defs>
+<g transform="translate(100 222) scale(${k}) translate(-100 -222)"><ellipse cx="100" cy="142" rx="100" ry="98" fill="url(#${u}o)"/><ellipse cx="100" cy="224" rx="62" ry="9" fill="#000" opacity=".25"/><g class="bd"><g class="${t?'lk':''}"><path d="${d}" fill="url(#${u}a)"/></g><g clip-path="url(#${u}k)"><ellipse cx="100" cy="178" rx="78" ry="80" fill="url(#${u}c)"/><path d="${d}" fill="none" stroke="${lo}" stroke-width="24" opacity=".28" transform="translate(-9 -8)"/><path d="${d}" fill="none" stroke="${rim}" stroke-width="7" opacity=".75" transform="translate(4 4)"/></g>${extra}<ellipse cx="54" cy="136" rx="9" ry="22" transform="rotate(28 54 136)" fill="#fff" opacity="${t?.55:.18}"/><ellipse cx="52" cy="172" rx="11" ry="7" fill="#ff4f5e" opacity="${t?.35:.2}"/><ellipse cx="148" cy="172" rx="11" ry="7" fill="#ff4f5e" opacity="${t?.35:.2}"/>${face}</g></g></svg>`;
+}
+// ── rendu 3D (les dessins SVG ne servent plus que de secours sans WebGL) ──
+const F3=`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R;uniform float T,Y,P,N,O,S,G;uniform vec3 A,B;
-float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
- return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float body(vec3 p){float d=0.;for(int i=0;i<7;i++){float f=float(i);if(f>=N)break;
- float a=f*6.2832/max(N-1.,1.),m=i==0?0.:1.,s=i==0?1.:.46+.1*mod(f,2.);
- vec3 q=p-m*vec3(cos(a)*.34,-.2-.08*mod(f,2.),sin(a)*.34);float h=(q.y+.8)/(1.75*s);if(h<0.||h>1.)continue;
- q.x+=sin(q.y*4.-T*3.6+f)*.1*h;float r=.46*s*pow(h+.015,.42)*(1.-h)*1.75;
- d=max(d,1.-length(q.xz)/max(r,.001));}return d;}
-void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;float c=cos(Y),s=sin(Y),cp=cos(P),sp=sin(P);
- mat3 m=mat3(c,0,s,0,1,0,-s,0,c)*mat3(1,0,0,0,cp,-sp,0,sp,cp);
- vec3 o=m*vec3(0,0,3.),v=m*normalize(vec3(u,-2.4)),col=vec3(0);float al=0.,j=hs(vec3(gl_FragCoord.xy,1.));
- for(int i=0;i<72;i++){vec3 p=(o+v*(1.9+(float(i)+j)*.031))/G;
-  if(length(p.xz)<.85&&abs(p.y)<1.1){vec3 q=p*vec3(5.,3.,5.)-vec3(0,T*5.,0);
-   float n=ns(q)*.65+ns(q*2.3)*.35,d=body(p+vec3(n-.5,0,ns(q+7.)-.5)*.22*(p.y+1.));
-   d=d>0.?smoothstep(.02,.5,d+(n-.55)*.9*smoothstep(-.6,.7,p.y)):0.;
-   if(d>0.){float core=smoothstep(.5,.02,length(p.xz))*smoothstep(.45,-.6,p.y);float k=d*.13*(1.-al);
-    vec3 cc=mix(A,B,core);cc=mix(cc,vec3(1),core*core*.6);cc=mix(cc,A*.55,smoothstep(.2,1.,p.y));col+=cc*k*1.45;al+=k;}}
-  for(int r=0;r<3;r++){float f=float(r);if(f>=O)break;vec3 q=p;float a=.5*f-.45+.12*sin(T+f);
-   q.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xy;float e=length(vec2(length(q.xz)-.7-.1*f,q.y+.42-.12*f));
-   float g=.00016/(e*e+.0003)*(.25+.75*pow(.5+.5*sin(atan(q.z,q.x)*2.-T*2.5+f*2.),4.));col+=mix(A,B,.6)*g*.35;al+=g*.2;}}
- for(int i=0;i<44;i++){float f=float(i);if(f>=S)break;float h=fract(f*.618+T*(.1+fract(f*.37)*.14)),a=f*2.4+T*.5,w=.25+.6*fract(f*.71);
-  vec3 p=vec3(cos(a)*w,h*2.1-.9,sin(a)*w)*m;vec2 d=u-p.xy*2.4/(3.-p.z);
-  float g=.00006/(dot(d,d)+.00004)*sin(h*3.14);col+=mix(B,vec3(1),.3)*g;al+=g;}
- float edge=smoothstep(1.,.35,max(abs(u.x)*R.y/R.x,abs(u.y))),halo=exp(-2.5*length(u-vec2(0,-.2)))*.32;
- float base=exp(-9.*length((u-vec2(0,-.66))*vec2(1,4.)))*.7;
- col+=A*(halo+base);al+=halo+base;col=col/(1.+col*.18)*1.12;
- gl_FragColor=vec4(min(col,1.),min(al,1.))*edge;}`;
-function flame3d(cv, o = {}) {
-  const gl = cv.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: !!o.still }); if (!gl) return null;
-  const pr = gl.createProgram();
-  for (const [t, src] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }
-  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const U = {}; for (const n of 'R T Y P N O S G A B'.split(' ')) U[n] = gl.getUniformLocation(pr, n);
-  let look = 0, grow = .9, raf = 0, last = 0, drag = null;
-  const state = { yaw: 0, pitch: .08, auto: false };
-  const draw = (now = 2400) => {
-    if (!o.still) { const d = Math.min(devicePixelRatio || 1, 3), k = Math.min(1, 900 / (cv.clientWidth * d || 1)), w = Math.round(cv.clientWidth * d * k), h = Math.round(cv.clientHeight * d * k); if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; } }
-    const [, a, b, n, r, s] = LOOKS[look]; gl.viewport(0, 0, cv.width, cv.height);
-    gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.T, now / 1000 % 600); gl.uniform1f(U.Y, state.yaw); gl.uniform1f(U.P, state.pitch);
-    gl.uniform3fv(U.A, a); gl.uniform3fv(U.B, b); gl.uniform1f(U.N, n); gl.uniform1f(U.O, r); gl.uniform1f(U.S, s); gl.uniform1f(U.G, grow);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-  const loop = now => { raf = requestAnimationFrame(loop); if (now - last < 32) return; last = now; if (state.auto) state.yaw += .02; draw(now); };
-  if (!o.still) {
-    cv.style.touchAction = 'none';
-    cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
-    cv.onpointermove = e => { if (!drag) return; state.yaw += (e.clientX - drag[0]) * .011; state.pitch = Math.max(-.35, Math.min(.6, state.pitch + (e.clientY - drag[1]) * .006)); drag = [e.clientX, e.clientY]; };
-    cv.onpointerup = cv.onpointercancel = () => drag = null;
+uniform vec2 R,K0,K1,K2;uniform float T,Y,P,S,E,G;uniform vec3 H,M,L;
+float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float cone(vec3 p,vec3 a,vec3 b,float r,float s){vec3 v=b-a;float h=clamp(dot(p-a,v)/dot(v,v),0.,1.);return length(p-a-v*h)-mix(r,s,pow(h,.8));}
+float hs(vec3 p){p=fract(p*.3183099+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec2 map(vec3 p){
+ vec3 q=p;q.x+=sin(p.y*4.5-T*2.8)*.045*smoothstep(-.1,.9,p.y);
+ float b=(length((q-vec3(0,-.35,0))/vec3(1,.95,.9))-.72)*.9;
+ b=sm(b,cone(q,vec3(0,-.15,0),vec3(K0,0),.55,.012),.22);
+ b=sm(b,cone(q,vec3(-.34,-.18,0),vec3(K1,.05),.3,.01),.14);
+ b=sm(b,cone(q,vec3(.34,-.18,0),vec3(K2,-.05),.3,.01),.14);
+ b=sm(b,cone(q,vec3(0,-.2,-.3),vec3(.1,K0.y*.6,-.5),.35,.01),.14);
+ vec2 r=vec2(b,1);
+ if(S>.5&&E>.15){vec3 e=vec3(abs(p.x)-.25,p.y+.22,p.z-.58);vec3 rad=vec3(.15,.19*E,.11);
+  if(!(S>3.5&&p.x>0.)){float d=(length(e/rad)-1.)*min(.11,rad.y);if(d<r.x)r=vec2(d,2);}}
+ if(S>3.5){vec3 c=p-vec3(0,.17+p.x*.08,0);float h=.09+.15*pow(abs(cos(atan(c.x,c.z)*2.5)),5.);
+  float d=max(abs(length(c.xz)-.43)-.028,max(-c.y,c.y-h))*.7;if(d<r.x)r=vec2(d,3);
+  float j=length(p-vec3(0,.23,.45))-.055;if(j<r.x)r=vec2(j,4);}
+ else if(S>2.5){vec3 g=abs(p-vec3(0,.12,.53));float d=(g.x*1.3+g.y*.8+g.z-.13)*.55;if(d<r.x)r=vec2(d,4);}
+ return r;}
+float seg(vec2 p,vec2 a,vec2 b){vec2 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
+float aa(float d){return 1.-smoothstep(-.006,.006,d);}
+void main(){
+ vec2 u=(gl_FragCoord.xy*2.-R)/min(R.x,R.y)*1.22;
+ float cy=cos(Y),sy=sin(Y),cp=cos(P),sp=sin(P);
+ mat3 m=mat3(cy,0,-sy,0,1,0,sy,0,cy)*mat3(1,0,0,0,cp,sp,0,-sp,cp);
+ vec3 o=m*vec3(u/G,4),d=m*vec3(0,0,-1);
+ float t=2.4,near=9.,px=2.6/min(R.x,R.y);vec2 h=vec2(9,0);
+ for(int i=0;i<90;i++){h=map(o+d*t);near=min(near,h.x);if(h.x<px*.3||t>5.6)break;t+=h.x*.75;}
+ float a=1.-smoothstep(0.,px*1.5,near);vec3 col=vec3(0);
+ if(a>0.){
+  vec3 p=o+d*t;vec2 k=vec2(.004,-.004);
+  vec3 n=normalize(k.xyy*map(p+k.xyy).x+k.yyx*map(p+k.yyx).x+k.yxy*map(p+k.yxy).x+k.xxx*map(p+k.xxx).x);
+  vec3 v=-d,l=normalize(m*vec3(-.6,.7,.8));
+  float dif=clamp(dot(n,l)*.55+.55,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),2.5),sp1=pow(max(dot(n,normalize(l+v)),0.),60.);
+  float ao=clamp(.45+map(p+n*.12).x*4.6,0.,1.);
+  float w=ns(p*vec3(3.5,2.2,3.5)-vec3(0,T*.9,0))*.65+ns(p*9.-vec3(0,T*1.6,0))*.35;
+  float g=clamp((p.y+.9)*.55+(w-.5)*.9,0.,1.);
+  col=mix(H,M,smoothstep(.05,.55,g));col=mix(col,L,smoothstep(.55,1.,g));
+  col=mix(col,H,pow(max(0.,1.-length(p.xy-vec2(0,-.75))),1.5)*.28);
+  col+=H*pow(1.-abs(w-.5)*2.,9.)*.18;
+  if(S<.5){col=mix(L,M,w)*.9+vec3(1,.36,.04)*pow(1.-abs(ns(p*4.5)-.5)*2.,14.)*(.8+.3*sin(T*2.));}
+  col*=(.45+.65*dif)*(.65+.35*ao);
+  float metal=step(1.5,S);
+  col+=metal*H*pow(.5+.5*sin(reflect(d,n).y*9.+w*2.),8.)*.28;
+  col*=.92;col+=H*fr*.55+vec3(1)*sp1*(S<.5?.15:.85);
+  if(h.y==1.&&p.z>.15){
+   vec2 f=p.xy;vec3 ink=L*.35;float c=0.,x=abs(f.x);
+   float bl=smoothstep(.13,0.,length(f-vec2(sign(f.x)*.45,-.43)));col=mix(col,vec3(1,.25,.3),bl*(S<.5?.25:.5));
+   if(S<.5||E<=.15||(S>3.5&&f.x>0.)){vec2 q=vec2(x-.25,f.y+(S>3.5?.28:.2));c=max(c,aa(abs(length(q)-.11)-.018)*step(q.y*(S>3.5?-1.:1.),0.));}
+   if(S>.5&&S<1.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.15,.05),vec2(.35,.04))-.022));
+   if(S>1.5&&S<2.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.09,-.04),vec2(.41,.09))-.038));
+   if(S>3.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.11,.04),vec2(.39,.04))-.028));
+   col=mix(col,ink,c);
+   if(S<.5)col=mix(col,vec3(.08,.02,.01),aa(length((f-vec2(0,-.52))/vec2(1,1.2))-.06));
+   else if(S>2.5&&S<3.5)col=mix(col,ink,aa(abs(length(f-vec2(0,-.34))-.18)-.022)*step(f.y,-.46));
+   else{vec2 q=f-vec2(0,-.46);if(S<2.5&&S>1.5)q.y-=q.x*.22;
+    float mo=max(length(q/vec2(1.15,S>1.5&&S<2.5?.7:1.))-.165,q.y);
+    col=mix(col,ink,aa(mo-.022));col=mix(col,vec3(.32,.02,.02),aa(mo));
+    col=mix(col,vec3(1,.4,.42),aa(mo)*aa(length((q-vec2(0,-.17))/vec2(1.4,1))-.07));
+    if(S>1.5)col=mix(col,vec3(1,.96,.9),aa(mo)*step(-.05,q.y));}
   }
-  return { state, draw,
-    set(t, level = 0) { look = t; grow = (t ? .86 : .7) + .14 * Math.min(1, level / 24); },
-    start() { if (!raf) raf = requestAnimationFrame(loop); }, stop() { cancelAnimationFrame(raf); raf = 0; },
-    reset() { state.yaw = 0; state.pitch = .08; } };
+  if(h.y==2.){vec2 e=vec2(abs(p.x)-.25,p.y+.22);e.x*=sign(p.x);
+   vec3 iris=S<1.5?vec3(.55,.22,.03):S<2.5?vec3(.45,.24,.08):S<3.5?vec3(.1,.45,.85):vec3(.75,.45,0);
+   float r=length(e-vec2(0,-.02));col=vec3(.97,.97,1)*(.72+.28*dif);
+   col=mix(col,iris*(1.25-(e.y+.1)*3.),aa(r-.105));col=mix(col,vec3(.03,.01,.01),aa(r-.058));
+   col=mix(col,vec3(1),max(aa(length(e-vec2(-.045,.045))-.034),aa(length(e-vec2(.045,-.07))-.015)));col+=sp1*.6;}
+  if(h.y==3.)col=vec3(.95,.55,.04)*(.3+.7*dif)+pow(.5+.5*sin(reflect(d,n).y*8.),6.)*.4+sp1;
+  if(h.y==4.)col=(S>3.5?vec3(.9,.08,.2):vec3(.3,.75,1))*(.5+.7*dif)+fr*.5+sp1*1.5;
+ }
+ float gl=exp(-max(near,0.)*8.)*(S<.5?.18:.42)*smoothstep(1.22,.85,length(u));
+ gl_FragColor=vec4(col*a+M*gl*(1.-a),a+gl*(1.-a));}`;
+//          langues (centre, gauche, droite)
+const TIPS=[[.06,.5,-.5,.15,.5,.1],[.16,1.04,-.62,.42,.64,.3],[0,1.02,-.74,.58,.74,.58],[.08,1.14,-.55,.72,.56,.5],[0,1.08,-.72,.74,.72,.74]];
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
+function rig(cv){
+  const gl=cv.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true}); if(!gl)return null;
+  const pr=gl.createProgram();
+  for(const [ty,src] of [[gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'],[gl.FRAGMENT_SHADER,F3]]){ const s=gl.createShader(ty); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); return null; } gl.attachShader(pr,s); }
+  gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null; gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const U=n=>gl.getUniformLocation(pr,n);
+  return (t,level,yaw,pitch,time,blink)=>{
+    const k=TIPS[t]; gl.viewport(0,0,cv.width,cv.height);
+    gl.uniform2f(U('R'),cv.width,cv.height); [0,1,2].forEach(i=>gl.uniform2f(U('K'+i),k[i*2],k[i*2+1]));
+    [['T',time],['Y',yaw],['P',pitch],['S',t],['E',blink],['G',(t?.9:.86)+.08*Math.min(1,level/24)]].forEach(([n,v])=>gl.uniform1f(U(n),v));
+    ['H','M','L'].forEach((n,i)=>gl.uniform3fv(U(n),hex(ART[t][i])));
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+}
+const shots=new Map(); let still=null, stillCv=null;
+function shot(t,level=0){
+  const key=t+'|'+Math.min(24,level);
+  if(!shots.has(key)){
+    if(!stillCv){ stillCv=document.createElement('canvas'); stillCv.width=stillCv.height=720; still=rig(stillCv); }
+    if(still){ still(t,level,-.18,.04,1.3,1); shots.set(key,stillCv.toDataURL()); }
+    else shots.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flameSvgArt(t,level)));
+  }
+  return shots.get(key);
+}
+const flameArt=(t,level=0)=>'<img class="ff" alt="" draggable="false" src="'+shot(t,level)+'">';
+function flame3d(box){
+  const cv=document.createElement('canvas'), draw=rig(cv); box.textContent=''; box.append(cv);
+  let t=0,level=0,yaw=0,pitch=.04,speed=0,raf=0,last=0,drag=null,moved=0,tapped=0,scale=1,slow=0;
+  const loop=now=>{ raf=requestAnimationFrame(loop); const dt=now-last; if(dt<32)return; last=now;
+    slow=dt>55&&dt<500?slow+1:0; if(slow>8&&scale>.45){ scale*=.8; slow=0; }          // iPhone modeste : on allège un peu
+    if(!drag){ yaw+=speed; speed*=.92; }
+    const s=Math.round(Math.min(1200,cv.clientWidth*Math.min(3,devicePixelRatio||1))*scale); if(s&&cv.width!==s)cv.width=cv.height=s;
+    const c=now%4300; draw?.(t,level,yaw,pitch,now/1000%600,c<170?Math.abs(c-85)/85:1); };
+  cv.style.touchAction='none';
+  cv.onpointerdown=e=>{ drag=[e.clientX,e.clientY]; moved=0; speed=0; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove=e=>{ if(!drag)return; const x=e.clientX-drag[0], y=e.clientY-drag[1]; moved+=Math.abs(x)+Math.abs(y); speed=x*.012; yaw+=speed; pitch=Math.max(-.4,Math.min(.55,pitch+y*.006)); drag=[e.clientX,e.clientY]; };
+  cv.onpointerup=()=>{ drag=null; if(moved>8)return; speed=0; const now=Date.now();
+    if(now-tapped<320){ yaw=0; pitch=.04; } tapped=now; navigator.vibrate?.(8);
+    cv.animate([{transform:'none'},{transform:'scale(1.1,.88)'},{transform:'translateY(-14px) scale(.95,1.07)'},{transform:'none'}],{duration:550}); };
+  cv.onpointercancel=()=>drag=null;
+  return { set(n,l=0){ if(n!==t){ yaw=0; speed=.22; } t=n; level=l; if(!draw)box.innerHTML=flameSvgArt(n,l); },
+    start(){ if(!raf&&draw)raf=requestAnimationFrame(loop); }, stop(){ cancelAnimationFrame(raf); raf=0; } };
 }
 // ── affichage ──
-const thumbs = new Map(); let shot = null, shotCanvas = null;
 function fireThumb(tier, level){
-  const key = tier + '|' + Math.min(level, 24);
-  if (!thumbs.has(key)) {
-    if (!shot) { shotCanvas = document.createElement('canvas'); shotCanvas.width = shotCanvas.height = 480; shot = flame3d(shotCanvas, { still: true }); }
-    if (shot) { shot.set(tier, level); shot.draw(); thumbs.set(key, shotCanvas.toDataURL()); }
-  }
-  const img = new Image(); img.src = thumbs.get(key) || ''; img.alt = LOOKS[tier][0]; img.className = 'carimg'; return img;
+  const img = new Image(); img.src = shot(tier, level); img.alt = LOOKS[tier][0]; img.className = 'carimg'; return img;
 }
 function fireBanner(id){
   const box = document.getElementById('cbanner'), r = roomFire(id), st = r.st, key = [id, r.level, st.total, st.today, st.tier, st.streak, st.under].join();
@@ -3649,7 +3746,7 @@ const fmtN = n => n.toLocaleString('fr-FR');
 function fireCard(id){
   const r = roomFire(id), card = el('section', 'card carcard');
   card.append(el('h3', '', 'FLAMME COLLECTIVE'));
-  const open = btn('carbtn', '', () => openFire(id)); open.append(fireThumb(r.st.tier, r.level), el('b', '', LOOKS[r.st.tier][0]), el('span', 'hint', palier(r.st) + ' · ' + todayText(r.st)), el('span', 'hint', fmtN(r.st.total) + ' pompes certifiées · toucher pour ouvrir en 3D'));
+  const open = btn('carbtn', '', () => openFire(id)); open.append(fireThumb(r.st.tier, r.level), el('b', '', LOOKS[r.st.tier][0]), el('span', 'hint', palier(r.st) + ' · ' + todayText(r.st)), el('span', 'hint', fmtN(r.st.total) + ' pompes certifiées · toucher pour l’ouvrir'));
   card.append(open); return card;
 }
 let fireRoom = null, fireView = null, preview = null;
@@ -3669,19 +3766,28 @@ function paintFire(){
   const block = (title, ...nodes) => { const c = el('section', 'pc'); c.append(el('h3', '', title[0] + title.slice(1).toLowerCase()), ...nodes); body.append(c); };
   const tiers = el('div', 'tiers'), seenKey = 'palierVu_' + user.uid + '_' + id;
   let seen = null; try { seen = localStorage.getItem(seenKey); localStorage.setItem(seenKey, st.tier); } catch {}
-  LOOKS.slice(1).forEach((l, i) => { const t = i + 1, got = st.tier >= t, cur = st.tier === t, next = t === st.tier + 1;
-    const b = btn('tier t' + t + (got ? '' : ' lock') + (cur ? ' cur' : '') + (next ? ' next' : '') + (look === t ? ' on' : '') + (seen !== null && t > +seen && got ? ' new' : ''), '', () => { preview = t; paintFire(); });
-    const orb = el('span', 'orb'); orb.append(flameSvg(t)); if (next) orb.style.setProperty('--p', Math.min(100, st.streak * 10) + '%');
-    b.setAttribute('aria-pressed', look === t); b.append(orb, el('span', '', l[0].replace(/^Flamme (de |d’)?/, '').replace(/^./, c => c.toUpperCase())), el('small', '', cur ? 'Actuel' : got ? 'Débloqué' : next ? st.streak + '/10 jours' : 'Verrouillé'));
+  LOOKS.forEach((l, t) => { const got = t <= st.max || t === 0, cur = st.tier === t, next = t === st.tier + 1;
+    const b = btn('tier t' + Math.max(1, t) + (got ? '' : ' lock') + (cur ? ' cur' : '') + (look === t ? ' on' : '') + (seen !== null && t > +seen && cur ? ' new' : ''), '', () => {
+      if (!got) { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 250 }); say('Verrouillée 🔒 ' + NEED[t - 1]); return; }
+      preview = cur ? null : t; paintFire(); });
+    const orb = el('span', 'orb'); orb.innerHTML = flameArt(t);
+    b.setAttribute('aria-disabled', !got); b.append(orb, el('span', '', ['Éteinte', 'Simple', 'Bronze', 'Argent', 'Or'][t]), el('small', '', cur ? 'Actuelle' : got ? 'Débloquée ✓' : '🔒'));
     tiers.append(b); });
+  if (seen !== null && st.tier > +seen) {
+    const fete = el('div', 'fete'); fete.innerHTML = flameArt(st.tier); fete.append(el('b', '', LOOKS[st.tier][0] + ' débloquée !'));
+    fete.onclick = () => fete.remove(); $c('cstagebox').append(fete); setTimeout(() => fete.remove(), 4200); navigator.vibrate?.([20, 60, 30]);
+  }
   const info = el('div', 'tinfo t' + Math.max(1, look) + (preview != null ? ' in' : ''));
-  info.append(el('b', '', LOOKS[look][0]), el('p', '', look === st.tier ? (look ? 'Votre palier actuel' : NEED[0]) : look < st.tier ? 'Déjà débloquée ensemble' : NEED[look - 1]));
+  info.append(el('b', '', LOOKS[look][0]), el('p', '', look === st.tier ? 'Votre palier actuel · débloqué ✓' : 'Déjà débloquée ensemble'));
   block('Vos paliers', tiers, info);
-  block('PROGRESSION', el('p', 'gtier', palier(st)), el('p', '', todayText(st)), meter(st.today, st.goal), el('p', st.today >= st.goal ? 'hint' : st.tier > 1 && st.under === 2 ? 'warn' : 'hint', careText(st)), el('p', 'hint', nextText(st)),
-    el('p', 'hint', st.tier > 1 ? 'Pour garder le palier : ' + st.goal + ' par jour. Trois jours de suite en dessous font redescendre d’un palier.' : st.tier ? 'Le palier 1 est acquis : il ne redescend pas.' : ''));
+  block('PALIER ACTUEL', el('p', 'gtier', LOOKS[st.tier][0]), el('p', 'ok', 'Débloqué ✓'), el('p', '', todayText(st)), meter(st.today, st.goal), el('p', st.tier > 1 && st.under === 2 && st.today < st.goal ? 'warn' : 'hint', careText(st)),
+    el('p', 'hint', st.tier > 1 ? 'Trois jours de suite sous ' + st.goal + ' font redescendre d’un palier.' : st.tier ? 'Ce palier est acquis : il ne redescend pas.' : ''));
+  if (st.next) block('PROCHAIN PALIER', el('p', 'gtier', LOOKS[st.tier + 1][0] + (st.tier + 1 > st.max ? ' 🔒' : ' · à retrouver')), el('p', '', 'Progression : ' + st.streak + '/10 jours'), meter(st.streak, 10), el('p', 'hint', '10 jours de suite à au moins ' + pompes(st.next) + ' par jour. Encore ' + (10 - st.streak) + ' jour' + (10 - st.streak > 1 ? 's' : '') + '.'));
+  else block('PROCHAIN PALIER', el('p', '', 'Palier maximum atteint 👑'));
+  body.prepend(...[...body.children].slice(1));
   if (st.tier && r.level < 24) {
     const goal = unlockAt(r.level + 1), from = unlockAt(r.level);
-    block('PROCHAINE ÉVOLUTION', el('p', '', 'Niveau ' + (r.level + 2)), meter(Math.max(0, st.total - from), goal - from), el('p', 'hint', 'Objectif ' + fmtN(goal) + ' · réalisé ' + fmtN(st.total) + ' · reste ' + fmtN(Math.max(0, goal - st.total))));
+    block('TAILLE DE LA FLAMME', el('p', '', 'Niveau ' + (r.level + 2)), meter(Math.max(0, st.total - from), goal - from), el('p', 'hint', 'Objectif ' + fmtN(goal) + ' · réalisé ' + fmtN(st.total) + ' · reste ' + fmtN(Math.max(0, goal - st.total))));
   }
   const members = isGroup(id) ? groupOf(id)?.members || [] : [user.uid, id];
   const who = u => u === user.uid ? 'Toi' : (isGroup(id) ? groupOf(id)?.names?.[u] : friends.get(u)?.data?.name) || 'Ancien membre';
@@ -3694,8 +3800,6 @@ function paintFire(){
   block('HISTORIQUE', ...(log.length ? log.map(c => el('p', 'hint', who(c.uid) + ' : ' + c.n + ' pompes, ' + dayText(c.day))) : [el('p', 'hint', 'Aucune séance certifiée pour l’instant.')]));
 }
 $c('cclose').onclick = closeFire;
-$c('creset').onclick = () => fireView?.reset();
-$c('cauto').onclick = e => { if (!fireView) return; fireView.state.auto = !fireView.state.auto; e.currentTarget.classList.toggle('on', fireView.state.auto); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) fireView?.stop(); else if (fireRoom) fireView?.start(); });
 window.__auto = { unlockAt, collective, progression };
 // ───── Pompes certifiées : la caméra analyse sur l'appareil, aucune image n'est gardée ni envoyée ─────
