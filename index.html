@@ -148,6 +148,17 @@ html body #composer input{flex:1;width:auto;min-width:0;height:44px;font:17px sy
 .flamerow strong{font:700 34px var(--num)}
 .fire{font-size:26px}
 .off{filter:grayscale(1);opacity:.4}
+/* Bulle vers la discussion : verre, reflet irisé sur le bord */
+#ibody button.gochat{position:relative;flex:none;display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:14px 14px 14px 16px;text-align:left;border:1px solid transparent;border-radius:30px;color:var(--ink);font:15px/1.35 -apple-system,system-ui,sans-serif;background:linear-gradient(color-mix(in srgb,var(--card) 82%,transparent),color-mix(in srgb,var(--card) 82%,transparent)) padding-box,linear-gradient(120deg,#5ab4ff80,#ff6fc859,#ffc24a66,#4fe0a080) border-box;box-shadow:inset 0 1px 0 var(--edge),-8px 8px 26px -16px #5ab4ff,8px 8px 26px -16px #ff6fc8;-webkit-user-select:none;user-select:none;transition:transform .3s cubic-bezier(.32,.72,0,1)}
+#ibody button.gochat:active{transform:scale(.97)}
+.gochat .ava{flex:none}
+.gotxt{flex:1;min-width:0}
+.gotxt b{display:block;font-size:16px;font-weight:600}
+.gotxt small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;color:var(--mute)}
+.gotxt em{display:block;margin-top:3px;font-style:normal;font-size:12.5px;font-weight:600;color:var(--part)}
+.gochat.fresh .gotxt small{color:var(--ink);font-weight:600}
+.gochat.fresh .gotxt b::after{content:'';display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#2f7bff;vertical-align:1px}
+.goarrow{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg)}
 #info{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:var(--bg);animation:chatin .42s cubic-bezier(.32,.72,0,1)}
 #info[hidden]{display:none}
 #ihead{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;border-bottom:1px solid var(--line);font-size:18px}
@@ -297,7 +308,7 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 <style>
 /* ── Centre de notifications ── */
 #bell{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 10px);z-index:30;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:99px;background:var(--glass);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
-#bell[hidden]{display:none}
+#bell[hidden],html.chatting #bell{display:none}
 #bell b{position:absolute;top:3px;right:2px;min-width:16px;padding:0 4px;border-radius:9px;background:#ff3b30;color:#fff;font:600 10.5px/16px -apple-system,system-ui;box-shadow:0 0 0 2px var(--bg)}
 #nveil{position:fixed;inset:0;z-index:39;background:#000;opacity:0;pointer-events:none}
 #ncenter{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;touch-action:pan-y;background:radial-gradient(70% 38% at 4% 0%,color-mix(in srgb,var(--c1) 70%,transparent),transparent 70%),radial-gradient(60% 34% at 100% 22%,color-mix(in srgb,var(--c2) 60%,transparent),transparent 70%),radial-gradient(70% 40% at 30% 100%,color-mix(in srgb,var(--c3) 45%,transparent),transparent 70%),var(--bg);box-shadow:-12px 0 34px -14px #0006}
@@ -2407,7 +2418,7 @@ $('tabAmis').onclick = () => show('amis');
   const blocked = el => {
     if (root.classList.contains('chatting') || !$('view').hidden) return true;
     if (el !== document.body && el !== root && !el.closest('#moi,#amis')) return true;   // fenêtres ouvertes par-dessus
-    if (el.closest('input,textarea,select,canvas,.caps,[role=dialog]')) return true;
+    if (el.closest('input[type=range],.caps,[role=dialog]')) return true;   // champs et boutons compris : on peut glisser dessus
     for (; el && el !== document.body; el = el.parentElement)          // bande qui défile déjà de côté
       if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     return false;
@@ -2438,6 +2449,7 @@ $('tabAmis').onclick = () => show('amis');
   const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '28px', boxShadow: '0 24px 60px #0007' });
   const start = () => {
     document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
+    if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();   // referme le clavier
     g.y = scrollY; g.p = 0;
     const to = g.from - g.s;
     g.flat2d = g.from > 0 && to > 0;
@@ -2895,7 +2907,7 @@ function renderInfo(){
   const f = flameOf(id), g = isGroup(id) ? groupOf(id) : null, box = $('ibody');
   if (isGroup(id) && !g) return;   // le groupe arrive
   const car = roomCar(id);
-  const key = JSON.stringify([f, g, admin, friends.size, car.brand, car.k, car.st.total, car.st.today, car.st.tier]);
+  const key = JSON.stringify([f, g, admin, friends.size, car.brand, car.k, car.st.total, car.st.today, car.st.tier, lastMsg.get(id)?.msg?.id, unread(id), chatWith === id]);
   if ($('info').dataset.key === key) return;   // ne pas effacer une saisie en cours
   $('info').dataset.key = key;
   $('iwho').textContent = roomName(id); box.textContent = '';
@@ -2904,7 +2916,7 @@ function renderInfo(){
     el('p', f.risk ? 'warn' : '', f.done ? 'Flamme validée pour aujourd\u2019hui.' : f.risk ? 'Elle expire à minuit !' : f.count ? '' : 'Envoyez chacun un message le même jour.'));
   if (!f.done) top.append(el('p', 'hint', f.today.length ? (f.today.includes(user.uid) ? 'Tu as participé. Il manque une autre personne.' : 'Quelqu\u2019un a participé. À toi !') : 'Personne n\u2019a encore participé aujourd\u2019hui.'));
   top.append(el('p', 'hint', 'Record : ' + f.best + (f.best > 1 ? ' jours' : ' jour')));
-  box.append(top, carCard(id));
+  box.append(top, carCard(id), chatLink(id));
   if (f.history.length) {
     const h = el('section', 'card'); h.append(el('h3', '', 'FLAMMES PERDUES'));
     for (const x of f.history.slice(0, 10)) h.append(el('p', 'hint', x.n + (x.n > 1 ? ' jours' : ' jour') + ', jusqu\u2019au ' + dayText(x.end)));
@@ -2914,6 +2926,22 @@ function renderInfo(){
   const real = pathOf(id).join('/');
   if (admin) box.append(restoreCard(real));
   paintMedals(box, id);
+}
+// Bulle « Accéder à la discussion », sous le compagnon commun
+function chatLink(id){
+  const v = lastMsg.get(id), m = v?.msg, f = flameOf(id), fresh = unread(id), here = chatWith === id;
+  const mine = m?.from === user.uid, who = !m ? '' : mine ? 'Toi : ' : isGroup(id) ? nameIn(id, m.from) + ' : ' : '';
+  const cert = m?.text.match(/^💪 POMPES CERTIFIÉES : (\d+)/);
+  const preview = !m ? 'Envoie le premier message' : who + (cert ? '💪 ' + cert[1] + ' pompes certifiées' : m.audio ? '🎙️ Message vocal' : m.text);
+  const title = fresh ? 'Nouveau message' : here ? 'Retour à la discussion' : 'Accéder à la discussion';
+  const nudge = !f.done && !f.today.includes(user.uid) ? (f.count ? '🔥 Écris aujourd\u2019hui pour garder la flamme' : '🔥 Écris aujourd\u2019hui pour l\u2019allumer') : '';
+  const b = btn('gochat' + (fresh ? ' fresh' : ''), '', () => { closeInfo(); if (chatWith !== id) openChat(id); });
+  const txt = el('span', 'gotxt'), go = el('span', 'goarrow');
+  txt.append(el('b', '', title), el('small', '', preview));
+  if (nudge) txt.append(el('em', '', nudge));
+  go.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  b.append(roomFace(id), txt, go);
+  return b;
 }
 function groupCard(g){
   const card = el('section', 'card'), boss = g.owner === user.uid;
