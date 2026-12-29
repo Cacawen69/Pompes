@@ -3160,7 +3160,7 @@ function repCounter(){
     drift = moved.length && Math.min(...moved) > .4 ? drift + 1 : 0;
     // amplitude selon la vue : de profil le coude est fiable ; de face ou trois quarts, c'est surtout la descente des épaules
     const front = pos.sw > arm * .35;
-    const deep = bad === 0 && ((front ? bend >= 40 && drop >= .2 && move >= .17 : bend >= 45 && ang <= 112 && drop >= .2 && move >= .15) || (bend >= 60 && drop >= .18 && move >= .13));
+    const deep = bad === 0 && ((front ? bend >= 40 && ang <= 120 && drop >= .42 && move >= .34 : bend >= 45 && ang <= 112 && drop >= .38 && move >= .27) || (bend >= 60 && ang <= 115 && drop >= .34 && move >= .28));
     held = deep ? held + 1 : 0;
     if (s.phase === 'up') {
       s.why = '';
@@ -3173,7 +3173,7 @@ function repCounter(){
       if (drift >= 3) spoiled = true;
       // remontée : l'essentiel de l'amplitude est repris, pas besoin de verrouiller les coudes
       const roseH = (hgt - low.hgt) / Math.max(1e-6, top.hgt - low.hgt), roseA = (ang - low.ang) / Math.max(1, top.ang - low.ang);
-      if (roseH >= .7 && (roseA >= .65 || ang > 145) && top.hgt - hgt < top.hgt * .22) {
+      if (roseH >= .72 && (roseA >= .65 || ang > 145) && top.hgt - hgt < top.hgt * .22) {
         if (s.phase === 'low' && !spoiled && ms - t0 > 350 && ms - s.t > 450) { s.count++; s.t = ms; s.why = ''; }
         else if (s.phase === 'going' && (top.hgt - low.hgt) > top.hgt * .1) s.why = 'Descends un peu plus bas.';
         s.phase = 'up'; low = null; spoiled = false;
