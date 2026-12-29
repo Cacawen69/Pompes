@@ -763,7 +763,39 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #inapp.show{transform:none;visibility:visible}#inapp>span:nth-child(2){flex:1}#inapp b,#inapp small{display:block}#inapp i{font-style:normal;color:var(--mute);font-size:22px}
 #inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
 </style>
-<style>#pm .pmh{margin:14px 16px 6px;font-size:13px;font-weight:600;color:var(--mute);text-align:left}</style>
+<style>#pm .pmh{margin:14px 16px 6px;font-size:13px;font-weight:600;color:var(--mute);text-align:left}
+/* ── Flammes collectives : mêmes codes verre que le compagnon ── */
+#cbody#cbody{padding:14px 16px 8px;max-width:560px;margin:0 auto}
+#cbody .pc{background:var(--glass);border:1px solid var(--edge);border-radius:28px;box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);padding:18px;margin:0 0 14px}
+#cbody#cbody .pc h3{font:700 19px system-ui;letter-spacing:-.01em;color:var(--ink);margin:0 0 12px}
+#cbody .pc:has(>h3:only-child){display:none}
+#cbody .bar{height:10px;border-radius:99px;margin:12px 0}
+.t1{--f1:#ffd36a;--f2:#ff6a2b;--f3:#c92a12}.t2{--f1:#f6cba0;--f2:#bd7040;--f3:#723a1b}.t3{--f1:#fff;--f2:#bccbe0;--f3:#687c9b}.t4{--f1:#fcefc4;--f2:#d6a63f;--f3:#8a5f14}
+.fsvg{width:30px;height:36px;filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--f2) 55%,transparent))}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:relative}
+#cbody .tier{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:600 13px system-ui;-webkit-tap-highlight-color:transparent}
+.orb{position:relative;width:64px;height:64px;max-width:100%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(120% 90% at 30% 10%,#ffffffd0,transparent 45%),color-mix(in srgb,var(--f2) 17%,var(--card));border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff9,inset 0 -8px 14px -10px var(--f3),0 8px 16px -10px #0007;transition:scale .35s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .orb{background:radial-gradient(120% 90% at 30% 10%,#ffffff40,transparent 45%),color-mix(in srgb,var(--f2) 22%,var(--card))}}
+:root[data-theme="dark"] .orb{background:radial-gradient(120% 90% at 30% 10%,#ffffff40,transparent 45%),color-mix(in srgb,var(--f2) 22%,var(--card))}
+.tier:active .orb{scale:.9}.tier.on .orb{scale:1.1;box-shadow:0 0 0 2px var(--f2),0 10px 22px -8px var(--f2),inset 0 1px 1px #fff9}
+.tier.lock .fsvg{filter:grayscale(.75);opacity:.55}
+.tier.cur .orb::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid var(--f2);opacity:.45}
+.tier small{font:11px system-ui;color:var(--mute);white-space:nowrap}.tier.cur small{color:var(--ok);font-weight:700}
+.tier.next .orb{background:conic-gradient(var(--f2) var(--p),var(--off) 0);padding:0}.tier.next .orb::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--card)}.tier.next .fsvg{position:relative}
+.tier.new .orb{animation:unlock 1.1s cubic-bezier(.3,1.5,.5,1)}
+@keyframes unlock{0%{scale:.6}40%{scale:1.28;box-shadow:0 0 0 14px color-mix(in srgb,var(--f2) 25%,transparent)}100%{scale:1.1}}
+.tinfo{margin-top:16px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--f2) 11%,transparent);text-align:center}.tinfo b{display:block;font:700 22px var(--num)}.tinfo p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.tinfo.in{animation:tin .32s cubic-bezier(.32,.72,0,1)}@keyframes tin{from{opacity:0;translate:0 6px;scale:.97}}
+#cbanner#cbanner{gap:10px;margin:2px 12px 6px;padding:4px 14px 4px 6px;border-radius:99px;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);transition:scale .3s cubic-bezier(.3,1.6,.5,1)}
+#cbanner#cbanner:empty{display:none}#cbanner#cbanner:active{scale:.97}
+#cbanner#cbanner .carimg{width:52px;height:52px;border-radius:50%;background:radial-gradient(#2b1d33,#09070d)}
+#cbanner .cprog small:not(.ok):not(.warn):nth-of-type(1){display:none}
+.flame:not(:empty){display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,#ff7a2b 13%,transparent);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge)}
+.flame:not(:empty)::before{content:"";width:13px;height:16px;background:linear-gradient(#ffd36a,#ff6a2b 55%,#d22d12);-webkit-mask:var(--fm) center/contain no-repeat;mask:var(--fm) center/contain no-repeat}
+:root{--fm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'%3E%3Cpath d='M13 1c1 6 9 9 9 18a10 10 0 0 1-20 0c0-4 2-7 4-9 0 3 1 4 3 5-1-6 1-11 4-14z'/%3E%3C/svg%3E")}
+@media (prefers-reduced-motion:reduce){.tier .orb,.tier.new .orb,.tinfo.in,#cbanner#cbanner{animation:none;transition:none}}
+@media (prefers-reduced-transparency:reduce){#cbody .pc,#cbanner#cbanner{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
 <div id="pmveil" hidden></div>
 <div id="pm" role="dialog" aria-modal="true" aria-label="Profil et réglages" hidden>
 <button type="button" id="pmclose">OK</button>
@@ -3062,7 +3094,7 @@ const roomFace = id => isGroup(id) ? avatar(groupOf(id) || {}) : avatar(friends.
 const roomIds = () => !user ? [] : [...links.map(l => l.members.find(m => m !== user.uid)), ...groups.map(g => 'g:' + g.id)];
 const messagesOf = id => sub(id, 'messages');
 const flameOf = id => { const v = lastMsg.get(id); return flame(v?.marks || [], v?.restores || [], flameDay(Date.now())); };
-const flameTag = id => { const f = flameOf(id); return f.count ? '🔥 ' + f.count + (f.risk ? ' ⏳' : '') : ''; };
+const flameTag = id => { const f = flameOf(id); return f.count ? f.count + (f.risk ? ' ⏳' : '') : ''; };
 
 function watchMessages(){
   if (!user) return;
@@ -3598,8 +3630,10 @@ function fireCard(id){
 }
 let fireRoom = null, fireView = null, preview = null;
 const $c = x => document.getElementById(x);
-function openFire(id){ fireRoom = id; preview = null; $c('cview').hidden = false; document.documentElement.classList.add('petting'); $c('cscroll').scrollTop = 0; $c('cbody').dataset.key = ''; fireView?.reset(); paintFire(); }
-function closeFire(){ fireRoom = null; $c('cview').hidden = true; document.documentElement.classList.remove('petting'); fireView?.stop(); }
+function openFire(id){ $c('cview').getAnimations().forEach(a => a.id === 'out' && a.cancel()); fireRoom = id; preview = null; $c('cview').hidden = false; document.documentElement.classList.add('petting'); $c('cscroll').scrollTop = 0; $c('cbody').dataset.key = ''; fireView?.reset(); paintFire(); }
+function closeFire(){ fireRoom = null; document.documentElement.classList.remove('petting'); const v = $c('cview'), done = () => { if (!fireRoom) { v.hidden = true; fireView?.stop(); } v.getAnimations().forEach(a => a.id === 'out' && a.cancel()); };
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return done(); v.animate([{}, { opacity: 0, transform: 'translateY(24px) scale(.98)' }], { duration: 220, easing: 'ease-in', fill: 'forwards', id: 'out' }).onfinish = done; }
+const flameSvg = t => { const w = el('span'); w.innerHTML = '<svg class="fsvg" viewBox="0 0 24 30" aria-hidden="true"><defs><linearGradient id="fg' + t + '" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" style="stop-color:var(--f1)"/><stop offset=".5" style="stop-color:var(--f2)"/><stop offset="1" style="stop-color:var(--f3)"/></linearGradient></defs><path fill="url(#fg' + t + ')" d="M13 1c1 6 9 9 9 18a10 10 0 0 1-20 0c0-4 2-7 4-9 0 3 1 4 3 5-1-6 1-11 4-14z"/><path fill="#fff" opacity=".5" d="M12 17c3 3 5 5 4 8a4 4 0 0 1-8 0c0-3 3-4 4-8z"/></svg>'; return w.firstChild; };
 function paintFire(){
   const id = fireRoom; if (!id) return;
   const r = roomFire(id), st = r.st, look = preview ?? st.tier;
@@ -3608,11 +3642,17 @@ function paintFire(){
   fireView ||= flame3d($c('cbig'));
   if (fireView) { fireView.set(look, preview == null ? r.level : 24); fireView.start(); }
   const body = $c('cbody'); body.textContent = '';
-  const block = (title, ...nodes) => { body.append(el('h3', '', title), ...nodes); };
-  const chips = el('div', 'chips');
-  LOOKS.slice(1).forEach((l, i) => chips.append(btn('chip' + (look === i + 1 ? ' on' : ''), (st.tier > i ? '' : '🔒 ') + l[0], () => { preview = i + 1; paintFire(); })));
-  block('LES FLAMMES', chips);
-  if (st.tier < 4) body.append(el('p', 'hint', NEED[st.tier]));
+  const block = (title, ...nodes) => { const c = el('section', 'pc'); c.append(el('h3', '', title[0] + title.slice(1).toLowerCase()), ...nodes); body.append(c); };
+  const tiers = el('div', 'tiers'), seenKey = 'palierVu_' + user.uid + '_' + id;
+  let seen = null; try { seen = localStorage.getItem(seenKey); localStorage.setItem(seenKey, st.tier); } catch {}
+  LOOKS.slice(1).forEach((l, i) => { const t = i + 1, got = st.tier >= t, cur = st.tier === t, next = t === st.tier + 1;
+    const b = btn('tier t' + t + (got ? '' : ' lock') + (cur ? ' cur' : '') + (next ? ' next' : '') + (look === t ? ' on' : '') + (seen !== null && t > +seen && got ? ' new' : ''), '', () => { preview = t; paintFire(); });
+    const orb = el('span', 'orb'); orb.append(flameSvg(t)); if (next) orb.style.setProperty('--p', Math.min(100, st.streak * 10) + '%');
+    b.setAttribute('aria-pressed', look === t); b.append(orb, el('span', '', l[0].replace(/^Flamme (de |d’)?/, '').replace(/^./, c => c.toUpperCase())), el('small', '', cur ? 'Actuel' : got ? 'Débloqué' : next ? st.streak + '/10 jours' : 'Verrouillé'));
+    tiers.append(b); });
+  const info = el('div', 'tinfo t' + Math.max(1, look) + (preview != null ? ' in' : ''));
+  info.append(el('b', '', LOOKS[look][0]), el('p', '', look === st.tier ? (look ? 'Votre palier actuel' : NEED[0]) : look < st.tier ? 'Déjà débloquée ensemble' : NEED[look - 1]));
+  block('Vos paliers', tiers, info);
   block('PROGRESSION', el('p', 'gtier', palier(st)), el('p', '', todayText(st)), meter(st.today, st.goal), el('p', st.today >= st.goal ? 'hint' : st.tier > 1 && st.under === 2 ? 'warn' : 'hint', careText(st)), el('p', 'hint', nextText(st)),
     el('p', 'hint', st.tier > 1 ? 'Pour garder le palier : ' + st.goal + ' par jour. Trois jours de suite en dessous font redescendre d’un palier.' : st.tier ? 'Le palier 1 est acquis : il ne redescend pas.' : ''));
   if (st.tier && r.level < 24) {
