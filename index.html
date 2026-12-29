@@ -393,6 +393,9 @@ html body #cbanner .cprog{flex:1;min-width:0}
 #cbanner.reached{animation:reach .9s cubic-bezier(.3,1.5,.6,1)}
 @keyframes reach{40%{transform:scale(1.04);box-shadow:0 0 0 3px var(--ok),0 0 26px var(--ok)}}
 .gtier{font:700 26px var(--num)}
+.medal{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;vertical-align:-3px;border-radius:50%;font-style:normal;font-size:12px;line-height:1;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line);animation:pop .4s cubic-bezier(.3,1.5,.6,1)}
+html body .chead div .medal,html body .row .medal{opacity:1}
+.chead div b .medal{display:inline-grid;font-size:12px;opacity:1}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -2496,6 +2499,7 @@ function watchCar(id, v){
 }
 const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || []).map(c => [c.id, c])), box = document.getElementById('msgs'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   for (const n of box.querySelectorAll('[data-id]')) { const c = ids.get(n.dataset.id); n.classList.toggle('cert', !!c); if (c && !n.dataset.card) certCard(n, c); }
+  paintMedals(box, chatWith); paintMedals(document.getElementById('cwho'), chatWith);
   if (bottom) box.scrollTop = box.scrollHeight; };
 function paintRooms(){
   paintNotifs();
@@ -2572,12 +2576,13 @@ function renderInfo(){
     btn('soft', 'Copier le code', () => navigator.clipboard.writeText(real).then(() => say('Code copié.'), () => say('Appuie longuement sur le code pour le copier.'))));
   box.append(code);
   if (admin) box.append(restoreCard(real));
+  paintMedals(box, id);
 }
 function groupCard(g){
   const card = el('section', 'card'), boss = g.owner === user.uid;
   card.append(el('h3', '', 'MEMBRES'));
   for (const m of g.members) {
-    const row = el('div', 'row'); row.append(el('b', '', (g.names?.[m] || 'Membre') + (m === user.uid ? ' (toi)' : '')));
+    const row = el('div', 'row'); row.append(el('b', '', (g.names?.[m] || 'Membre') + (m === user.uid ? ' (toi)' : ''))); row.firstChild.dataset.who = m;
     if (m === g.owner) row.append(el('span', 'hint', 'admin du groupe'));
     else if (boss) row.append(twice('small', 'Retirer', () => setGroup(g, { members: g.members.filter(x => x !== m) })));
     card.append(row);
@@ -2700,7 +2705,7 @@ function renderBlocked(){
 function openChat(id){
   setTimeout(() => { if (chatWith === id) { document.getElementById('cbanner').dataset.key = ''; carBanner(id); markCerts(); } }, 0);
   closeChat(); chatWith = id;
-  $('cwho').textContent = ''; $('cwho').append(roomFace(id), el('b', '', roomName(id)));
+  $('cwho').textContent = ''; $('cwho').append(roomFace(id), el('b', '', roomName(id))); if (!isGroup(id)) $('cwho').lastChild.dataset.who = id;
   $('cflame').textContent = flameTag(id);
   $('chat').hidden = false; document.documentElement.classList.add('chatting'); fitChat(); markSeen(id);
   chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(100)), snap => {
@@ -2711,7 +2716,7 @@ function openChat(id){
       const date = new Date(m.ms), label = date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
       if (label !== day) box.append(el('p', 'daysep', day = label));
       const own = m.from === user.uid, bubble = el('div', 'bubble' + (own ? ' own' : ''));
-      if (!own && isGroup(id)) bubble.append(el('em', '', groupOf(id)?.names?.[m.from] || 'Membre'));
+      if (!own && isGroup(id)) { const who = el('em', '', groupOf(id)?.names?.[m.from] || 'Membre'); who.dataset.who = m.from; bubble.append(who); }
       bubble.append(m.audio ? voiceBubble(m) : el('span', '', m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
       bubble.dataset.id = m.id; box.append(bubble);
     }
@@ -2966,8 +2971,9 @@ function paintCar(){
   if (r.frozen) body.append(el('p', 'warn', 'Palier ' + (r.tier + 1) + ' en pause : le modèle obtenu est conservé. 10 jours à ' + GOALS[r.tier + 1] + ' pompes le réactivent.'));
   const members = isGroup(id) ? groupOf(id)?.members || [] : [user.uid, id];
   const who = u => u === user.uid ? 'Toi' : (isGroup(id) ? groupOf(id)?.names?.[u] : friends.get(u)?.data?.name) || 'Ancien membre';
-  block('CONTRIBUTIONS', ...[...new Set([...members, ...Object.keys(st.by)])].map(u => { const row = el('div', 'row'); row.append(el('b', '', who(u)), el('span', '', fmtN(st.by[u] || 0))); return row; }));
+  block('CONTRIBUTIONS', ...[...new Set([...members, ...Object.keys(st.by)])].map(u => { const row = el('div', 'row'); row.append(el('b', '', who(u)), el('span', '', fmtN(st.by[u] || 0))); row.firstChild.dataset.who = u; return row; }));
   const next = new Date(); next.setMonth(next.getMonth() + 1, 1);
+  paintMedals(body, id);
   block('JOURS DE GRÂCE', el('p', '', st.used + ' utilisé' + (st.used > 1 ? 's' : '') + ' · ' + (3 - st.used) + ' restant' + (3 - st.used > 1 ? 's' : '')), el('p', 'hint', 'Série : ' + st.series + ' j · record ' + st.best + ' j · remise à zéro le ' + next.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
   TIERS.forEach((list, t) => {
     const chips = el('div', 'chips');
@@ -3364,11 +3370,33 @@ function paintGive(){
 }
 gq('gclose').onclick = () => { if (give?.step === 'check') { give.step = 'pick'; return paintGive(); } closeGive(); };
 
+// ── médailles : classement des membres d'une discussion sur les pompes certifiées qu'ils y ont envoyées ──
+// Une part = un document, compté une fois. Deux places à deux, trois en groupe ; les ex æquo partagent la médaille.
+const MEDALS = [['🥇', 'Première place'], ['🥈', 'Deuxième place'], ['🥉', 'Troisième place']];
+function ranking(certs, members, places){
+  const by = new Map(members.map(u => [u, 0]));
+  for (const c of certs) if (by.has(c.uid)) by.set(c.uid, by.get(c.uid) + c.n);
+  const out = new Map();
+  for (const [u, n] of by) { if (!n) continue; const rank = [...by.values()].filter(v => v > n).length; if (rank < places) out.set(u, { rank, n }); }
+  return out;
+}
+const medals = id => ranking(lastMsg.get(id)?.certs || [], isGroup(id) ? groupOf(id)?.members || [] : [user.uid, id], isGroup(id) ? 3 : 2);
+function paintMedals(root, id){
+  if (!root || !id || !user) return;
+  const won = medals(id);
+  for (const node of root.querySelectorAll('[data-who]')) {
+    const m = won.get(node.dataset.who); let tag = node.querySelector(':scope > .medal');
+    if (!m) { tag?.remove(); continue; }
+    if (!tag) { tag = el('i', 'medal'); tag.setAttribute('role', 'img'); node.append(tag); }
+    if (tag.textContent !== MEDALS[m.rank][0]) { tag.textContent = MEDALS[m.rank][0]; tag.setAttribute('aria-label', MEDALS[m.rank][1]); tag.title = MEDALS[m.rank][1] + ' · ' + m.n + ' pompes certifiées envoyées ici'; }
+  }
+}
+
 // ── carte « certification » dans la discussion : seulement si la base contient vraiment l'attribution ──
 function certCard(bubble, c){
   const id = chatWith, mineSent = c.uid === user.uid, data = mineSent ? profile : friends.get(c.uid)?.data;
   const name = mineSent ? 'Toi' : data?.name || groupOf(id)?.names?.[c.uid] || 'Membre', time = bubble.querySelector('small');
-  const head = el('div', 'chead'), who = el('div'); who.append(el('b', '', name), el('span', '', 'Certification · séance du ' + new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
+  const head = el('div', 'chead'), who = el('div'); const label = el('b', '', name); label.dataset.who = c.uid; who.append(label, el('span', '', 'Certification · séance du ' + new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
   head.append(avatar(data || { name }), who);
   const big = el('div', 'cbig'); big.append(el('span', '', '🏅'), el('strong', '', fmtN(c.n)), el('em', '', c.n > 1 ? 'POMPES CERTIFIÉES' : 'POMPE CERTIFIÉE'));
   bubble.textContent = ''; bubble.append(head, big); if (time) bubble.append(time); bubble.dataset.card = '1';
