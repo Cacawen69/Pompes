@@ -421,6 +421,32 @@ html body #cbanner .cprog{flex:1;min-width:0}
 .cnum .medal{width:24px;height:24px;margin:7px 0 0;font-size:13px}
 .cnum .medal::before{left:5px;width:14px;height:12px;bottom:calc(100% - 5px)}
 html body .chead div .medal,html body .row .medal{opacity:1}
+/* certification un peu plus compacte */
+#msgs .bubble.cert{min-width:208px;max-width:80%;padding:10px 12px;border-radius:24px}
+#msgs .bubble.cert .cbig{margin:6px 0 0}
+#msgs .bubble.cert .cbig strong{font-size:30px}
+#msgs .bubble.cert .cnum .medal{width:21px;height:21px;font-size:12px}
+/* lu par · réactions */
+#msgs .bubble{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mx{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:-3px;align-self:flex-start}
+.mx.own{align-self:flex-end;justify-content:flex-end}
+html body #chat .mx button{width:auto;height:auto;min-height:26px;border-radius:99px;font-size:13px;padding:2px 8px;background:var(--off);color:var(--ink)}
+html body #chat .mx button.on{box-shadow:0 0 0 1.5px var(--ok)}
+html body #chat .mx button.mxread{display:flex;align-items:center;gap:3px;background:none;font-size:11px;color:var(--mute)}
+.mxread{font-size:11px;color:var(--mute);padding:0 6px}
+.mxread>*{width:16px!important;height:16px!important;font-size:9px!important;border-radius:50%}
+#rx{position:fixed;inset:0;z-index:60;background:#0003;color:var(--ink)}
+.rxbar,.rxsheet{position:absolute;left:8px;right:8px;max-width:420px;margin:0 auto;background:color-mix(in srgb,var(--bg) 76%,transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line),0 18px 40px -18px #0008;animation:rxin .26s cubic-bezier(.3,1.4,.6,1)}
+.rxbar{display:flex;justify-content:space-around;padding:4px;border-radius:99px;max-width:340px}
+#rx button{min-width:44px;min-height:44px;padding:0;background:none;color:var(--ink);font-size:27px;border-radius:50%}
+#rx .rxbar .on{background:var(--off)}
+.rxsheet{bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:60%;overflow-y:auto;overscroll-behavior:contain;padding:14px;border-radius:30px}
+.rxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));margin:4px 0 10px}
+.rxline{display:flex;align-items:center;gap:10px;margin-top:10px}
+.rxline span:nth-child(2){flex:1}
+#rx .rxtext{width:100%;margin-top:10px;font-size:15px;border-radius:99px}
+@keyframes rxin{from{opacity:0;transform:translateY(8px) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.rxbar,.rxsheet{animation:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -2815,14 +2841,83 @@ function renderBlocked(){
 }
 
 // Conversation
+// ── lu par · réactions ──
+let rxStops=[],rxReads=new Map(),rxAll=[],rxSent=0,rxSeen=0,rxSig='';
+const QUICK=['❤️','👍','😂','🔥','😮'];
+const EMOJIS={'Visages':'😀 😁 😂 🤣 😊 😍 🥰 😘 😜 🤪 😎 🤓 🥳 😏 😒 🙄 😬 🤔 🤫 🤭 😴 🤤 🥵 🥶 🤯 😱 😭 😢 🥺 😤 😡 🤬 😈 🤡 💀 👻 👽 🤖 💩','Gestes':'👍 👎 👏 🙌 🙏 💪 🤝 👊 ✌️ 🤞 🤙 👌 🤌 🫡 🫶 👀 🧠','Animaux':'🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🐔 🐧 🦆 🦅 🐺 🐴 🦄 🐝 🐢 🐍 🦖 🐙 🦈 🐳 🦍','Nourriture':'🍎 🍌 🍉 🍓 🍒 🍑 🍆 🥑 🥦 🌶️ 🌽 🥐 🥖 🧀 🍗 🥩 🍔 🍟 🍕 🌮 🍣 🍜 🍩 🍪 🎂 🍫 ☕ 🥤 🍺 🍾','Objets':'🏆 🥇 🥈 🥉 🎯 ⚽ 🏀 🏋️ 🚴 🎮 🎧 🎸 📱 💻 ⏰ 💡 💣 💰 🎁 🎉 🚀 🚗 🛌 🧻','Symboles':'❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 ✅ ❌ ❓ ❗ ⚡ ✨ ⭐ 💥 💦 💤 🔝 🆗 ♻️'};
+const rxName=u=>u===user.uid?'Toi':(isGroup(chatWith)?groupOf(chatWith)?.names?.[u]:'')||friends.get(u)?.data?.name||'Membre';
+const rxFace=u=>avatar(u===user.uid?profile||{name:'Toi'}:friends.get(u)?.data||{name:rxName(u)});
+function stopExtras(){ rxStops.forEach(f=>f()); rxStops=[]; rxReads=new Map(); rxAll=[]; rxSent=0; rxSeen=0; rxSig=''; closeRx(); }
+function startExtras(id){
+  rxStops=[fs.onSnapshot(sub(id,'reads'),q=>{ rxReads=new Map(q.docs.map(d=>[d.id,+d.data().at||0])); paintExtras(); },()=>{}),
+    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(500)),q=>{ rxAll=q.docs.map(d=>d.data()); paintExtras(); },()=>{})];
+}
+function markRead(){
+  const id=chatWith, at=rxSeen; if(!id||document.visibilityState!=='visible'||at<=rxSent)return;
+  rxSent=at; fs.setDoc(fs.doc(db,...pathOf(id),'reads',user.uid),{uid:user.uid,at}).catch(()=>{ if(chatWith===id)rxSent=0; });
+}
+document.addEventListener('visibilitychange',markRead);
+function paintExtras(){
+  const box=$('msgs'); if(!chatWith)return;
+  const bottom=box.scrollHeight-box.scrollTop-box.clientHeight<80, others=isGroup(chatWith)?(groupOf(chatWith)?.members||[]).filter(u=>u!==user.uid):[chatWith];
+  box.querySelectorAll('.mx').forEach(n=>n.remove());
+  for(const b of box.querySelectorAll('.bubble[data-id]')){
+    const own=b.classList.contains('own'), row=el('div','mx'+(own?' own':'')), by=new Map();
+    for(const r of rxAll) if(r.msg===b.dataset.id) by.set(r.e,[...(by.get(r.e)||[]),r.uid]);
+    for(const [e,us] of by) row.append(btn('mxchip'+(us.includes(user.uid)?' on':''),e+(us.length>1?' '+us.length:''),()=>rxPeople('Réactions',us.map(u=>[u,e]),b.dataset.id)));
+    if(own){
+      const read=b.dataset.pending?[]:others.filter(u=>rxReads.get(u)>=+b.dataset.ms);
+      if(!read.length) row.append(el('span','mxread',b.dataset.pending?'Envoi…':'Envoyé'));
+      else { const t=btn('mxread',isGroup(chatWith)?'Lu par':'Lu',()=>rxPeople('Lu par',read.map(u=>[u,''])));
+        if(isGroup(chatWith)){ t.append(...read.slice(0,4).map(rxFace)); if(read.length>4)t.append('+'+(read.length-4)); } row.append(t); }
+    }
+    if(row.childNodes.length) b.after(row);
+  }
+  if(bottom) box.scrollTop=box.scrollHeight;
+}
+function closeRx(){ document.getElementById('rx')?.remove(); }
+function rxLayer(cls){ closeRx(); const v=el('div'), p=el('div',cls); v.id='rx'; v.append(p); v.onclick=e=>{ if(e.target===v)closeRx(); }; document.body.append(v); return p; }
+function react(msg,e){
+  const id=chatWith; closeRx(); if(!id)return;
+  const ref=fs.doc(db,...pathOf(id),'reactions',msg+'_'+user.uid), mine=rxAll.find(r=>r.msg===msg&&r.uid===user.uid);
+  (mine?.e===e?fs.deleteDoc(ref):fs.setDoc(ref,{uid:user.uid,msg,e,at:Date.now()})).catch(()=>say('Réaction refusée : ajoute les nouvelles règles Firebase.'));
+}
+function rxPeople(title,list,msg){
+  const p=rxLayer('rxsheet'); p.append(el('b','',title));
+  for(const [u,e] of list){ const r=el('div','rxline'); r.append(rxFace(u),el('span','',rxName(u)),el('span','',e)); p.append(r); }
+  if(msg) p.append(btn('rxtext','Ajouter ou modifier ma réaction',()=>rxPicker(msg)));
+}
+function rxPicker(msg){
+  const p=rxLayer('rxsheet');
+  for(const [name,list] of Object.entries(EMOJIS)){ const g=el('div','rxgrid'); for(const e of list.split(' ')) g.append(btn('',e,()=>react(msg,e))); p.append(el('b','',name),g); }
+}
+function rxMenu(b){
+  const msg=b.dataset.id, r=b.getBoundingClientRect(), p=rxLayer('rxbar'), mine=rxAll.find(x=>x.msg===msg&&x.uid===user.uid)?.e;
+  for(const e of QUICK) p.append(btn(e===mine?'on':'',e,()=>react(msg,e)));
+  p.append(btn('plus','+',()=>rxPicker(msg)));
+  p.style.top=Math.max(70,r.top-60)+'px'; navigator.vibrate?.(8);
+}
+{ let t=0,x=0,y=0,held=false; const box=$('msgs'), stop=()=>clearTimeout(t);
+  box.addEventListener('pointerdown',e=>{ stop(); held=false; const b=e.target.closest('.bubble[data-id]'); if(!b)return; x=e.clientX; y=e.clientY;
+    t=setTimeout(()=>{ if(b.isConnected){ held=true; rxMenu(b); } },450); });
+  box.addEventListener('pointermove',e=>{ if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop(); });
+  for(const n of ['pointerup','pointercancel','scroll']) box.addEventListener(n,stop);
+  box.addEventListener('click',e=>{ if(held){ held=false; e.stopPropagation(); e.preventDefault(); } },true);
+  // le relâchement de l'appui long ne doit pas activer le menu qui vient de s'ouvrir
+  document.addEventListener('pointerdown',()=>held=false,true);
+  document.addEventListener('click',e=>{ if(held&&e.target.closest('#rx')){ held=false; e.stopPropagation(); } },true);
+}
 function openChat(id){
   setTimeout(() => { if (chatWith === id) { document.getElementById('cbanner').dataset.key = ''; carBanner(id); markCerts(); } }, 0);
   closeChat(); chatWith = id;
   $('cwho').textContent = ''; $('cwho').append(roomFace(id), el('b', '', roomName(id))); if (!isGroup(id)) $('cwho').lastChild.dataset.who = id;
   $('cflame').textContent = flameTag(id);
   $('chat').hidden = false; document.documentElement.classList.add('chatting'); fitChat(); markSeen(id);
-  chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(100)), snap => {
-    const list = snap.docs.map(readMsg).reverse(), box = $('msgs'); let day = '';
+  startExtras(id);
+  chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(100)), { includeMetadataChanges: true }, snap => {
+    const list = snap.docs.map(d => ({ ...readMsg(d), pending: !!d.metadata?.hasPendingWrites })).reverse(), box = $('msgs'); let day = '';
+    const sig = 's' + list.map(m => m.id + m.ms + m.pending).join(); if (sig === rxSig) return; rxSig = sig;
+    rxSeen = Math.max(0, ...list.filter(m => !m.pending).map(m => m.ms));
     box.textContent = '';
     if (!list.length) box.append(el('p', 'hint', 'Aucun message. Lance la conversation 👋'));
     for (const m of list) {
@@ -2831,13 +2926,13 @@ function openChat(id){
       const own = m.from === user.uid, bubble = el('div', 'bubble' + (own ? ' own' : ''));
       if (!own && isGroup(id)) { const who = el('em', '', groupOf(id)?.names?.[m.from] || 'Membre'); who.dataset.who = m.from; bubble.append(who); }
       bubble.append(m.audio ? voiceBubble(m) : el('span', '', m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
-      bubble.dataset.id = m.id; box.append(bubble);
+      bubble.dataset.id = m.id; bubble.dataset.ms = m.ms; if (m.pending) bubble.dataset.pending = 1; box.append(bubble);
     }
-    markCerts();
-    box.scrollTop = box.scrollHeight; markSeen(id);
+    markCerts(); paintExtras();
+    box.scrollTop = box.scrollHeight; markSeen(id); markRead();
   }, () => { closeChat(); say('Cette conversation n\u2019est plus disponible.'); });
 }
-function closeChat(){ chatStop?.(); chatStop = null; chatWith = null; $('chat').hidden = true; if (!infoFor) document.documentElement.classList.remove('chatting'); $('msgs').textContent = ''; $('text').value = ''; renderList(); renderGroups(); }
+function closeChat(){ stopExtras(); chatStop?.(); chatStop = null; chatWith = null; $('chat').hidden = true; if (!infoFor) document.documentElement.classList.remove('chatting'); $('msgs').textContent = ''; $('text').value = ''; renderList(); renderGroups(); }
 $('cback').onclick = closeChat;
 $('cinfo').onclick = () => openInfo(chatWith);
 $('composer').onsubmit = ev => {
@@ -3924,9 +4019,9 @@ function vShow(state){ vq('recbar').hidden = !state; vq('composer').hidden = sta
 function vStart(){
   if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return say('Les messages vocaux ne sont pas disponibles sur ce navigateur.');
   if (!chatWith) return;
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+  navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(stream => {
     vr.stream = stream; vr.mime = pickMime(); vr.chunks = []; vr.peaks = [];
-    vr.rec = new MediaRecorder(stream, { ...(vr.mime ? { mimeType: vr.mime } : {}), audioBitsPerSecond: 24000 });
+    vr.rec = new MediaRecorder(stream, { ...(vr.mime ? { mimeType: vr.mime } : {}), audioBitsPerSecond: 40000 });
     vr.rec.ondataavailable = e => { if (e.data.size) vr.chunks.push(e.data); };
     vr.ctx = new (window.AudioContext || window.webkitAudioContext)();
     vr.an = vr.ctx.createAnalyser(); vr.an.fftSize = 1024; vr.ctx.createMediaStreamSource(stream).connect(vr.an);
