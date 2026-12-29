@@ -422,10 +422,15 @@ html body #cbanner .cprog{flex:1;min-width:0}
 .cnum .medal::before{left:5px;width:14px;height:12px;bottom:calc(100% - 5px)}
 html body .chead div .medal,html body .row .medal{opacity:1}
 /* certification un peu plus compacte */
-#msgs .bubble.cert{min-width:208px;max-width:80%;padding:10px 12px;border-radius:24px}
-#msgs .bubble.cert .cbig{margin:6px 0 0}
-#msgs .bubble.cert .cbig strong{font-size:30px}
-#msgs .bubble.cert .cnum .medal{width:21px;height:21px;font-size:12px}
+#msgs .bubble.cert{min-width:184px;max-width:72%;padding:8px 11px;border-radius:21px}
+#msgs .bubble.cert .chead{gap:7px}
+#msgs .bubble.cert .chead>:first-child{zoom:.86}
+#msgs .bubble.cert .chead div b{font-size:14px}
+#msgs .bubble.cert .chead div span{font-size:11px}
+#msgs .bubble.cert .cbig em{font-size:10px;margin-top:1px}
+#msgs .bubble.cert .cbig{margin:4px 0 0}
+#msgs .bubble.cert .cbig strong{font-size:25px}
+#msgs .bubble.cert .cnum .medal{width:19px;height:19px;font-size:11px}
 /* lu par · réactions */
 #msgs .bubble{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mx{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:-3px;align-self:flex-start}
@@ -484,13 +489,13 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 <style>
 /* ── Activité du jour : le total, et la part certifiée qu'il contient ── */
 html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;padding:6px;margin-bottom:12px}
-.daily>div{container-type:inline-size;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:12px 14px 10px;border-radius:24px}
+.daily>div{container-type:inline-size;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:9px 12px 8px;border-radius:22px}
 .daily .dcert{background:linear-gradient(150deg,color-mix(in srgb,var(--ok) 15%,transparent),color-mix(in srgb,#7fd4ff 12%,transparent) 55%,color-mix(in srgb,#ff8fd8 9%,transparent));box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
 .daily h3{display:flex;align-items:center;gap:6px;margin:0;font:600 11px/1.25 system-ui,sans-serif;letter-spacing:.05em;color:var(--mute)}
 .daily h3 svg{flex:none;width:17px;height:17px}
 .daily .dcert h3{color:var(--ok)}
-.daily strong{display:block;margin:6px 0 2px;font:700 min(68px,calc(160cqi / var(--len,3)))/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
-.daily .dcert strong{font-size:min(52px,calc(160cqi / var(--len,3)));color:var(--ok)}
+.daily strong{display:block;margin:6px 0 2px;font:700 min(54px,calc(135cqi / var(--len,3)))/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.daily .dcert strong{font-size:min(43px,calc(135cqi / var(--len,3)));color:var(--ok)}
 .daily strong.bump{animation:bump .5s cubic-bezier(.3,1.6,.6,1)}
 @keyframes bump{40%{transform:scale(1.08)}}
 .daily small{display:block;font-size:12px;color:var(--mute)}
@@ -513,6 +518,7 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
   <button type="button" id="undo" hidden></button>
 </section>
 <style>
+.stats[hidden]{display:none!important}
 .stats .card{display:flex;justify-content:space-between;align-items:center;padding:12px 20px}
 .stats b{font:700 36px/1 var(--num);font-variant-numeric:tabular-nums;color:var(--ok)}
 .stats span{color:var(--mute);font-size:14px}
@@ -527,7 +533,7 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
   <div class="bar"><i id="goalbar"></i></div>
   <p id="goalpct">0,0000000 % de l'objectif 2027</p>
 </section>
-<div class="stats">
+<div class="stats" hidden>
   <div class="card"><span>Journées validées</span><b id="valid">0</b></div>
 </div>
 <style>
@@ -787,7 +793,7 @@ function render(){
   $('daybar').style.width = 100 * done / day + '%';
   const late = before(day + 1) - total;
   $('status').textContent = total >= MAX ? 'Challenge terminé, bravo ! 🎉'
-    : late <= 0 ? (ok > day ? '✅ ' + pl(ok - day, 'jour') + " d'avance" : '✅ Journée validée')
+    : late <= 0 ? (ok > day ? '✅ ' + pl(ok - day, 'jour') + " d'avance" : '')
     : late > day - done ? pl(late, 'pompe') + ' à faire pour être à jour (retard inclus)'
     : 'Encore ' + pl(late, 'pompe') + " aujourd'hui";
   const nx = ok + 1;
@@ -2790,10 +2796,7 @@ function renderInfo(){
     box.append(h);
   }
   if (g) box.append(groupCard(g));
-  const code = el('section', 'card'), real = pathOf(id).join('/');
-  code.append(el('h3', '', 'CODE DE LA FLAMME'), el('p', 'fcode', real),
-    btn('soft', 'Copier le code', () => navigator.clipboard.writeText(real).then(() => say('Code copié.'), () => say('Appuie longuement sur le code pour le copier.'))));
-  box.append(code);
+  const real = pathOf(id).join('/');
   if (admin) box.append(restoreCard(real));
   paintMedals(box, id);
 }
