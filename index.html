@@ -503,6 +503,30 @@ html body #chat .mx button.mxread{display:flex;align-items:center;gap:3px;backgr
 @keyframes fetepop{from{transform:scale(.1) rotate(-20deg);filter:brightness(4)}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
+<style>
+.daily .dcert{box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent),0 8px 22px -14px var(--ok)}
+.daily>div{outline:1px solid var(--line);outline-offset:-1px}
+#view:not([hidden]){display:flex;flex-direction:column;gap:12px}
+#view #back{align-self:flex-start;width:auto;padding:0 18px;border-radius:99px}
+#vhero{display:flex;align-items:center;gap:14px;padding:4px}
+#vhero .ava{width:68px;height:68px;margin:0;border-radius:99px;overflow:hidden;display:grid;place-items:center;font-size:26px;box-shadow:0 0 0 1px var(--edge),var(--shade)}
+#vhero img{width:100%;height:100%;object-fit:cover}
+#vhero h2{margin:0;font-size:26px}#vsub{margin:2px 0 0;color:var(--mute);font-size:14px}
+#vpet,.vduo>div,#vmanage{background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade);color:var(--ink)}
+#view #vpet:not([hidden]){display:flex;align-items:center;gap:12px;width:100%;padding:8px 16px 8px 8px;border-radius:99px;text-align:left}
+#vpetpic{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#8d97a6,#3a404b)}
+#vpet span{flex:1;min-width:0}#vpet small{display:block;font-size:10px;letter-spacing:.07em;color:var(--mute)}#vpet i{font-style:normal;color:var(--mute);font-size:13px}
+.vduo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vduo>div{border-radius:24px;padding:13px 15px}
+.vduo span{display:block;font-size:12px;color:var(--mute)}.vduo b{font:700 32px var(--num,system-ui);font-variant-numeric:tabular-nums}
+.vduo .ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.vduo .ok b{color:var(--ok)}
+#vmanage{border-radius:22px;padding:0 14px;box-shadow:none}
+#vmanage summary{list-style:none;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--mute);cursor:pointer}
+#vsafe{display:flex;flex-direction:column;gap:4px;padding-bottom:10px}
+#fpet{position:fixed;inset:0;z-index:45;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);background:radial-gradient(80% 55% at 50% 42%,#8d97a6,#2a2f39 70%,#14171d);color:#fff;text-align:center;display:flex;flex-direction:column}
+#fpet[hidden]{display:none}#fpet h2{margin:8px 0 0}#fpet p{margin:4px 0;color:#ffffffb8;font-size:13px}
+#fpet canvas{flex:1;width:100%;min-height:0;touch-action:none}
+#fpclose{align-self:flex-start;width:44px;height:44px;padding:0;border-radius:99px;background:#ffffff26;border:1px solid #ffffff40;color:#fff;font-size:26px}
+</style>
 </head>
 <body>
 <main id="moi">
@@ -645,13 +669,13 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
 </div>
 <div id="view" hidden>
   <button type="button" class="soft" id="back">‹ Mes amis</button>
-  <h2 class="t" id="vname"></h2>
-  <p class="hint" style="text-align:center">Lecture seule</p>
-  <section class="card today"><p class="hint" id="vday"></p><div class="big"><span id="vdone">0</span><small>/<span id="vgoal">1</span></small></div><div class="bar"><i id="vdaybar"></i></div></section>
-  <section class="card goal"><h3>POMPES RÉALISÉES</h3><div class="count"><span id="vtotal">0</span> <small>/ 66 795</small></div><div class="bar"><i id="vbar"></i></div><p id="vpct"></p></section>
-  <div class="stats"><div class="card"><span>Journées validées</span><b id="vvalid">0</b></div></div>
-  <section class="card" id="vsafe"></section>
+  <div id="vhero"><span id="vava"></span><div><h2 id="vname"></h2><p id="vsub"></p></div></div>
+  <button type="button" id="vpet" hidden><canvas id="vpetpic" aria-hidden="true"></canvas><span><small>SON COMPAGNON</small><b id="vpetname"></b></span><i>3D ›</i></button>
+  <div class="vduo"><div><span>Pompes au total</span><b id="vtotal">0</b></div><div class="ok"><span>Dont certifiées</span><b id="vcert">—</b></div></div>
+  <section class="card today"><p class="hint">Aujourd’hui · <span id="vday"></span></p><div class="big"><span id="vdone">0</span><small>/<span id="vgoal">1</span></small></div><div class="bar"><i id="vdaybar"></i></div></section>
+  <section class="card goal"><h3>OBJECTIF 2027</h3><div class="bar"><i id="vbar"></i></div><p id="vpct"></p><p class="hint"><b id="vvalid">0</b> journées validées</p></section>
   <div><div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div><div class="grid" id="vdays"></div></div>
+  <details id="vmanage"><summary>Gérer cette amitié</summary><div id="vsafe"></div></details>
 </div>
 </main>
 <div id="chat" hidden>
@@ -712,6 +736,7 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
 <p id="amsg" role="status"></p>
 <button type="button" id="bell" aria-label="Notifications" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b></button>
 <div id="nveil" hidden></div>
+<div id="fpet" hidden role="dialog" aria-modal="true" aria-label="Compagnon de ton ami"><button type="button" id="fpclose" aria-label="Retour">‹</button><h2 id="fpname"></h2><p id="fpsub"></p><canvas id="fpbig"></canvas><p>Glisse pour tourner · pince pour zoomer</p></div>
 <style>
 /* ── Pastille et menu profil ── */
 #mhead{position:relative;flex-direction:column;align-items:center;gap:2px;padding:0 56px;min-height:58px}
@@ -2520,7 +2545,7 @@ $p('velook').onclick = () => { $p('velo').hidden = true; };
 addEventListener('pompes-change', paint);
 let lastDay = P.iso(); setInterval(() => { if (!document.hidden && P.iso() !== lastDay) { lastDay = P.iso(); paint(); } }, 30000);   // nouveau jour sans recharger
 document.addEventListener('visibilitychange', () => { if (document.hidden) big?.stop(); else { paint(); if (!$p('pview').hidden) big?.start(); } });
-P.three = { view3d, CUSTOM };
+P.three = { view3d, CUSTOM, model, entry, lvl, flames };
 window.__three = P.three;
 window.__pet = { CATS, DAYS, model, mini: () => mini, big: () => big };
 paint();
@@ -2874,8 +2899,8 @@ function renderList(){
   }
 }
 
-function openFriend(id){ opened = id; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
-function closeFriend(){ opened = null; $('home').hidden = false; $('view').hidden = true; }
+function openFriend(id){ opened = id; $('vmanage').open = false; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
+function closeFriend(){ opened = null; closeFriendPet(); $('home').hidden = false; $('view').hidden = true; }
 $('back').onclick = closeFriend;
 function renderFriend(){
   if (!opened) return;
@@ -2891,10 +2916,34 @@ function renderFriend(){
   $('vpct').textContent = pct(s.share) + ' de l\u2019objectif 2027';
   $('vvalid').textContent = s.ok;
   const safe = $('vsafe'); safe.textContent = '';
-  safe.append(el('h3', '', 'CONFIDENTIALITÉ'), twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)), btn('link danger', 'Supprimer cet ami', () => askRemove(opened, d.name || 'cet ami')));
+  safe.append(twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)), btn('link danger', 'Supprimer cet ami', () => askRemove(opened, d.name || 'cet ami')));
+  $('vava').replaceChildren(avatar(d)); $('vsub').textContent = 'Jour ' + s.day + ' · ' + s.ok + ' journées validées';
+  const reset = d.trial && P.iso() >= P.START;
+  $('vcert').textContent = Number.isInteger(d.cert) ? fmt(reset ? 0 : Math.min(d.cert, s.total)) : '—';
+  paintFriendPet(d);
   friendCells ||= P.buildCalendar($('vdays'));
   P.paintCells(friendCells, s.total, s.day);
 }
+
+// ───── Compagnon d’un ami : lecture seule, à partir de son choix publié dans son profil ─────
+let petThumb, petBig, petShown = '', friendPet = null;
+function paintFriendPet(d){
+  const c = d.pet, T = P.three, e = c?.cat && T.entry(c), box = $('vpet');
+  box.hidden = !e; friendPet = null; if (!e) return;
+  const k = T.lvl(c.f | 0);
+  friendPet = { c, k, name: c.name || e.name, sub: e.stages[k] + ' · niveau ' + (k + 1) };
+  $('vpetname').textContent = friendPet.name + ' · ' + e.stages[k];
+  const key = JSON.stringify([opened, c]); if (key === petShown) return; petShown = key;
+  requestAnimationFrame(() => { petThumb ||= T.view3d($('vpetpic'), { still: true }); petThumb?.set(T.model({ ...c }, k)); });
+}
+function closeFriendPet(){ $('fpet').hidden = true; petBig?.stop(); }
+$('vpet').onclick = () => {
+  if (!friendPet) return;
+  $('fpet').hidden = false; $('fpname').textContent = friendPet.name; $('fpsub').textContent = friendPet.sub;
+  petBig ||= P.three.view3d($('fpbig'), { interactive: true });
+  petBig?.set(P.three.model({ ...friendPet.c }, friendPet.k)); petBig?.start();
+};
+$('fpclose').onclick = closeFriendPet;
 
 // Lecture des profils amis, en direct
 function watchFriends(){
@@ -2915,6 +2964,16 @@ function watchFriends(){
 
 // Mes données : sauvegarde privée + profil partagé
 const same = (a, b) => JSON.stringify(Object.keys(a).sort().map(k => [k, a[k].n])) === JSON.stringify(Object.keys(b).sort().map(k => [k, b[k].n]));
+let sentExtra = '';
+function publishExtra(){
+  const today = P.iso(), cert = Math.min(P.MAX, Object.entries(P.entries()).reduce((t, [id, e]) => t + (id[0] === 'c' && e.n > 0 && (today < P.START || e.d >= P.START) ? e.n : 0), 0));
+  const c = P.pet.get(), pet = c.cat ? { cat: c.cat, sp: c.sp, skin: c.skin || '', acc: c.acc || '', name: c.name || '', f: P.three.flames() } : null;
+  const extra = pet ? { cert, pet } : { cert }, key = JSON.stringify([user.uid, cert, pet]);
+  // un seul essai par valeur : un refus de la base ne doit pas boucler
+  if (key === sentExtra || (profile.cert === cert && JSON.stringify(profile.pet?.cat ? [profile.pet.cat, profile.pet.sp, profile.pet.skin, profile.pet.acc, profile.pet.name, profile.pet.f] : null) === JSON.stringify(pet && Object.values(pet)))) return;
+  sentExtra = key;
+  fs.setDoc(fs.doc(db, 'profiles', user.uid), extra, { merge: true }).catch(e => console.warn('profil partagé', e.code));
+}
 function pushMine(){
   if (!user || !mine) return;
   const e = P.entries(), fail = () => say('Sauvegarde en ligne impossible pour l\u2019instant.');
@@ -2922,7 +2981,8 @@ function pushMine(){
   const pet = P.pet.get();   // choix du compagnon : sauvegarde privée
   if (pet.t && pet.t > (mine.pet?.t || 0)) fs.setDoc(fs.doc(db, 'users', user.uid), { pet }, { merge: true }).catch(fail);
   if (profile) {
-    const total = Math.min(P.total(), P.MAX), trial = P.iso() < P.START;
+    publishExtra();
+const total = Math.min(P.total(), P.MAX), trial = P.iso() < P.START;
     if (profile.total !== total || profile.trial !== trial) fs.setDoc(fs.doc(db, 'profiles', user.uid), { total, trial }, { merge: true }).catch(fail);
   }
 }
@@ -3055,14 +3115,14 @@ function start(u){
     if (snap.metadata.fromCache) return;
     mine = snap.data() || {}; ncAdopt(mine.nc); P.merge(mine.e || {}); P.pet.adopt(mine.pet); pushMine(); paintSharing(); if (!snap.metadata.fromCache) warmCode();
   }, fail));
-  let asked = false;
+  let linkAsked = false;
   stops.push(fs.onSnapshot(fs.doc(db, 'profiles', u.uid), live, snap => {
     if (!snap.exists()) {
       if (!snap.metadata.fromCache) setProfile({ name: (wantedName || u.displayName || $('pseudo').value.trim() || 'Sans nom').slice(0, 30), photo: '', sharing: true, total: 0, trial: P.iso() < P.START }).catch(fail);
       return;
     }
     profile = snap.data(); if (!profile.sharing && !snap.metadata.fromCache) toggle(true); paintFindable(); paintSharing(); pushMine(); if (!snap.metadata.fromCache) warmCode();
-    if (!asked) { asked = true; if (pendingCode()) lookup(pendingCode()); }
+    if (!linkAsked) { linkAsked = true; if (pendingCode()) lookup(pendingCode()); }
   }, fail));
   stops.push(fs.onSnapshot(fs.query(fs.collection(db, 'links'), fs.where('members', 'array-contains', u.uid)),
     snap => { const had = new Set(links.flatMap(l => l.members)); links = snap.docs.map(d => d.data()); for (const id of links.flatMap(l => l.members)) if (id !== u.uid && !had.has(id) && asked.delete(id)) setTimeout(() => banner(id, friends.get(id)?.data?.name || 'Nouvel ami', 'a accepté votre demande', friends.get(id)?.data), 1500); watchFriends(); watchMessages(); renderResults(); }, fail));
@@ -4550,6 +4610,58 @@ function paintMe(){
   $('pmsrv').textContent = user && !ack ? 'Ces choix sont enregistrés, mais ne filtreront les alertes qu\u2019après la mise à jour du serveur.' : '';
 }
 const ackPrefs = out => { if (out?.prefs) try { localStorage.setItem('pompesPushPrefs', '1'); } catch {} return out; };
+
+// ───── Retour au pouce : glisser vers la droite ferme la page secondaire ─────
+{
+  const PAGES = [['fpet', 'fpclose'], ['pm', 'pmclose'], ['ncenter', 'nclose'], ['give', 'gclose'], ['pick', 'pickback'], ['cview', 'cclose'], ['pview', 'pclose'], ['info', 'iback'], ['chat', 'cback'], ['view', 'back']];
+  const shown = el => el && !el.closest('[hidden]');
+  const skip = el => {
+    if (el.closest('input,textarea,select,canvas,video,#cbig,#composer,#recbar,dialog,#cam,#velo,#pop,#gmore')) return true;
+    if (el.closest('.nfront')?.style.transform) return true;      // ligne ouverte : elle se referme d’abord
+    for (; el && el !== document.body; el = el.parentElement)     // bande horizontale : elle garde son geste
+      if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    return false;
+  };
+  let t = null;
+  const pose = (el, x, ms) => { el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.22,.8,.3,1)` : 'none'; el.style.transform = x === null ? '' : `translate3d(${x}px,0,0)`; if (x === null) el.style.transition = ''; };
+  addEventListener('touchstart', e => {
+    t = null; if (e.touches.length !== 1 || document.querySelector('dialog[open]')) return;
+    const page = PAGES.find(([id]) => shown($(id))); if (!page || skip(e.target)) return;
+    const [id, back] = page, p = e.touches[0];
+    if (id === 'ncenter' && p.clientX <= 28) return;               // le geste du bord existe déjà
+    let el = $(id), button = $(back);
+    if (id === 'pm') { const sub = el.querySelector('.pg:not([hidden]):not(#pg-main)'); if (sub) { el = sub; button = sub.querySelector('.pmback'); } }
+    t = { id, el, button, x: p.clientX, y: p.clientY, on: false, d: 0, v: 0, last: [p.clientX, e.timeStamp] };
+  }, { capture: true, passive: true });
+  addEventListener('touchmove', e => {
+    if (!t) return;
+    const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
+    if (e.touches.length > 1) return end(false);
+    if (!t.on) {
+      if (Math.hypot(dx, dy) < 12) return;
+      if (dx < Math.abs(dy) * 1.5 || !e.cancelable) { t = null; return; }   // vertical ou vers la gauche
+      t.on = true;
+    }
+    e.preventDefault(); e.stopPropagation();
+    t.v = (p.clientX - t.last[0]) / Math.max(8, e.timeStamp - t.last[1]); t.last = [p.clientX, e.timeStamp];
+    t.d = Math.max(0, dx - 12);
+    if (t.id === 'ncenter') ncPose(Math.min(1, t.d / innerWidth), false); else pose(t.el, t.d, 0);
+  }, { capture: true, passive: false });
+  function end(ok){
+    const a = t; t = null; if (!a?.on) return;
+    const go = ok && a.v > -.2 && (a.d > innerWidth * .28 || (a.v > .45 && a.d > 40));
+    if (a.id === 'ncenter') { if (go) return ncClose(); ncPose(0, true); ncTimer = setTimeout(() => ncRest(true), 400); return; }
+    if (!go) { pose(a.el, 0, 260); return setTimeout(() => pose(a.el, null), 270); }
+    navigator.vibrate?.(8); pose(a.el, innerWidth, 220);
+    setTimeout(() => {
+      a.el.style.visibility = 'hidden'; a.button.click();
+      if (a.id === 'view') $('home').animate([{ transform: 'translateX(-22%)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.22,.8,.3,1)' });
+      setTimeout(() => { pose(a.el, null); a.el.style.visibility = ''; }, a.id === 'view' || a.id === 'chat' || a.id === 'info' ? 0 : 420);
+    }, 220);
+  }
+  addEventListener('touchend', () => end(true), { capture: true, passive: true });
+  addEventListener('touchcancel', e => { if (e.isTrusted) end(false); }, { capture: true, passive: true });
+}
 
 // ───── Notifications push : l'état affiché vient toujours d'iOS et de l'abonnement réel, jamais d'une simple préférence ─────
 async function callPush(data){
