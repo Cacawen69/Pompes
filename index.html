@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pompes 2027">
 <meta name="claude:search" content="Application mobile de suivi d'un défi de pompes sur 365 jours : une pompe de plus chaque jour. On saisit les répétitions faites et elles remplissent d'abord les jours incomplets. Tableau des 365 jours en vert, orange et gris.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 /* Une colonne : saisie en haut, statistiques, puis les 365 jours */
@@ -526,6 +526,21 @@ html body #chat .mx button.mxread{display:flex;align-items:center;gap:3px;backgr
 #fpet[hidden]{display:none}#fpet h2{margin:8px 0 0}#fpet p{margin:4px 0;color:#ffffffb8;font-size:13px}
 #fpet canvas{flex:1;width:100%;min-height:0;touch-action:none}
 #fpclose{align-self:flex-start;width:44px;height:44px;padding:0;border-radius:99px;background:#ffffff26;border:1px solid #ffffff40;color:#fff;font-size:26px}
+html body #composer textarea{flex:1;min-width:0;box-sizing:border-box;height:44px;max-height:120px;resize:none;font:17px/22px system-ui;padding:10px 16px;border:1px solid var(--line);border-radius:22px;background:var(--glass);color:var(--ink)}
+#composer{align-items:flex-end;gap:8px}
+#chat.kb #composer{padding-bottom:8px}
+#msgs{gap:3px;overscroll-behavior:contain}
+.bubble.own+.bubble:not(.own),.bubble:not(.own)+.bubble.own{margin-top:8px}
+html body button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html body :not(.caps)>button:active{filter:brightness(.9)}
+.mphoto{display:block;max-width:100%;max-height:280px;border-radius:16px}
+.mview{position:fixed;inset:0;z-index:20;background:#000e;display:flex;align-items:center;justify-content:center}
+.mview img{max-width:100%;max-height:100%}
+.bubble.pop{animation:pop .3s cubic-bezier(.32,.72,0,1)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}}
+#petwait{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);translate:-50% 0;z-index:30;width:max-content;max-width:90vw;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);font-size:13px}
+#petwait::before{content:'';width:13px;height:13px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:spin .8s linear infinite}
+@keyframes spin{to{rotate:1turn}}
 </style>
 </head>
 <body>
@@ -682,7 +697,7 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
   <div id="chead"><button type="button" id="cback" aria-label="Retour">‹</button><div id="cwho"></div><span class="flame" id="cflame"></span><button type="button" id="cinfo" aria-label="Flamme et membres">ⓘ</button></div>
   <div id="msgs" aria-live="polite"></div>
   <div id="cbanner"></div>
-  <form id="composer"><button type="button" id="certbtn" aria-label="Pompes certifiées">💪</button><button type="button" id="micbtn" aria-label="Message vocal">🎙</button><input type="text" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"><button type="submit" aria-label="Envoyer">↑</button></form>
+  <form id="composer"><button type="button" id="certbtn" aria-label="Pompes certifiées">💪</button><button type="button" id="photobtn" aria-label="Envoyer une photo">📷</button><input type="file" id="photoin" accept="image/*" hidden><button type="button" id="micbtn" aria-label="Message vocal">🎙</button><textarea rows="1" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"></textarea><button type="submit" aria-label="Envoyer">↑</button></form>
   <div id="recbar" hidden>
     <div id="recrec" hidden><button type="button" class="round" id="reccancel" aria-label="Annuler">🗑</button><span id="rectime">0:00</span><div class="wave" id="recwave"></div><button type="button" class="round on" id="recstop" aria-label="Arrêter">■</button></div>
     <div id="recprev" hidden><button type="button" class="round on" id="recplay" aria-label="Écouter">▶</button><div class="wave" id="prevwave"></div><span id="prevtime">0:00</span><button type="button" class="round" id="recdel" aria-label="Supprimer">🗑</button><button type="button" class="round on" id="recsend" aria-label="Envoyer le vocal">↑</button></div>
@@ -2487,7 +2502,19 @@ function fill() {
   const f = flames(), e = entry(pet), k = lvl(f);
   $p('vtitle').textContent = pet.name || e.name; $p('vsub').textContent = e.stages[k] + ' · niveau ' + (k + 1) + ' · 🔥 ' + f;
   big ||= view3d($p('pbig'), { interactive: true });
-  if (big) { big.set(model(pet, stage < 0 ? k : stage)); big.start(); }
+  if (big) {
+    const shape = model.bind(null, pet, stage < 0 ? k : stage), tag = [pet.cat, pet.sp, pet.skin, pet.acc, stage < 0 ? k : stage].join();
+    if (big.tag === tag) { big.set(shape()); big.start(); }
+    else {
+      big.tag = tag; document.getElementById('petwait')?.remove();
+      const w = document.createElement('div'); w.id = 'petwait'; w.setAttribute('role', 'status'); w.textContent = 'Préparation de votre compagnon…'; document.body.append(w);
+      setTimeout(() => {
+        if (big.tag !== tag) return;
+        try { big.set(shape()); big.start(); w.remove(); }
+        catch { big.tag = ''; w.textContent = 'Affichage impossible. Touche ici, puis choisis à nouveau le compagnon.'; w.onclick = () => w.remove(); }
+      }, 60);
+    }
+  }
   const lv = stage < 0 ? k : stage, hue = (30 + lv * 47) % 360;
   $p('pstagebox').style.background = 'radial-gradient(75% 38% at 50% 84%,hsl(' + hue + ' 55% 75% / .45),transparent 70%),radial-gradient(90% 75% at 50% 35%,hsl(' + hue + ' 34% ' + (64 - lv) + '%),hsl(' + (hue + 25) + ' 30% ' + (32 - lv * .6) + '%) 65%,#14161c)';
   const body = $p('pbody'); body.replaceChildren();
@@ -2662,7 +2689,7 @@ function capsule(box){
     const from = g.from, to = commit ? aim() : from;
     g = null; swallow = performance.now() + 450;    // pas de clic parasite après le geste
     l.tg = 0; box.classList.remove('lifted'); hot(-1);
-    if (to !== from) { navigator.vibrate?.(8); tabs[to].click(); }
+    if (to !== from && !(box.id === 'tabs' && document.documentElement.classList.contains('sliding'))) { navigator.vibrate?.(8); tabs[to].click(); }
     sync(); run();
   };
   box.addEventListener('pointerdown', e => {
@@ -2742,6 +2769,7 @@ $('tabAmis').onclick = () => show('amis');
   const secOf = i => $(segTabs[i - 1].dataset.sec);
   const blocked = el => {
     if (root.classList.contains('chatting') || !$('view').hidden) return true;
+    if (el.closest('#tabs')) return false;
     if (el !== document.body && el !== root && !el.closest('#moi,#amis')) return true;   // fenêtres ouvertes par-dessus
     if (el.closest('input[type=range],.caps,[role=dialog]')) return true;   // champs et boutons compris : on peut glisser dessus
     for (; el && el !== document.body; el = el.parentElement)          // bande qui défile déjà de côté
@@ -2787,12 +2815,15 @@ $('tabAmis').onclick = () => show('amis');
       ghost.append(copy); $('account').append(ghost); g.ghost = ghost;   // reste dans #account : mêmes styles
       root.classList.add('paging'); pick(to); g.into = secOf(to);
     } else {
-      g.ghost = snapshot(g.y); skin(g.ghost); root.classList.add('sliding');
-      goTo(to); $('account').style.minHeight = ''; scrollTo(0, 0); g.into = $(current);
-      g.css = g.into.style.cssText; skin(g.into);
-      const pad = parseFloat(getComputedStyle(document.body).paddingTop);
-      if (innerWidth <= 492) Object.assign(g.into.style, { margin: `${-pad}px -16px 0`, padding: `${pad}px 16px 0`, maxWidth: 'none' });
-      g.into.style.minHeight = innerHeight + 'px';
+      const out = $(current), into = $(to ? 'amis' : 'moi'), bs = getComputedStyle(document.body);
+      if (to) { watchFriends(); if (!$('account').hidden) { pick(to); $('account').style.minHeight = ''; } }
+      g.css = [out.style.cssText, into.style.cssText]; g.ghost = out; g.into = into;
+      root.classList.add('sliding');
+      for (const el of [out, into]) {
+        el.hidden = false; skin(el);
+        Object.assign(el.style, { position: 'fixed', inset: '0', margin: '0', maxWidth: 'none', boxSizing: 'border-box', overflow: 'hidden', padding: `${bs.paddingTop} ${bs.paddingRight} ${bs.paddingBottom} ${bs.paddingLeft}` });
+      }
+      out.scrollTop = g.y; into.scrollTop = 0;
       g.dim = document.createElement('div');
       g.dim.style.cssText = 'position:fixed;inset:0;z-index:-1;background:#000;opacity:0;pointer-events:none';
       document.body.append(g.dim);
@@ -2806,10 +2837,11 @@ $('tabAmis').onclick = () => show('amis');
       const k = Math.max(0, Math.min(1, (now - t0) / time));
       paint(from + (to - from) * (1 - Math.pow(1 - k, 3)));
       if (k < 1) return requestAnimationFrame(step);
-      a.ghost.remove();
-      if (a.flat2d) a.into.style.transform = ''; else { a.into.style.cssText = a.css; a.dim.remove(); }
+      if (a.flat2d) { a.ghost.remove(); a.into.style.transform = ''; }
+      else { a.ghost.style.cssText = a.css[0]; a.into.style.cssText = a.css[1]; a.into.hidden = true; a.dim.remove(); }
       root.classList.remove('sliding', 'paging');
-      if (ok) navigator.vibrate?.(8); else { if (a.flat2d) pick(a.from); else goTo(a.from); scrollTo(0, a.y); }
+      if (ok) navigator.vibrate?.(8); else if (a.flat2d) pick(a.from);
+      if (ok && !a.flat2d) show(a.into.id, true); else if (!ok) scrollTo(0, a.y);
       g = null; busy = false;
     };
     requestAnimationFrame(step);
@@ -2820,11 +2852,11 @@ $('tabAmis').onclick = () => show('amis');
     g = null;
     if (e.touches.length !== 1 || settle || blocked(e.target)) return;
     const t = e.touches[0];
-    g = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, cell: e.target.closest('.d') };
+    g = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, cell: e.target.closest('.d'), cap: !!e.target.closest('#tabs') };
   }, { capture: true, passive: true });
   addEventListener('touchmove', e => {
     if (!g || busy) return;
-    const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+    const t = e.touches[0], dx = (t.clientX - g.x0) * (g.cap ? -1 : 1), dy = t.clientY - g.y0;
     g.v = (t.clientX - g.x) / Math.max(e.timeStamp - g.t, 8); g.x = t.clientX; g.t = e.timeStamp;
     if (!g.ghost) {
       if (Math.hypot(dx, dy) < 10) return;                  // petit mouvement : on attend
@@ -2836,13 +2868,13 @@ $('tabAmis').onclick = () => show('amis');
     if (e.cancelable) e.preventDefault();
     e.stopPropagation();
     g.d = dx * g.s; g.flat = Math.abs(dx) > Math.abs(dy);
-    g.p = Math.max(0, Math.min(1, (g.d - 10) / (innerWidth * .85))); paint(g.p);
+    g.p = Math.max(0, Math.min(1, (g.d - 10) / (g.cap ? $('tabs').clientWidth / 2 : innerWidth * .85))); paint(g.p);
   }, { capture: true, passive: false });
   const up = e => {
     if (!g || busy || !e.isTrusted) return;
     if (!g.ghost) { g = null; return; }
     const v = e.timeStamp - g.t > 100 ? 0 : g.v * g.s;
-    finish(e.type === 'touchend' && v > -.2 && g.flat && (g.d >= 50 || (v > .3 && g.d >= 24)));
+    finish(g.cap ? e.type === 'touchend' && g.p >= .4 : e.type === 'touchend' && v > -.2 && g.flat && (g.d >= 50 || (v > .3 && g.d >= 24)));
   };
   addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
 }
@@ -3155,7 +3187,7 @@ const stamp = (who) => 'pompesVu_' + user.uid + '_' + who;
 const seen = who => { let local = 0; try { local = +localStorage.getItem(stamp(who)) || 0; } catch {} return Math.max(local, nc.vu?.[who] || 0); };
 const markSeen = who => { const ms = lastMsg.get(who)?.msg?.ms || 0; if (ncReady && ms > (nc.vu?.[who] || 0)) ncSave({ vu: { [who]: ms } }); try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
 const unread = who => { const m = lastMsg.get(who)?.msg; return !!m && m.from !== user?.uid && m.ms > seen(who); };
-const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, from: x.from, text: String(x.text || ''), audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
+const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, from: x.from, text: String(x.text || ''), photo: String(x.photo || '').startsWith('data:image/') ? x.photo : '', audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
 const paintUnread = () => { if (friends.size) renderList(); paintDots(); };
 
 const mineGroups = () => fs.query(fs.collection(db, 'groups'), fs.where('members', 'array-contains', user.uid));
@@ -3506,13 +3538,16 @@ function rxMenu(b){
 function openChat(id){
   setTimeout(() => { if (chatWith === id) { document.getElementById('cbanner').dataset.key = ''; fireBanner(id); markCerts(); } }, 0);
   closeChat(); chatWith = id;
-  $('cwho').textContent = ''; $('cwho').append(roomFace(id), el('b', '', roomName(id))); if (!isGroup(id)) $('cwho').lastChild.dataset.who = id;
+  $('cwho').textContent = ''; $('cwho').append(roomFace(id), el('b', '', roomName(id)));
+  $('cwho').onclick = isGroup(id) ? null : () => { closeChat(); show('amis', true); openFriend(id); };
   $('cflame').textContent = flameTag(id);
   $('chat').hidden = false; document.documentElement.classList.add('chatting'); fitChat(); markSeen(id);
   startExtras(id);
   chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(100)), { includeMetadataChanges: true }, snap => {
     const list = snap.docs.map(d => ({ ...readMsg(d), pending: !!d.metadata?.hasPendingWrites })).reverse(), box = $('msgs'); let day = '';
     const sig = 's' + list.map(m => m.id + m.ms + m.pending).join(); if (sig === rxSig) return; rxSig = sig;
+    const newest = list.at(-1)?.id, fresh = box.dataset.room === id && box.dataset.last !== newest; box.dataset.room = id; box.dataset.last = newest || '';
+    if (fresh) requestAnimationFrame(() => [...box.querySelectorAll('.bubble')].at(-1)?.classList.add('pop'));
     rxSeen = Math.max(0, ...list.filter(m => !m.pending).map(m => m.ms));
     box.textContent = '';
     if (!list.length) box.append(el('p', 'hint', 'Aucun message. Lance la conversation 👋'));
@@ -3521,7 +3556,7 @@ function openChat(id){
       if (label !== day) box.append(el('p', 'daysep', day = label));
       const own = m.from === user.uid, bubble = el('div', 'bubble' + (own ? ' own' : ''));
       if (!own && isGroup(id)) { const who = el('em', '', groupOf(id)?.names?.[m.from] || 'Membre'); who.dataset.who = m.from; bubble.append(who); }
-      bubble.append(m.audio ? voiceBubble(m) : el('span', '', m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
+      bubble.append(m.audio ? voiceBubble(m) : m.photo ? photoBubble(m) : el('span', '', m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
       bubble.dataset.id = m.id; bubble.dataset.ms = m.ms; if (m.pending) bubble.dataset.pending = 1; box.append(bubble);
     }
     markCerts(); paintExtras();
@@ -3531,6 +3566,32 @@ function openChat(id){
 function closeChat(){ stopExtras(); chatStop?.(); chatStop = null; chatWith = null; $('chat').hidden = true; if (!infoFor) document.documentElement.classList.remove('chatting'); $('msgs').textContent = ''; $('text').value = ''; renderList(); renderGroups(); }
 $('cback').onclick = closeChat;
 $('cinfo').onclick = () => openInfo(chatWith);
+const grow = () => { const t = $('text'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 120) + 'px'; };
+$('text').addEventListener('input', grow);
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('composer').requestSubmit(); } });
+$('composer').addEventListener('submit', () => setTimeout(grow));
+$('composer').addEventListener('pointerdown', e => { if (document.activeElement === $('text') && e.target.closest('button[type=submit],button:not([type])')) e.preventDefault(); });   // le clavier reste ouvert
+$('chat').addEventListener('touchmove', e => { if (!e.target.closest('#msgs,textarea,[role=dialog]') && e.cancelable) e.preventDefault(); }, { passive: false });   // la page ne glisse plus derrière
+function photoBubble(m){
+  const i = el('img', 'mphoto'); i.src = m.photo; i.alt = 'Photo';
+  i.onclick = () => { const v = el('div', 'mview'), big = el('img'); big.src = m.photo; big.alt = 'Photo'; v.append(big); v.onclick = () => v.remove(); $('chat').append(v); };
+  return i;
+}
+$('photobtn').onclick = () => $('photoin').click();
+$('photoin').onchange = async () => {
+  const file = $('photoin').files[0], id = chatWith; $('photoin').value = ''; if (!file || !id) return;
+  try {
+    say('Préparation de la photo…');
+    const url = URL.createObjectURL(file), img = new Image(); img.src = url; await img.decode(); URL.revokeObjectURL(url);
+    let side = 1280, q = .8, data;
+    do {
+      const k = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      data = c.toDataURL('image/jpeg', q); side *= .8; q -= .08;
+    } while (data.length > 400000 && side > 300);
+    await post(id, { from: user.uid, text: '📷 Photo', photo: data, at: fs.serverTimestamp() });
+  } catch { say('Photo illisible.'); }
+};
 $('composer').onsubmit = ev => {
   ev.preventDefault(); const text = $('text').value.trim(), id = chatWith; if (!text || !id) return;
   $('text').value = ''; $('text').focus();
@@ -3552,7 +3613,7 @@ async function post(id, data, text){
 }
 
 // le champ reste au-dessus du clavier de l'iPhone
-function fitChat(){ const v = window.visualViewport; if (!v || $('chat').hidden) return; $('chat').style.height = v.height + 'px'; $('chat').style.top = v.offsetTop + 'px'; $('msgs').scrollTop = $('msgs').scrollHeight; }
+function fitChat(){ const v = window.visualViewport; if (!v || $('chat').hidden) return; const m = $('msgs'), low = m.scrollHeight - m.scrollTop - m.clientHeight < 80; $('chat').style.height = v.height + 'px'; $('chat').style.top = v.offsetTop + 'px'; if (low) m.scrollTop = m.scrollHeight; $('chat').classList.toggle('kb', window.screen.height - v.height > 250); }
 window.visualViewport?.addEventListener('resize', fitChat); window.visualViewport?.addEventListener('scroll', fitChat);
 
 // Sous-onglets
@@ -4156,7 +4217,7 @@ async function runPlan(){
     catch (e) { error = e?.code === 'permission-denied' && noFlame(p.room) ? 'La base refuse l’envoi à ' + roomName(p.room) + ' (pas encore de flamme). Abandonne cette part pour redistribuer ces pompes.' : e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.' : e?.code === 'permission-denied' ? 'Envoi refusé par la base. Les nouvelles règles Firebase sont-elles publiées ?' : 'Connexion interrompue. Rien ne sera envoyé deux fois.'; break; }
   }
   giving = false;
-  if (!error) { lsSet(planKey(), null); if (give) { give.step = 'done'; give.sent = plan.parts; } }
+  if (!error) { lsSet(planKey(), null); if (give) { closeGive(); closeCam(); } say('Pompes envoyées avec succès !'); }
   else if (give) { give.step = 'retry'; give.error = error; }
   paintGive(); paintRest();
 }
@@ -4252,7 +4313,10 @@ function paintGive(){
   const friendsOk = eligibleFriends(), groupsOk = eligibleGroups(), others = ledger.filter(restOf);
   if (give.preset) { const p = give.preset; give.preset = null; if (friendsOk.includes(p) || groupsOk.includes(p)) { give.sel.add(p); resplit(); } }
   if (others.length > 1) { const chips = el('div', 'gchips'); for (const o of others) chips.append(btn(o.id === c.id ? 'on' : '', new Date(o.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + restOf(o), () => { give.sid = o.id; give.custom = false; give.qty = {}; resplit(); paintGive(); })); body.append(chips); }
-  if (friendsOk.length) body.append(btn('gall', 'ENVOYER À TOUS MES AMIS ÉLIGIBLES', () => { give.custom = false; give.sel = new Set(friendsOk); resplit(); give.step = 'check'; paintGive(); }));
+  const all = [...friendsOk, ...groupsOk];
+  if (!give.init && all.length) { give.init = true; all.forEach(k => give.sel.add(k)); resplit(); }
+  if (all.length) body.append(btn('gall', 'Envoyer à tous mes amis et groupes éligibles', () => { give.custom = false; give.sel = new Set(all); resplit(); give.step = 'check'; paintGive(); }));
+  else body.append(el('p', 'hint', 'Aucun ami ni groupe éligible pour le moment.'));
   const mode = btn('gsoft', '', () => { give.custom = !give.custom; if (!give.custom) resplit(); paintGive(); }); mode.id = 'gmode'; body.append(mode);
   const known = allFriends(), extras = [...give.extra].filter(id => known.includes(id) && !friendsOk.includes(id));
   const rows = [...friendsOk, ...groupsOk, ...extras];
