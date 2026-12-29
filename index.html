@@ -3919,15 +3919,12 @@ function ncAdopt(remote){
   if (!user) return;
   const first = !ncReady || Object.keys(ncPending).length;
   const was = JSON.stringify(prefs());
-  const was = JSON.stringify(prefs());
   nc = ncMerge(remote || {}, ncPending); ncReady = true;
-  // choix changés sur un autre appareil : on les renvoie au serveur push
-  if (JSON.stringify(prefs()) !== was) Promise.resolve(pushBusy).then(() => checkPush(true));
   // ancien « Tout marquer comme lu », gardé sur ce téléphone
   if (nc.seen == null) { try { const old = +localStorage.getItem('pompesNotifsLues_' + user.uid); if (old) nc.seen = old; } catch {} }
   ncStore(); if (first) setTimeout(ncFlush);
   paintNotifs(); paintMe();
-  // choix changés sur un autre appareil : on les renvoie au serveur
+  // choix changés sur un autre appareil : on les renvoie au serveur push
   if (JSON.stringify(prefs()) !== was) Promise.resolve(pushBusy).then(() => checkPush(true));
 }
 // une demande disparue (acceptée, refusée, annulée) pourra réapparaître plus tard
