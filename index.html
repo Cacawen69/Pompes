@@ -628,31 +628,7 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
       <button type="button" class="restbtn" hidden></button>
     <div id="requests"></div>
     <div id="list"></div>
-    <section class="card">
-      <h3>MON CODE</h3>
-      <p id="mycode"></p>
-      <p class="hint" id="codehint"></p>
-      <button type="button" class="main" id="enable">Activer le partage pour avoir mon code</button>
-      <button type="button" class="main" id="invite">Envoyer une invitation</button>
-      <button type="button" class="soft" id="copy">Copier mon code</button>
-    </section>
-    <section class="card">
-      <h3>AJOUTER UN AMI</h3>
-      <form id="searchform"><input type="text" id="search" maxlength="30" autocomplete="off" enterkeyhint="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo"><button type="submit" class="soft">Rechercher</button></form>
-      <div id="results"></div>
-      <form id="codeform"><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Code reçu d'un ami" aria-label="Code reçu d'un ami"><button type="submit" class="soft">Ajouter</button></form>
-    </section>
-    <section class="card">
-      <h3>MON PROFIL</h3>
-      <div id="me"></div>
-      <label class="soft file">Changer ma photo<input type="file" id="photo" accept="image/*"></label>
-      <button type="button" class="soft" id="share" aria-pressed="false">Partage désactivé</button>
-      <p class="hint">Activé, tes amis voient ton prénom, ta photo et ta progression. Rien d'autre.</p>
-      <button type="button" class="soft" id="findable" aria-pressed="false">Introuvable par la recherche</button>
-      <p class="hint">Trouvable : seul ton pseudo apparaît dans la recherche.</p>
-      <div id="blocked"></div>
-      <button type="button" class="link" id="logout">Se déconnecter</button>
-    </section>
+    
     </div>
   </div>
 </div>
@@ -761,19 +737,52 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
 #pmnote,#pmsrv{margin:8px 8px 0}
 @media (prefers-reduced-transparency:reduce){#pm{background:var(--card)}}
 </style>
+<style>
+#pm{left:8px;right:8px;top:calc(env(safe-area-inset-top) + 10px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:auto;max-width:460px;margin:0 auto;max-height:none;padding:18px 16px 30px;border-radius:40px;transform:translateY(108%);opacity:1;transition:transform .5s cubic-bezier(.32,.72,0,1)}
+.pmopen #pm{transform:none}
+#pmclose{position:sticky;top:0;float:right;z-index:3;width:auto;height:36px;padding:0 18px;font-size:15px;font-weight:600;background:var(--group);border-radius:99px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.pg{clear:none;animation:pgin .35s cubic-bezier(.32,.72,0,1)}.pg[hidden]{display:none}@keyframes pgin{from{opacity:0;transform:translateX(30px)}}
+#pmhead{clear:both;flex-direction:column;gap:8px;padding-top:4px;text-align:center}#pmhead>label:first-child{width:96px;height:96px;cursor:pointer}#pmhead .ava{width:100%;height:100%;font-size:34px}#pmhead b{font-size:24px}#pmhead div{width:100%}
+#pmphoto{display:block;width:max-content;margin:6px auto 4px;color:#0a84ff;font-weight:600;font-size:15px;cursor:pointer}#photo{position:absolute;width:1px;height:1px;opacity:0}
+.list{margin-top:18px;border-radius:26px;background:var(--group);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge);overflow:hidden}
+html body #pm .list button{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;margin:0;padding:8px 16px;border:0;border-radius:0;box-shadow:none;background:none;color:var(--ink);font:500 16px system-ui;text-align:left}
+#pm .list button+button{border-top:1px solid var(--line)}#pm .list button:active{background:var(--group)}
+.ios em{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;flex:none}.ios svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ios span{flex:1}.ios::after{content:'›';color:var(--mute);font-size:22px}
+html body #pm .list button.sw{font-size:0;justify-content:space-between}.sw::before{font-size:16px}#share::before{content:'Partager mon activité'}#findable::before{content:'Visible dans la recherche'}
+.sw::after{content:'';flex:none;width:51px;height:31px;border-radius:99px;background:radial-gradient(circle 13.5px at 15.5px 50%,#fff 98%,transparent) var(--swoff);transition:background-color .25s}.sw.on::after{background:radial-gradient(circle 13.5px at 35.5px 50%,#fff 98%,transparent) var(--swon)}
+.foot{margin:8px 16px 0;color:var(--mute);font-size:13px;line-height:1.4}
+.pg header{display:flex;align-items:center;gap:12px;margin-bottom:20px;min-height:36px}.pg header b{font-size:20px}.pmback{width:36px;height:36px;padding:0;border-radius:99px;background:var(--group);color:var(--ink);font-size:24px}
+.pg form{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}html body #pm .pg form input,html body #pm .pg form button,html body #pm .pg>.main,html body #pm .pg>.soft{width:100%;min-height:52px;margin:0 0 10px;border-radius:99px}html body #pm .pg form input,html body #pm .pg form button{margin:0}
+#pm #me{display:none}
+#mycode{margin:20px 0 0;text-align:center;font:700 28px ui-monospace,monospace;letter-spacing:.1em}#codehint{text-align:center;margin-bottom:20px}
+html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;border:0;border-radius:99px;background:var(--group);color:#ff3b30;font-weight:600;text-decoration:none}
+#pmmsg{position:sticky;bottom:0;margin:10px 0 0;padding:10px;border-radius:99px;background:var(--ink);color:var(--bg);text-align:center;font-weight:600}#pmmsg:empty{display:none}#pmacc[hidden],#logout[hidden],#pmphoto[hidden]{display:none!important}
+#seg button{position:relative}#seg button.bdot::after,.card.bdot::after{content:'';position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff3b30}
+.card.bdot{position:relative}.card.bdot::after{top:14px;right:14px;width:11px;height:11px}
+#inapp{position:fixed;z-index:60;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border-radius:30px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);text-align:left;-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);box-shadow:0 12px 36px #0004;transform:translateY(-160%);visibility:hidden;transition:transform .45s cubic-bezier(.3,1.3,.5,1),visibility .45s}
+#inapp.show{transform:none;visibility:visible}#inapp>span:nth-child(2){flex:1}#inapp b,#inapp small{display:block}#inapp i{font-style:normal;color:var(--mute);font-size:22px}
+#inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
+</style>
 <div id="pmveil" hidden></div>
 <div id="pm" role="dialog" aria-modal="true" aria-label="Profil et réglages" hidden>
-  <div id="pmhead"><span></span><div><b>Mon profil</b><small></small></div><button type="button" id="pmclose" aria-label="Fermer">×</button></div>
-  <h2>Apparence</h2>
-  <div class="pmgroup" id="pmtheme" role="radiogroup" aria-label="Thème">
+<button type="button" id="pmclose">OK</button>
+<div class="pg" id="pg-main">
+<div id="pmhead"><label for="photo" aria-label="Changer ma photo"></label><div><b>Mon profil</b><small></small></div></div>
+<label for="photo" id="pmphoto">Changer la photo</label><input type="file" id="photo" accept="image/*">
+<div id="pmacc"><div id="me" hidden></div>
+<div class="list"><button type="button" class="ios" data-page="pg-add"><em style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></em><span>Ajouter un ami</span></button><button type="button" class="ios" data-page="pg-code"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg></em><span>Inviter un ami</span></button></div>
+<p class="foot">Ton activité est toujours partagée avec tes amis, et ton pseudo apparaît dans la recherche.</p>
+<div id="blocked"></div></div>
+<div class="list"><button type="button" class="ios" data-page="pg-notif"><em style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/></svg></em><span>Notifications</span></button><button type="button" class="ios" data-page="pg-theme"><em style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18"/></svg></em><span>Apparence</span></button></div>
+<button type="button" id="logout">Se déconnecter</button>
+</div>
+<div class="pg" id="pg-add" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Ajouter un ami</b></header><form id="searchform"><input type="text" id="search" maxlength="30" autocomplete="off" enterkeyhint="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo"><button type="submit" class="soft">Rechercher</button></form><div id="results"></div><form id="codeform"><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Code reçu d'un ami" aria-label="Code reçu d'un ami"><button type="submit" class="soft">Ajouter</button></form></div>
+<div class="pg" id="pg-code" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Inviter un ami</b></header><p id="mycode"></p><p class="foot" id="codehint"></p><button type="button" class="main" id="enable">Activer le partage</button><button type="button" class="main" id="invite">Envoyer une invitation</button><button type="button" class="soft" id="copy">Copier mon code</button></div>
+<div class="pg" id="pg-notif" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Notifications</b></header><div class="pmgroup"><button type="button" class="pmrow" role="switch" id="pmall"><span>Recevoir les notifications</span><i></i></button></div><small id="pmnote"></small><h2>Me prévenir pour</h2><div class="pmgroup" id="pmkinds"></div><small id="pmsrv"></small></div>
+<div class="pg" id="pg-theme" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Apparence</b></header><div class="pmgroup" id="pmtheme" role="radiogroup" aria-label="Thème">
     <button type="button" role="radio" data-t="light"><i>☀︎</i>Clair</button><button type="button" role="radio" data-t="dark"><i>☾</i>Sombre</button><button type="button" role="radio" data-t="auto"><i>◐</i>Auto</button>
-  </div>
-  <h2>Notifications sur ce téléphone</h2>
-  <div class="pmgroup"><button type="button" class="pmrow" role="switch" id="pmall"><span>Recevoir les notifications</span><i></i></button></div>
-  <small id="pmnote"></small>
-  <h2>Me prévenir pour</h2>
-  <div class="pmgroup" id="pmkinds"></div>
-  <small id="pmsrv"></small>
+  </div></div>
+<p id="pmmsg" role="status"></p>
 </div>
 <script>
 {
@@ -784,7 +793,10 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
     if (open) { pm.hidden = veil.hidden = false; pm.offsetWidth; root.classList.add('pmopen'); root.style.overflow = 'hidden'; q('pmclose').focus({ preventScroll: true }); }
     else { root.classList.remove('pmopen'); root.style.overflow = ''; timer = setTimeout(() => pm.hidden = veil.hidden = true, 320); }
   };
-  q('mebtn').onclick = () => toggle(true); q('pmclose').onclick = veil.onclick = () => toggle(false);
+  const page = id => { for (const p of pm.querySelectorAll('.pg')) p.hidden = p.id !== id; pm.scrollTop = 0; };
+  pm.querySelectorAll('[data-page]').forEach(b => b.onclick = () => page(b.dataset.page));
+  pm.querySelectorAll('.pmback').forEach(b => b.onclick = () => page('pg-main'));
+  q('mebtn').onclick = () => { page('pg-main'); toggle(true); }; q('pmclose').onclick = veil.onclick = () => toggle(false);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !pm.hidden) toggle(false); });
   const chosen = () => root.dataset.theme || 'auto', dark = matchMedia('(prefers-color-scheme:dark)');
   const paint = () => {
@@ -2485,7 +2497,7 @@ const $ = id => document.getElementById(id);
 const P = window.pompes;
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 let sayTimer;
-const say = t => { $('amsg').textContent = t; clearTimeout(sayTimer); if (t) sayTimer = setTimeout(() => $('amsg').textContent = '', 4000); };
+const say = t => { $('amsg').textContent = $('pmmsg').textContent = t; clearTimeout(sayTimer); if (t) sayTimer = setTimeout(() => $('amsg').textContent = $('pmmsg').textContent = '', 4000); };
 const fmt = n => n.toLocaleString('fr-FR');
 
 
@@ -2756,6 +2768,7 @@ const pendingCode = () => { try { return localStorage.getItem('pompesInvite') ||
 const clearCode = () => { try { localStorage.removeItem('pompesInvite'); } catch {} };
 
 let fs, au, db, auth, user = null, mine = null, profile = null, links = [], opened = null, stops = [];
+const asked = new Set();   // demandes envoyées, pour signaler leur acceptation
 const friends = new Map();   // uid -> { data, stop, hidden }
 let friendCells = null;
 
@@ -2774,10 +2787,10 @@ function avatar(d){
 function renderList(){
   const box = $('list'); box.textContent = '';
   const ids = [...friends.keys()];
-  if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Envoie ton lien d\u2019invitation.'));
+  if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut de Moi, pour inviter un ami.'));
   for (const id of ids) {
     const f = friends.get(id), d = f.data;
-    const card = el('section', 'card friend');
+    const card = el('section', 'card friend' + (unread(id) ? ' bdot' : ''));
     if (!d) card.append(el('p', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…'));
     else {
       const s = friendStats(d), head = el('div', 'fhead'), bar = el('div', 'bar'), i = el('i');
@@ -2788,7 +2801,8 @@ function renderList(){
         el('p', 'hint', pct(s.share) + ' · ' + s.ok + ' journées validées'));
       const m = lastMsg.get(id)?.msg;
       if (m) { const p = el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi : ' : '') + (m.audio ? '🎙 Message vocal' : m.text)); p.append(el('small', 'when', ' · ' + new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))); card.append(p); }
-      card.append(btn('main', unread(id) ? 'Nouveau message' : 'Message', () => openChat(id)), open);
+      card.classList.toggle('bdot', unread(id));
+    card.append(btn('main', unread(id) ? 'Nouveau message' : 'Message', () => openChat(id)), open);
       open.className = 'soft';
     }
     const rm = el('button', 'link', 'Retirer cet ami'); rm.type = 'button';
@@ -2882,8 +2896,6 @@ async function removeFriend(id){
 
 function paintSharing(){
   const on = !!profile?.sharing, code = on ? mine?.code || '' : '';
-  $('share').textContent = on ? 'Partage activé' : 'Partage désactivé';
-  $('share').classList.toggle('on', on); $('share').setAttribute('aria-pressed', on);
   $('mycode').textContent = code;
   $('codehint').textContent = !on ? 'Ton code apparaît ici dès que le partage est activé.' : code ? 'Donne ce code à un ami, ou envoie-lui une invitation.' : 'Création de ton code…';
   $('enable').hidden = on; $('invite').hidden = $('copy').hidden = !on;
@@ -2892,7 +2904,6 @@ function paintSharing(){
 }
 const setProfile = data => fs.setDoc(fs.doc(db, 'profiles', user.uid), data, { merge: true });
 const toggle = on => setProfile({ sharing: on }).catch(() => say('Impossible de changer le partage.'));
-$('share').onclick = () => toggle(!profile?.sharing);
 $('enable').onclick = () => toggle(true);
 // Rien d'asynchrone avant le partage : l'iPhone ne l'ouvre que juste après le toucher
 $('invite').onclick = () => {
@@ -2977,14 +2988,14 @@ function start(u){
   let asked = false;
   stops.push(fs.onSnapshot(fs.doc(db, 'profiles', u.uid), live, snap => {
     if (!snap.exists()) {
-      if (!snap.metadata.fromCache) setProfile({ name: (wantedName || u.displayName || $('pseudo').value.trim() || 'Sans nom').slice(0, 30), photo: '', sharing: false, total: 0, trial: P.iso() < P.START }).catch(fail);
+      if (!snap.metadata.fromCache) setProfile({ name: (wantedName || u.displayName || $('pseudo').value.trim() || 'Sans nom').slice(0, 30), photo: '', sharing: true, total: 0, trial: P.iso() < P.START }).catch(fail);
       return;
     }
-    profile = snap.data(); paintSharing(); pushMine(); if (!snap.metadata.fromCache) warmCode();
+    profile = snap.data(); if (!profile.sharing && !snap.metadata.fromCache) toggle(true); paintFindable(); paintSharing(); pushMine(); if (!snap.metadata.fromCache) warmCode();
     if (!asked) { asked = true; if (pendingCode()) lookup(pendingCode()); }
   }, fail));
   stops.push(fs.onSnapshot(fs.query(fs.collection(db, 'links'), fs.where('members', 'array-contains', u.uid)),
-    snap => { links = snap.docs.map(d => d.data()); watchFriends(); watchMessages(); renderResults(); }, fail));
+    snap => { const had = new Set(links.flatMap(l => l.members)); links = snap.docs.map(d => d.data()); for (const id of links.flatMap(l => l.members)) if (id !== u.uid && !had.has(id) && asked.delete(id)) setTimeout(() => banner(id, friends.get(id)?.data?.name || 'Nouvel ami', 'a accepté votre demande', friends.get(id)?.data), 1500); watchFriends(); watchMessages(); renderResults(); }, fail));
 }
 
 (async () => {
@@ -3002,7 +3013,7 @@ function start(u){
 
 
 // ───── Social : recherche, demandes, messages, blocage ─────
-let dirEntry = null, incoming = [], outgoing = [], blocked = [], found = [], chatWith = null, chatStop = null, socialStops = [];
+let dirKnown = false, dirEntry = null, incoming = [], outgoing = [], blocked = [], found = [], chatWith = null, chatStop = null, socialStops = [];
 const lastMsg = new Map();   // salon -> { msg, marks, restores, stops }
 const pair = id => [user.uid, id].sort().join('_');
 const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -3015,25 +3026,26 @@ const seen = who => { try { return +localStorage.getItem(stamp(who)) || 0; } cat
 const markSeen = who => { try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
 const unread = who => { const m = lastMsg.get(who)?.msg; return !!m && m.from !== user?.uid && m.ms > seen(who); };
 const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, from: x.from, text: String(x.text || ''), audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
-const paintUnread = () => { $('tabAmis').classList.toggle('dot', !!user && [...lastMsg.keys()].some(unread)); };
+const paintUnread = () => paintDots();
 
 const mineGroups = () => fs.query(fs.collection(db, 'groups'), fs.where('members', 'array-contains', user.uid));
 function socialStart(){
   socialStops.forEach(s => s()); socialStops = [];
   lastMsg.forEach(v => v.stops.forEach(s => s())); lastMsg.clear(); groups = []; admin = false; closeInfo();
-  closeChat(); dirEntry = null; incoming = []; outgoing = []; blocked = []; found = [];
+  closeChat(); dirKnown = false; dirEntry = null; incoming = []; outgoing = []; blocked = []; found = [];
   $('results').textContent = ''; $('search').value = ''; renderRequests(); renderBlocked(); paintFindable(); paintUnread(); renderGroups(); renderFlames();
   if (!user) return;
   const fail = () => say('Messagerie indisponible : les règles Firebase sont-elles à jour ?');
   const watch = (ref, run) => socialStops.push(fs.onSnapshot(ref, run, fail));
   const mineWhere = (col, field) => fs.query(fs.collection(db, col), fs.where(field, '==', user.uid));
   const list = snap => snap.docs.map(d => d.data());
-  watch(mineWhere('requests', 'to'), s => { incoming = list(s); if (!s.metadata?.fromCache) ncPrune(); renderRequests(); });
-  watch(mineWhere('requests', 'from'), s => { outgoing = list(s); renderRequests(); renderResults(); });
+  let askReady = false;
+  watch(mineWhere('requests', 'to'), s => { const had = new Set(incoming.map(r => r.from)); incoming = list(s); if (askReady) for (const r of incoming) if (!had.has(r.from)) banner('amis', r.name, 'souhaite vous ajouter en ami'); askReady = true; setTimeout(paintDots); if (!s.metadata?.fromCache) ncPrune(); renderRequests(); });
+  watch(mineWhere('requests', 'from'), s => { outgoing = list(s); for (const r of outgoing) asked.add(r.to); renderRequests(); renderResults(); });
   watch(mineWhere('blocks', 'by'), s => { blocked = list(s); renderBlocked(); renderResults(); });
   socialStops.push(fs.onSnapshot(mineGroups(), s => { groups = s.docs.map(d => ({ ...d.data(), id: d.id })); watchMessages(); }, fail));
   socialStops.push(fs.onSnapshot(fs.doc(db, 'admins', user.uid), s => { admin = s.exists(); if (infoFor) renderInfo(); }, () => {}));
-  watch(fs.doc(db, 'directory', user.uid), s => { dirEntry = s.exists() ? s.data() : null; paintFindable(); });
+  watch(fs.doc(db, 'directory', user.uid), s => { dirEntry = s.exists() ? s.data() : null; dirKnown = !s.metadata?.fromCache; paintFindable(); });
 }
 
 // ───── Salons : duos (uid de l'ami) et groupes ('g:' + id) ─────
@@ -3062,7 +3074,7 @@ function watchMessages(){
       const fresh = v.ready && m && m.id !== v.msg?.id && m.from !== user.uid;
       v.msg = m; v.ready = true;
       if (chatWith === id) markSeen(id);
-      else if (fresh) say(nameIn(id, m.from) + ' ' + what(m)[1]);
+      else if (fresh) banner(id, nameIn(id, m.from), what(m)[1] + (isGroup(id) ? ' dans ' + roomName(id) : ''), friends.get(isGroup(id) ? m.from : id)?.data);
       paintUnread(); paintRooms();
     }, gone));
     v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => { v.recent = snap.docs.map(readMsg); paintNotifs(); }, () => {}));
@@ -3212,13 +3224,14 @@ function restoreCard(real){
 }
 
 // Trouvable ou non
-const paintFindable = () => { const on = !!dirEntry; $('findable').textContent = on ? 'Trouvable par la recherche' : 'Introuvable par la recherche'; $('findable').classList.toggle('on', on); $('findable').setAttribute('aria-pressed', on); };
-$('findable').onclick = async () => {
-  try {
-    if (dirEntry) await fs.deleteDoc(fs.doc(db, 'directory', user.uid));
-    else await fs.setDoc(fs.doc(db, 'directory', user.uid), { name: profile.name, key: norm(profile.name) });
-  } catch { say('Impossible de changer ce réglage.'); }
-};
+// Visible dans la recherche : inscrit automatiquement, sans réglage
+let listing = false;
+async function paintFindable(){
+  if (!user || !profile || dirEntry !== null && dirEntry.name === profile.name || listing || !dirKnown) return;
+  listing = true;
+  try { await fs.setDoc(fs.doc(db, 'directory', user.uid), { name: profile.name, key: norm(profile.name) }); } catch {}
+  listing = false;
+}
 
 // Recherche et demandes
 $('searchform').onsubmit = async ev => {
@@ -4271,7 +4284,7 @@ function ncHide(animate){
 function ncClose(animate = true){ ncHide(animate); if (history.state?.nc) history.back(); }
 addEventListener('popstate', () => { if (!history.state?.nc) ncHide(false); });
 if (history.state?.nc) history.replaceState(null, '');   // rechargement avec le centre ouvert
-function ncOpenItem(x){ ncClose(false); show('amis'); if (x.go !== 'amis') openChat(x.go); }
+function ncOpenItem(x){ goTo(x.go); }
 nq('bell').onclick = ncShow;
 nq('nclose').onclick = () => ncClose();
 
@@ -4351,6 +4364,7 @@ $('pmall').onclick = async () => {
 };
 function paintMe(){
   const d = profile || {};
+  $('pmacc').hidden = $('logout').hidden = $('pmphoto').hidden = !user;
   for (const box of [$('mebtn'), $('pmhead').firstElementChild]) { box.textContent = ''; box.append(avatar(user ? d : {})); }
   $('pmhead').querySelector('b').textContent = user ? d.name || 'Mon profil' : 'Pas connecté';
   $('pmhead').querySelector('small').textContent = user ? user.email || '' : 'Connecte-toi dans l\u2019onglet Amis.';
@@ -4446,13 +4460,62 @@ let goalTimer = 0;
 function follow(){
   clearInterval(goalTimer); let tries = 0;
   goalTimer = setInterval(() => {
-    if (++tries > 60) return clearInterval(goalTimer);
+    if (++tries > 240) return clearInterval(goalTimer);
     if (!goal || !user || !profile || (goal !== 'amis' && !lastMsg.has(goal))) return;
     const to = goal; goal = null; clearInterval(goalTimer); history.replaceState(null, '', location.pathname);
-    ncClose(false); show('amis'); if (to !== 'amis') openChat(to);
+    goTo(to);
   }, 250);
 }
-navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { goal = e.data.go; follow(); } });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { goal = e.data.go; caches.open('pompes-go').then(c => c.delete('./go')).catch(() => {}); follow(); } });
+// ───── Pastilles, bannières cliquables et navigation directe ─────
+const amisSeg = () => document.querySelector('#seg [data-sec="secFriends"]');
+function paintDots(){
+  if (!user) { $('tabAmis').classList.remove('dot'); document.querySelectorAll('#seg button').forEach(b => b.classList.remove('bdot')); return; }
+  // une demande est « consultée » dès qu'elle est affichée à l'écran
+  if (!$('amis').hidden && !$('secFriends').hidden && ncReady) {
+    const read = Object.fromEntries(incoming.filter(r => !nc.read?.['r:' + r.from]).map(r => ['r:' + r.from, 1]));
+    if (Object.keys(read).length) ncSave({ read });
+  }
+  const asks = incoming.some(r => !nc.read?.['r:' + r.from]), news = [...lastMsg.keys()].filter(unread);
+  const friend = asks || news.some(id => !isGroup(id)), group = news.some(isGroup);
+  $('tabAmis').classList.toggle('dot', friend || group);
+  amisSeg().classList.toggle('bdot', friend);
+  document.querySelector('#seg [data-sec="secGroups"]').classList.toggle('bdot', group);
+}
+new MutationObserver(() => setTimeout(paintDots, 50)).observe($('amis'), { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+
+let bannerTimer = 0;
+function banner(to, name, text, face){
+  if (document.hidden || !$('cam').hidden || chatWith === to) return;
+  let b = $('inapp');
+  if (!b) { b = el('button'); b.id = 'inapp'; b.type = 'button'; document.body.append(b); }
+  const t = el('span'); t.append(el('b', '', name), el('small', '', text));
+  b.replaceChildren(avatar(face || { name }), t, el('i', '', '›'));
+  b.onclick = () => { b.classList.remove('show'); goTo(to); };
+  void b.offsetWidth; b.classList.add('show');
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 6000);
+}
+function goTo(to){
+  for (const [view, close] of [['pm', 'pmclose'], ['pview', 'pclose'], ['pick', 'pickback']]) if (!$(view).hidden) $(close).click();
+  if (fireRoom) closeFire();
+  if (infoFor) closeInfo();
+  if (chatWith && chatWith !== to) closeChat();
+  ncClose(false); show('amis');
+  if (to === 'amis' || !lastMsg.has(to)) { amisSeg().click(); setTimeout(() => $('requests').scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); }
+  else if (chatWith !== to) openChat(to);
+}
+// cible déposée par sw.js : sert quand iOS relance l'appli sans transmettre l'adresse
+async function takePushTarget(){
+  try {
+    const c = await caches.open('pompes-go'), r = await c.match('./go'); if (!r) return;
+    const x = await r.json(); await c.delete('./go');
+    if (x.go && Date.now() - x.t < 120000) { goal = x.go; follow(); }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(takePushTarget, 300); });
+addEventListener('pageshow', takePushTarget);
+takePushTarget();
+
 // ───── Messages vocaux : enregistrés sur l'appareil, envoyés dans le message lui-même (pas de Storage sur le plan gratuit) ─────
 const VMAX = 60, VBARS = 36;
 const vr = { rec: null, chunks: [], stream: null, ctx: null, an: null, peaks: [], t0: 0, timer: 0, blob: null, url: null, dur: 0, mime: '', audio: null };
