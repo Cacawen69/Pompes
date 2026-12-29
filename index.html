@@ -57,25 +57,25 @@ html body .d.pull{position:relative;z-index:2;border-radius:24px}
 <style>
 main[hidden],#amis [hidden]{display:none!important}
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
-/* Capsule « verre liquide » */
-#tabs{--g:0;position:fixed;left:0;right:0;margin:0 auto;width:min(408px,calc(100% - 20px));box-sizing:border-box;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:5;display:flex;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .42s cubic-bezier(.3,1.5,.5,1),box-shadow .3s}
-#tabs.lifted{scale:1.025;box-shadow:inset 0 1px 0 var(--edge),inset 0 -1px 0 var(--edge),0 18px 36px -16px #0008}
-#tabs.r{--base:0px}
-#tabs button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;position:relative;z-index:1;flex:1 1 0;min-width:0;height:46px;margin:0;padding:0;border:0;border-radius:99px;background:none;box-shadow:none;font-size:15px;font-weight:600;white-space:nowrap;color:var(--mute);transition:color .25s,scale .3s cubic-bezier(.3,1.6,.5,1)}
-#tabs button.on{color:var(--bg)}
-#tabs.lifted button{color:var(--mute)}
-#tabs.lifted button.hot{color:var(--ink);scale:1.13}
-#lens{position:absolute;left:0;top:5px;height:46px;width:0;z-index:0;pointer-events:none;border-radius:99px;will-change:transform}
-#tabs.glass #lens{z-index:2}
-#lens i,#lens::before,#lens::after{content:'';position:absolute;inset:0;border-radius:inherit}
-/* pastille au repos */
-#lens::before{background:color-mix(in srgb,var(--ink) 86%,transparent);box-shadow:inset 0 1px 1px #ffffff55,0 4px 14px -6px #0006;opacity:calc(1 - var(--g))}
-/* corps de la bulle : presque transparent, épaisseur sur les bords, profondeur */
-#lens i{opacity:var(--g);background:radial-gradient(60% 45% at calc(34% + var(--sx,0%)) 8%,#ffffff70,transparent 70%),radial-gradient(70% 40% at calc(66% - var(--sx,0%)) 100%,#ffffff45,transparent 72%),linear-gradient(180deg,#ffffff24,#ffffff05 45%,#8ab8ff1c);box-shadow:inset 0 1px 1px #fff,inset 0 -2px 3px #ffffffb0,inset 0 0 12px #ffffff55,inset 7px 0 10px -7px #5ac8ff,inset -7px 0 10px -7px #ff7ad0,0 0 0 .5px #00000026,0 12px 22px -8px #00000059,0 3px 7px -3px #00000040}
-/* liseré irisé */
-#lens::after{opacity:calc(var(--g) * .85);padding:1.5px;background:conic-gradient(from calc(200deg + var(--hue,0deg)),#6fd6ff,#b59bff,#ff8fd0,#ffd27a,#8ff0c0,#6fd6ff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-@media (max-width:350px){#tabs button{font-size:14px}}
-@media (prefers-reduced-transparency:reduce){#tabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}#lens i{background:var(--off)}#tabs.glass #lens{z-index:0}#tabs.lifted button.hot{color:var(--ink)}}
+/* Capsules « verre liquide » : même dessin en bas (#tabs) et en haut d'Amis (#seg) */
+.caps{--g:0;--h:52px;display:flex;box-sizing:border-box;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .42s cubic-bezier(.3,1.5,.5,1),box-shadow .3s}
+.caps.lifted{scale:1.025;box-shadow:inset 0 1px 0 var(--edge),inset 0 -1px 0 var(--edge),0 18px 36px -16px #0008}
+#tabs{position:fixed;left:0;right:0;margin:0 auto;width:min(340px,calc(100% - 32px));bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:5}
+#seg{--h:42px;--pad:4px;position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:6;padding:4px}
+#seg.stuck{margin-right:56px}
+html body .caps button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;position:relative;z-index:1;flex:1 1 0;min-width:0;width:auto;height:var(--h);margin:0;padding:0;border:0;border-radius:99px;background:none;box-shadow:none;font-size:17px;font-weight:600;white-space:nowrap;color:var(--mute);transition:color .25s,scale .3s cubic-bezier(.3,1.6,.5,1)}
+html body #seg button{font-size:15px}
+@media (max-width:350px){html body #seg button{font-size:13px}}
+html body .caps button.on{color:var(--bg)}
+html body .caps.lifted button{color:var(--mute)}
+html body .caps.lifted button.hot{color:var(--ink);scale:1.1}
+.lens{position:absolute;left:0;top:var(--pad,5px);height:var(--h);width:0;z-index:0;pointer-events:none;border-radius:99px;will-change:transform}
+.caps.glass .lens{z-index:2}
+.lens i,.lens::before,.lens::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.lens::before{background:color-mix(in srgb,var(--ink) 86%,transparent);box-shadow:inset 0 1px 1px #ffffff55,0 4px 14px -6px #0006;opacity:calc(1 - var(--g))}
+.lens i{opacity:var(--g);background:radial-gradient(60% 45% at calc(34% + var(--sx,0%)) 8%,#ffffff70,transparent 70%),radial-gradient(70% 40% at calc(66% - var(--sx,0%)) 100%,#ffffff45,transparent 72%),linear-gradient(180deg,#ffffff24,#ffffff05 45%,#8ab8ff1c);box-shadow:inset 0 1px 1px #fff,inset 0 -2px 3px #ffffffb0,inset 0 0 12px #ffffff55,inset 7px 0 10px -7px #5ac8ff,inset -7px 0 10px -7px #ff7ad0,0 0 0 .5px #00000026,0 12px 22px -8px #00000059,0 3px 7px -3px #00000040}
+.lens::after{opacity:calc(var(--g) * .85);padding:1.5px;background:conic-gradient(from calc(200deg + var(--hue,0deg)),#6fd6ff,#b59bff,#ff8fd0,#ffd27a,#8ff0c0,#6fd6ff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@media (prefers-reduced-transparency:reduce){.caps{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}.lens i{background:var(--off)}.caps.glass .lens{z-index:0}}
 html.sliding{overflow-x:hidden}
 html.sliding main{pointer-events:none;will-change:transform,opacity,filter}
 html body .d.liquid{position:relative;z-index:4;transition:none;border-color:transparent;background:color-mix(in srgb,var(--off) 38%,transparent);-webkit-backdrop-filter:blur(3px) saturate(190%) brightness(1.08);backdrop-filter:blur(3px) saturate(190%) brightness(1.08);box-shadow:inset 0 2px 5px #ffffffb0,inset 0 -5px 10px -3px #ffffff55,inset 3px 0 7px -3px #7fd4ff90,inset -3px 0 7px -3px #ff8fd890,0 14px 26px -10px #0007,0 0 16px -3px #8ab8ff66}
@@ -134,10 +134,6 @@ html body #composer input{flex:1;width:auto;min-width:0;height:44px;font:17px sy
 .bubble small{display:block;text-align:right;color:var(--mute);font-size:11px}
 #grouplist,#flamelist,.sec{display:flex;flex-direction:column;gap:12px}
 #groupform input{width:100%}
-#seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:99px;background:var(--off)}
-#seg::before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:99px;background:var(--card);box-shadow:0 2px 8px -3px #0005;transform:translateX(calc(var(--i,0)*100% + var(--dx,0px)));transition:transform .4s cubic-bezier(.32,.72,0,1)}
-html body #seg button{position:relative;height:38px;background:none;box-shadow:none;border:0;color:var(--mute);font-size:15px}
-html body #seg button.on{color:var(--ink)}
 .flame{font:700 18px var(--num);white-space:nowrap}
 .warn{color:#e8590c;font-weight:700}
 #amis button.flamerow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 18px;text-align:left;color:var(--ink)}
@@ -538,7 +534,7 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
   </form>
   <div id="account" hidden>
     <section class="card" id="ask" hidden><p id="asktext"></p><button type="button" class="main" id="accept">Accepter et partager</button><button type="button" class="link" id="refuse">Refuser</button></section>
-    <div id="seg" role="tablist"><button type="button" class="on" data-sec="secFriends">Amis</button><button type="button" data-sec="secGroups">Groupes</button><button type="button" data-sec="secFlames">Flammes 🔥</button></div>
+    <div id="seg" class="caps" role="tablist"><button type="button" class="on" data-sec="secFriends">Amis</button><button type="button" data-sec="secGroups">Groupes</button><button type="button" data-sec="secFlames">Flammes 🔥</button></div>
     <div id="secGroups" class="sec" hidden>
       <div id="grouplist"></div>
       <section class="card"><h3>NOUVEAU GROUPE</h3><form id="groupform"><input type="text" id="gname" maxlength="30" autocomplete="off" placeholder="Nom du groupe" aria-label="Nom du groupe"><button type="submit" class="main">Créer le groupe</button></form></section>
@@ -649,7 +645,7 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
   </div></div>
   <div id="nundo" role="status" hidden><span></span><button type="button">Annuler</button></div>
 </div>
-<nav id="tabs" aria-label="Navigation"><span id="lens" aria-hidden="true"><i></i></span><button type="button" id="tabMoi" class="on">Moi</button><button type="button" id="tabAmis">Amis</button><button type="button" id="tabGroupes">Groupes</button><button type="button" id="tabFlammes">Flammes</button></nav>
+<nav id="tabs" class="caps" aria-label="Navigation"><button type="button" id="tabMoi" class="on">Moi</button><button type="button" id="tabAmis">Amis</button></nav>
 <div id="pop" hidden role="alertdialog" aria-labelledby="poptitle"><div><span id="popicon"></span><strong id="poptitle"></strong><p id="poptext"></p></div></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -2127,154 +2123,126 @@ const say = t => { $('amsg').textContent = t; clearTimeout(sayTimer); if (t) say
 const fmt = n => n.toLocaleString('fr-FR');
 
 
-// Capsule à glissement élastique : le doigt entraîne la bulle, le relâchement choisit l'onglet.
-// Un simple tap ne change rien au comportement des boutons ; le défilement vertical reste libre.
-function pillDrag(box, step, idx, pick){
-  let x0 = 0, y0 = 0, base = 0, pid = null, locked = false, moved = false;
-  box.style.touchAction = 'pan-y';
-  const max = () => (box.children.length - 1) * step();
-  box.addEventListener('pointerdown', e => { if (e.button > 0) return; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; base = idx() * step(); locked = false; moved = false; });
-  box.addEventListener('pointermove', e => {
-    if (pid !== e.pointerId) return;
-    const dx = e.clientX - x0, dy = e.clientY - y0;
-    if (!locked) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx)) { pid = null; return; }   // geste vertical : on laisse défiler
-      locked = moved = true; box.classList.add('drag'); box.setPointerCapture(e.pointerId);
-    }
-    let p = base + dx;
-    if (p < 0) p *= .3; else if (p > max()) p = max() + (p - max()) * .3;   // élastique aux bords
-    box.style.setProperty('--dx', (p - base) + 'px');
-  });
-  const end = e => {
-    if (pid !== e.pointerId) return; pid = null;
-    if (!locked) return;
-    locked = false; box.classList.remove('drag'); box.style.removeProperty('--dx');
-    const p = base + (e.clientX - x0);
-    const i = Math.max(0, Math.min(box.children.length - 1, Math.round(p / step())));
-    // le clic qui suit le relâchement est avalé ; la bascule se fait juste après
-    setTimeout(() => { moved = false; pick(i); }, 0);
-  };
-  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
-  // après un glissement, le relâchement ne doit pas déclencher un clic
-  box.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-}
-
-// ── Capsule du bas : Moi · Amis · Groupes · Flammes ──
-// Amis, Groupes et Flammes sont les trois sections de la page Amis (la barre #seg du haut).
-const navTabs = [$('tabMoi'), $('tabAmis'), $('tabGroupes'), $('tabFlammes')];
-const secIndex = () => Math.max(0, [...$('seg').children].findIndex(b => b.classList.contains('on')));
-const navIndex = () => current === 'moi' ? 0 : 1 + secIndex();
+// ── Capsules « verre liquide » (bas : Moi · Amis ; haut : Amis · Groupes · Flammes) ──
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-// ressort : x = position, w = largeur, g = transformation en bulle (0 à 1)
-const lens = { x: 0, vx: 0, tx: 0, w: 0, g: 0, vg: 0, tg: 0, held: false, frame: 0, last: 0 };
-
-function paintLens(){
-  const speed = calm() ? 0 : Math.min(Math.abs(lens.vx) / 2600, .2), g = lens.g;
-  $('lens').style.width = lens.w + 'px';
-  $('lens').style.transform = `translateX(${lens.x}px) scale(${(1 + .12 * g) * (1 + speed)},${(1 + .26 * g) * (1 - speed * .55)})`;
-  $('tabs').style.setProperty('--g', Math.max(0, Math.min(1, g)).toFixed(3));
-  $('tabs').style.setProperty('--sx', Math.max(-18, Math.min(18, -lens.vx / 45)).toFixed(1) + '%');
-  $('tabs').style.setProperty('--hue', (lens.x * .9).toFixed(0) + 'deg');
-  $('tabs').classList.toggle('glass', g > .35);
-}
-function stepLens(now){
-  const dt = Math.min((now - lens.last) / 1000, .032); lens.last = now;
-  const k = lens.held ? 700 : 340, c = lens.held ? 42 : 27;   // sous le doigt : vif ; relâché : souple
-  for (let i = 0; i < 4; i++) {
-    const h = dt / 4;
-    lens.vx += (k * (lens.tx - lens.x) - c * lens.vx) * h; lens.x += lens.vx * h;
-    lens.vg += (420 * (lens.tg - lens.g) - 28 * lens.vg) * h; lens.g += lens.vg * h;
-  }
-  const still = Math.abs(lens.tx - lens.x) < .15 && Math.abs(lens.vx) < 4 && Math.abs(lens.tg - lens.g) < .004 && Math.abs(lens.vg) < .05;
-  if (still) { lens.x = lens.tx; lens.g = lens.tg; lens.vx = lens.vg = 0; }
-  paintLens();
-  lens.frame = still ? 0 : requestAnimationFrame(stepLens);
-}
-function runLens(){
-  if (calm()) { lens.x = lens.tx; lens.g = lens.tg; lens.vx = lens.vg = 0; paintLens(); return; }
-  if (!lens.frame) { lens.last = performance.now(); lens.frame = requestAnimationFrame(stepLens); }
-}
-function syncNav(snap){
-  const i = navIndex(), b = navTabs[i];
-  navTabs.forEach((t, k) => { t.classList.toggle('on', k === i); if (k === i) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-  if (lens.held || !b.offsetWidth) return;
-  const first = !lens.w;
-  lens.w = b.offsetWidth; lens.tx = b.offsetLeft;
-  if (snap || first) { lens.x = lens.tx; lens.vx = 0; paintLens(); } else runLens();
-}
-function goNav(i){
-  const before = navIndex(), inside = current === 'amis';
-  if (i === 0) return show('moi');
-  const seg = $('seg').children[i - 1];
-  if (!inside) { seg.click(); show('amis'); return; }
-  show('amis');                       // ferme une fiche ami ouverte et remonte en haut
-  if (i === before) return;
-  seg.click();
-  const sec = $(seg.dataset.sec), dir = i > before ? 1 : -1;
-  if (!calm()) sec.animate?.([{ transform: `translateX(${46 * dir}px) scale(.98)`, opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' });
-}
-
-// Geste : appui maintenu, puis glissement horizontal. Une seule rubrique à la fois.
-// Toucher bref = comportement normal des boutons ; mouvement avant la fin de l'appui = rien (le défilement reste libre).
-{
-  const nav = $('tabs'), HOLD = 300, SLOP = 9;
+const capsules = [];
+function capsule(box){
+  const tabs = [...box.querySelectorAll('button')], glass = el('span', 'lens');
+  glass.setAttribute('aria-hidden', 'true'); glass.append(el('i')); box.prepend(glass);
+  // ressort : x = position, w = largeur, g = transformation en bulle (0 à 1)
+  const l = { x: 0, vx: 0, tx: 0, w: 0, g: 0, vg: 0, tg: 0, frame: 0, last: 0 };
+  const index = () => Math.max(0, tabs.findIndex(t => t.classList.contains('on')));
   let g = null, swallow = 0;
-  const hot = i => navTabs.forEach((t, k) => t.classList.toggle('hot', k === i));
-  const aim = () => {   // rubrique visée : la voisine au-delà de la moitié du chemin, jamais plus loin
-    const dx = g.x - g.x0, dy = g.y - g.y0, step = lens.w;
-    if (Math.abs(dx) < step * .5 || Math.abs(dx) < Math.abs(dy)) return g.from;
-    return Math.max(0, Math.min(navTabs.length - 1, g.from + Math.sign(dx)));
+  const paint = () => {
+    const speed = calm() ? 0 : Math.min(Math.abs(l.vx) / 2600, .18);
+    glass.style.width = l.w + 'px';
+    glass.style.transform = `translateX(${l.x}px) scale(${(1 + .07 * l.g) * (1 + speed)},${(1 + .2 * l.g) * (1 - speed * .55)})`;
+    box.style.setProperty('--g', Math.max(0, Math.min(1, l.g)).toFixed(3));
+    box.style.setProperty('--sx', Math.max(-18, Math.min(18, -l.vx / 45)).toFixed(1) + '%');
+    box.style.setProperty('--hue', (l.x * .9).toFixed(0) + 'deg');
+    box.classList.toggle('glass', l.g > .35);
+  };
+  const step = now => {
+    const dt = Math.min((now - l.last) / 1000, .032); l.last = now;
+    const k = g?.armed ? 800 : 340, c = g?.armed ? 46 : 27;   // sous le doigt : vif ; relâché : souple
+    for (let i = 0; i < 4; i++) {
+      const h = dt / 4;
+      l.vx += (k * (l.tx - l.x) - c * l.vx) * h; l.x += l.vx * h;
+      l.vg += (420 * (l.tg - l.g) - 28 * l.vg) * h; l.g += l.vg * h;
+    }
+    const still = Math.abs(l.tx - l.x) < .15 && Math.abs(l.vx) < 4 && Math.abs(l.tg - l.g) < .004 && Math.abs(l.vg) < .05;
+    if (still) { l.x = l.tx; l.g = l.tg; l.vx = l.vg = 0; }
+    paint();
+    l.frame = still ? 0 : requestAnimationFrame(step);
+  };
+  const run = () => {
+    if (calm()) { l.x = l.tx; l.g = l.tg; l.vx = l.vg = 0; paint(); return; }
+    if (!l.frame) { l.last = performance.now(); l.frame = requestAnimationFrame(step); }
+  };
+  const sync = snap => {
+    const i = index(), b = tabs[i];
+    tabs.forEach((t, k) => { if (k === i) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    if (g?.armed || !b.offsetWidth) return;
+    const first = !l.w;
+    l.w = b.offsetWidth; l.tx = b.offsetLeft;
+    if (snap || first) { l.x = l.tx; l.vx = 0; paint(); } else run();
+  };
+
+  // Geste : un glissement horizontal prend la bulle tout de suite, un appui maintenu aussi.
+  // Toucher bref = clic normal ; mouvement vertical = la page défile. Une seule rubrique par geste.
+  const hot = i => tabs.forEach((t, k) => t.classList.toggle('hot', k === i));
+  const aim = () => {
+    const dx = g.x - g.x0, dy = g.y - g.y0;
+    const flick = Math.abs(dx) > 18 && Math.abs(g.v) > .35 && Math.sign(g.v) === Math.sign(dx);
+    if (!(flick || Math.abs(dx) > Math.min(l.w * .45, 46)) || Math.abs(dx) < Math.abs(dy)) return g.from;
+    return Math.max(0, Math.min(tabs.length - 1, g.from + Math.sign(dx)));
   };
   const arm = () => {
-    if (!g) return;
-    syncNav(true);
-    g.armed = true; g.x0 = g.x; g.y0 = g.y; g.from = navIndex(); g.base = lens.x;
-    lens.held = true; lens.tg = 1; nav.classList.add('lifted'); hot(g.from); runLens();
-    try { nav.setPointerCapture(g.id); } catch {}
-    navigator.vibrate?.(12);
+    if (!g || g.armed) return;
+    clearTimeout(g.timer); sync(true);
+    g.armed = true; g.from = index(); g.base = l.x;
+    l.tg = 1; box.classList.add('lifted'); hot(g.from); run();
+    try { box.setPointerCapture(g.id); } catch {}
   };
-  const release = commit => {
-    if (!g) return;
-    const cur = g; clearTimeout(cur.timer);
-    const to = cur.armed && commit ? aim() : cur.from;
-    g = null;
-    if (!cur.armed) return;
-    swallow = performance.now() + 450;    // pas de clic parasite après un appui long
-    lens.held = false; lens.tg = 0; nav.classList.remove('lifted'); hot(-1);
-    if (to !== cur.from) { navigator.vibrate?.(8); goNav(to); }
-    syncNav(); runLens();
-  };
-  nav.addEventListener('pointerdown', e => {
-    if (!e.isPrimary) return release(false);      // second doigt : on annule
-    if (e.button > 0) return;
-    release(false); swallow = 0;
-    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, armed: false, timer: setTimeout(arm, HOLD) };
-  });
-  addEventListener('pointermove', e => {
-    if (!g || e.pointerId !== g.id) return;
-    g.x = e.clientX; g.y = e.clientY;
-    if (!g.armed) {
-      if (Math.hypot(g.x - g.x0, g.y - g.y0) > SLOP) { clearTimeout(g.timer); g = null; swallow = performance.now() + 450; }
-      return;
-    }
-    const at = k => navTabs[Math.max(0, Math.min(navTabs.length - 1, k))].offsetLeft;
+  const drag = () => {
+    const at = k => tabs[Math.max(0, Math.min(tabs.length - 1, k))].offsetLeft;
     const lo = at(g.from - 1), hi = at(g.from + 1), give = over => 12 * (1 - Math.exp(-over / 55));   // butée élastique
     let p = g.base + (g.x - g.x0);
     if (p < lo) p = lo - give(lo - p); else if (p > hi) p = hi + give(p - hi);
-    lens.tx = p; hot(aim()); runLens();
+    l.tx = p; hot(aim()); run();
+  };
+  const release = commit => {
+    if (!g) return;
+    clearTimeout(g.timer);
+    if (!g.armed) { g = null; return; }
+    const from = g.from, to = commit ? aim() : from;
+    g = null; swallow = performance.now() + 450;    // pas de clic parasite après le geste
+    l.tg = 0; box.classList.remove('lifted'); hot(-1);
+    if (to !== from) { navigator.vibrate?.(8); tabs[to].click(); }
+    sync(); run();
+  };
+  box.addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return release(false);      // second doigt : on annule
+    if (e.button > 0) return;
+    release(false); swallow = 0;
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, armed: false, timer: setTimeout(arm, 200) };
   });
-  addEventListener('pointerup', e => { if (g && e.pointerId === g.id) { g.x = e.clientX; g.y = e.clientY; release(true); } });
+  addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    g.v = (e.clientX - g.x) / Math.max(e.timeStamp - g.t, 8); g.t = e.timeStamp;
+    g.x = e.clientX; g.y = e.clientY;
+    if (!g.armed) {
+      const ax = Math.abs(g.x - g.x0), ay = Math.abs(g.y - g.y0);
+      if (ax > 5 && ax > ay * 1.2) arm();
+      else { if (ay > 7) { clearTimeout(g.timer); g = null; swallow = performance.now() + 450; } return; }
+    }
+    drag();
+  });
+  addEventListener('pointerup', e => {
+    if (!g || e.pointerId !== g.id) return;
+    if (e.timeStamp - g.t > 100) g.v = 0;       // doigt arrêté avant de lâcher : pas un coup sec
+    g.x = e.clientX; g.y = e.clientY; release(true);
+  });
   addEventListener('pointercancel', e => { if (g && e.pointerId === g.id) release(false); });
   addEventListener('blur', () => release(false));
   document.addEventListener('visibilitychange', () => release(false));
-  // une fois la bulle prise, iOS ne doit plus faire défiler la page
-  nav.addEventListener('touchmove', e => { if (g?.armed && e.cancelable) e.preventDefault(); }, { passive: false });
-  nav.addEventListener('click', e => { if (e.detail && performance.now() < swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
-  navTabs.forEach((t, i) => t.onclick = () => goNav(i));
-  new ResizeObserver(() => syncNav(true)).observe(nav);
+  box.addEventListener('touchmove', e => { if (g?.armed && e.cancelable) e.preventDefault(); }, { passive: false });
+  box.addEventListener('click', e => { if (e.detail && performance.now() < swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
+  new ResizeObserver(() => sync(true)).observe(box);
+  capsules.push(sync);
 }
+function syncNav(){
+  $('tabMoi').classList.toggle('on', current === 'moi'); $('tabAmis').classList.toggle('on', current === 'amis');
+  capsules.forEach(sync => sync());
+}
+capsule($('tabs')); capsule($('seg'));
+// la capsule du haut reste accrochée en défilant, et laisse alors la place à la cloche
+addEventListener('scroll', () => {
+  const seg = $('seg'); if (!seg.offsetParent) return;
+  seg.classList.toggle('stuck', scrollY > 0 && seg.getBoundingClientRect().top <= parseFloat(getComputedStyle(seg).top) + .5);
+}, { passive: true });
 
+// Onglets : glissement horizontal entre les deux espaces
 // Onglets : glissement horizontal entre les deux espaces
 let current = 'moi', settle = null;
 function show(tab){
@@ -2296,6 +2264,9 @@ function show(tab){
   const done = () => { if (settle !== done) return; settle = null; out.hidden = true; out.removeAttribute('style'); anims.forEach(a => a.cancel()); root.classList.remove('sliding'); };
   settle = done; anims[1].onfinish = done;
 }
+
+$('tabMoi').onclick = () => show('moi');
+$('tabAmis').onclick = () => show('amis');
 
 // Invitation reçue par lien
 const fromLink = new URLSearchParams(location.search).get('ami');
@@ -2879,13 +2850,18 @@ function fitChat(){ const v = window.visualViewport; if (!v || $('chat').hidden)
 window.visualViewport?.addEventListener('resize', fitChat); window.visualViewport?.addEventListener('scroll', fitChat);
 
 // Sous-onglets
-for (const b of $('seg').children) b.onclick = () => {
-  for (const x of $('seg').children) x.classList.toggle('on', x === b);
-  $('seg').style.setProperty('--i', [...$('seg').children].indexOf(b));
+const segTabs = [...$('seg').querySelectorAll('button')];
+segTabs.forEach((b, i) => b.onclick = () => {
+  const before = segTabs.findIndex(x => x.classList.contains('on'));
+  segTabs.forEach(x => x.classList.toggle('on', x === b));
   for (const sec of ['secFriends', 'secGroups', 'secFlames']) $(sec).hidden = sec !== b.dataset.sec;
   syncNav();
-};
-pillDrag($('seg'), () => $('seg').children[0].offsetWidth, () => [...$('seg').children].findIndex(b => b.classList.contains('on')), i => $('seg').children[i].click());
+  if (i === before) return;
+  const sec = $(b.dataset.sec), dir = i > before ? 1 : -1;
+  const gap = sec.getBoundingClientRect().top - $('seg').getBoundingClientRect().bottom - 12;
+  if (gap < 0) scrollBy(0, gap);      // revient au début de la nouvelle rubrique
+  if (!calm()) sec.animate?.([{ transform: `translateX(${46 * dir}px) scale(.98)`, opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' });
+});
 setInterval(() => { if (user && fs && !document.hidden) paintRooms(); }, 60000);
 // ───── Catalogue : 17 marques, modèles réels ─────
 const PAINT = ['c0392b','1f618d','ecf0f1','17202a','f1c40f','1e8449','aab7b8','d35400','512e5f','117864'];
