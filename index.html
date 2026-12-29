@@ -4002,16 +4002,16 @@ function shot(t,level=0){
 const flameArt=(t,level=0)=>'<img class="ff" alt="" draggable="false" src="'+shot(t,level)+'">';
 function flame3d(box){
   const cv=document.createElement('canvas'), draw=rig(cv); box.textContent=''; box.append(cv);
-  let t=0,level=0,yaw=0,pitch=.04,speed=0,raf=0,last=0,drag=null,moved=0,tapped=0,scale=1,slow=0;
-  const loop=now=>{ raf=requestAnimationFrame(loop); const dt=now-last; if(dt<32||document.documentElement.matches('.sliding,.paging'))return; last=now;
+  let moveAt=0,t=0,level=0,yaw=0,pitch=.04,speed=0,raf=0,last=0,drag=null,moved=0,tapped=0,scale=1,slow=0;
+  const loop=now=>{ raf=requestAnimationFrame(loop); const dt=now-last; if((dt<32&&!drag)||document.documentElement.matches('.sliding,.paging'))return; last=now;
     slow=dt>55&&dt<500?slow+1:0; if(slow>8&&scale>.45){ scale*=.8; slow=0; }          // iPhone modeste : on allège un peu
     if(!drag){ yaw+=speed; speed*=.92; }
     const s=Math.round(Math.min(1200,cv.clientWidth*Math.min(3,devicePixelRatio||1))*scale); if(s&&cv.width!==s)cv.width=cv.height=s;
     const c=now%4300; draw?.(t,level,yaw,pitch,now/1000%600,c<170?Math.abs(c-85)/85:1); };
   cv.style.touchAction='none';
   cv.onpointerdown=e=>{ drag=[e.clientX,e.clientY]; moved=0; speed=0; cv.setPointerCapture(e.pointerId); };
-  cv.onpointermove=e=>{ if(!drag)return; const x=e.clientX-drag[0], y=e.clientY-drag[1]; moved+=Math.abs(x)+Math.abs(y); speed=-x*.012; yaw+=speed; pitch=Math.max(-.4,Math.min(.55,pitch+y*.006)); drag=[e.clientX,e.clientY]; };
-  cv.onpointerup=()=>{ drag=null; if(moved>8)return; speed=0; const now=Date.now();
+  cv.onpointermove=e=>{ if(!drag)return; const x=e.clientX-drag[0], y=e.clientY-drag[1]; moved+=Math.abs(x)+Math.abs(y); speed=-x*.012; yaw+=speed; pitch=Math.max(-.4,Math.min(.55,pitch-y*.006)); drag=[e.clientX,e.clientY]; moveAt=e.timeStamp; };
+  cv.onpointerup=e=>{ drag=null; if(e.timeStamp-moveAt>90)speed=0; if(moved>8)return; speed=0; const now=Date.now();
     if(now-tapped<320){ yaw=0; pitch=.04; } tapped=now; navigator.vibrate?.(8);
     cv.animate([{transform:'none'},{transform:'scale(1.1,.88)'},{transform:'translateY(-14px) scale(.95,1.07)'},{transform:'none'}],{duration:550}); };
   cv.onpointercancel=()=>drag=null;
