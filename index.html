@@ -763,6 +763,7 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #inapp.show{transform:none;visibility:visible}#inapp>span:nth-child(2){flex:1}#inapp b,#inapp small{display:block}#inapp i{font-style:normal;color:var(--mute);font-size:22px}
 #inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
 </style>
+<style>#pm .pmh{margin:14px 16px 6px;font-size:13px;font-weight:600;color:var(--mute);text-align:left}</style>
 <div id="pmveil" hidden></div>
 <div id="pm" role="dialog" aria-modal="true" aria-label="Profil et réglages" hidden>
 <button type="button" id="pmclose">OK</button>
@@ -770,9 +771,11 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 <div id="pmhead"><label for="photo" aria-label="Changer ma photo"></label><div><b>Mon profil</b><small></small></div></div>
 <label for="photo" id="pmphoto">Changer la photo</label><input type="file" id="photo" accept="image/*">
 <div id="pmacc"><div id="me" hidden></div>
+<h3 class="pmh">Amis</h3>
 <div class="list"><button type="button" class="ios" data-page="pg-add"><em style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></em><span>Ajouter un ami</span></button><button type="button" class="ios" data-page="pg-code"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg></em><span>Inviter un ami</span></button></div>
 <p class="foot">Ton activité est toujours partagée avec tes amis, et ton pseudo apparaît dans la recherche.</p>
 <div id="blocked"></div></div>
+<h3 class="pmh">Réglages</h3>
 <div class="list"><button type="button" class="ios" data-page="pg-notif"><em style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/></svg></em><span>Notifications</span></button><button type="button" class="ios" data-page="pg-theme"><em style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18"/></svg></em><span>Apparence</span></button></div>
 <button type="button" id="logout">Se déconnecter</button>
 </div>
@@ -4461,7 +4464,7 @@ function follow(){
   clearInterval(goalTimer); let tries = 0;
   goalTimer = setInterval(() => {
     if (++tries > 240) return clearInterval(goalTimer);
-    if (!goal || !user || !profile || (goal !== 'amis' && !lastMsg.has(goal))) return;
+    if (!goal || !user || !profile || (goal !== 'amis' && !lastMsg.has(goal.split('~')[0]))) return;
     const to = goal; goal = null; clearInterval(goalTimer); history.replaceState(null, '', location.pathname);
     goTo(to);
   }, 250);
@@ -4495,7 +4498,16 @@ function banner(to, name, text, face){
   void b.offsetWidth; b.classList.add('show');
   clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 6000);
 }
-function goTo(to){
+// fait défiler jusqu'à la certification touchée dans la notification
+function showCert(room, mid, tries = 0){
+  if (chatWith !== room || tries > 40) return;
+  const b = [...$('msgs').querySelectorAll('[data-id]')].find(n => n.dataset.id === mid);
+  if (!b) return setTimeout(() => showCert(room, mid, tries + 1), 250);
+  setTimeout(() => { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); b.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 700, delay: 350 }); }, 500);
+}
+function goTo(target){
+  const [to, mid] = target.split('~');
+  if (mid) setTimeout(() => showCert(to, mid), 0);
   for (const [view, close] of [['pm', 'pmclose'], ['pview', 'pclose'], ['pick', 'pickback']]) if (!$(view).hidden) $(close).click();
   if (fireRoom) closeFire();
   if (infoFor) closeInfo();
