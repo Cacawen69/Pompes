@@ -134,7 +134,7 @@ html body .d.part.liquid{background:color-mix(in srgb,var(--partbg) 52%,transpar
 #amis button.soft.on{background:var(--okbg);color:var(--ok)}
 #amis button.link{display:block;margin:8px auto 0;background:none;color:var(--mute);font:14px system-ui;text-decoration:underline;padding:6px}
 .hint{color:var(--mute);font-size:14px}
-#amsg{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:6;padding:12px;border-radius:18px;background:var(--ink);color:var(--bg);text-align:center;font-size:15px;pointer-events:none}
+#amsg{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:45;padding:12px;border-radius:18px;background:var(--ink);color:var(--bg);text-align:center;font-size:15px;pointer-events:none}
 #amsg:empty{display:none}
 .fhead,#me{display:flex;align-items:center;gap:10px}
 .fhead b,#me b{flex:1;font-size:19px}
@@ -408,7 +408,9 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 /* ── Distribution des pompes certifiées ── */
 .restbtn{width:100%;min-height:46px;margin-top:10px;border:1px solid var(--edge);border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line),inset 3px 0 8px -5px #7fd4ff,inset -3px 0 8px -5px #ff8fd8;color:var(--ink);font-weight:700}
 .restbtn[hidden]{display:none}
-#cam .big2.ghost{background:#ffffff1f;color:#fff}
+#cam #camsend[hidden]{display:none}
+#cam #camok{margin-top:12px;height:52px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;box-shadow:inset 0 1px 0 #ffffff26;color:#d1d1d6;font-weight:600;font-size:16px;transition:transform .2s,background .2s}
+#cam #camok:active{transform:scale(.96);background:#ffffff26}
 #give{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:35;display:flex;flex-direction:column;color:var(--ink);background:radial-gradient(70% 38% at 4% 0%,color-mix(in srgb,var(--c1) 75%,transparent),transparent 70%),radial-gradient(60% 40% at 100% 20%,color-mix(in srgb,var(--c2) 75%,transparent),transparent 70%),var(--bg);animation:petin .32s cubic-bezier(.32,.72,0,1)}
 #give[hidden]{display:none}
 .giving{overflow:hidden}
@@ -422,12 +424,7 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 #glist h2{text-align:center;margin-top:10px;font:700 24px var(--num)}
 #glist h3{margin:18px 4px 8px;font-size:12px;color:var(--mute);letter-spacing:.06em}
 #glist p{text-align:center;margin-top:8px}
-.ghero{display:flex;flex-direction:column;align-items:center;padding:6px 0}
-.gbig{font:700 64px/1 var(--num);font-variant-numeric:tabular-nums}
-.ghero small{color:var(--mute);margin-top:2px}
-.gavail{font-weight:700}
-.gall,.gmain,.gsoft{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:99px;font-weight:700}
-.gall{background:linear-gradient(100deg,#dff3ff,#f7e6ff 55%,#e6fff1);color:#10231a;box-shadow:inset 0 1px 1px #fff,0 6px 18px -8px #0005;font-size:14px}
+.gmain,.gsoft{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:99px;font-weight:700}
 .gmain{background:var(--ink);color:var(--bg)}
 .gmain:disabled{opacity:.4}
 .gsoft{background:var(--off);color:var(--ink);min-height:44px;font-size:14px}
@@ -442,9 +439,11 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 .gstep{width:38px;height:44px;border:0;border-radius:16px;background:var(--off);color:var(--ink);font-size:21px;padding:0;touch-action:manipulation}
 html body .gqty input{width:54px;min-width:0;height:44px;margin:0;padding:0;border:0;border-radius:14px;background:transparent;color:var(--ink);text-align:center;font:700 19px var(--num)}
 html body .gqty input:not([readonly]){background:var(--off)}
+.gpick .ava{width:36px;height:36px;font-size:18px}
+@media (max-width:374px){.grow{gap:4px;padding-left:8px}.gpick{gap:6px}.gpick .ava{display:none}.gstep{width:32px}html body .gqty input{width:44px}}
 #gfoot{padding:8px 14px calc(env(safe-area-inset-bottom) + 10px);text-align:center}
-#gsum{font:700 17px var(--num);font-variant-numeric:tabular-nums}
-#gpeople{color:var(--mute)}
+#glist p#gsum{margin:10px 4px 2px;font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+#glist p#gsum.ready{color:var(--ink)}
 .gline{width:100%;display:flex;justify-content:space-between;gap:10px;margin-top:6px;padding:11px 14px;border:0;border-radius:18px;background:var(--glass);color:var(--ink);box-shadow:0 0 0 1px var(--line);font:inherit}
 .gline span{font:700 17px var(--num);white-space:nowrap}
 .gcard{margin-top:14px}
@@ -463,7 +462,6 @@ html body .gqty input:not([readonly]){background:var(--off)}
 @keyframes gup{from{transform:translateY(40px);opacity:0}}
 @keyframes gfade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#gmore section,.gveil{animation:none}}
-.gdone{width:96px;height:96px;margin:26px auto 0;display:grid;place-items:center;border-radius:50%;background:var(--ok);color:#fff;font-size:54px;animation:pop .5s cubic-bezier(.3,1.5,.6,1)}
 #msgs .bubble.cert{min-width:232px;max-width:86%;padding:12px 14px;border:1px solid var(--edge);border-radius:28px;background:linear-gradient(135deg,color-mix(in srgb,#7fd4ff 22%,var(--card)),color-mix(in srgb,#ff8fd8 14%,var(--card)) 55%,color-mix(in srgb,#5bd99a 24%,var(--card)));color:var(--ink);box-shadow:inset 0 1px 1px #fff9,0 10px 26px -14px #0007;font-weight:400}
 .chead{display:flex;align-items:center;gap:8px}
 .chead div b,.chead div span{display:block}
@@ -632,10 +630,10 @@ html body #pm #pmclose{display:block;float:none;position:sticky;top:0;width:100%
 @keyframes pgin{from{opacity:0;translate:18px 0}}
 html body #pm .pg>header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:0 0 16px;padding:0}
 #pm .pg>header b{text-align:center;font:700 19px system-ui}
-#pmhead>label{position:relative}
-#pmhead>label::after{content:'';position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:50%;border:2px solid var(--card);background:#0a84ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center/17px no-repeat}
+#pmhead>label{position:relative;border-radius:50%;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y;transition:scale .3s cubic-bezier(.3,1.5,.5,1)}
+#pmhead>label:active{scale:.95}#pmhead>label.holding{scale:1.07}
+#pmhead>label img{pointer-events:none;-webkit-touch-callout:none}
 #pmphoto{display:none!important}
-#pmhead>label:empty::after,#pmhead:has(+#pmphoto[hidden])>label::after{content:none}
 #pg-theme h2.skh{text-align:center;margin:22px 0 12px}
 html body #pm #pmskins{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px}
 html body #pm #pmskins button{align-items:center;justify-content:flex-start;gap:7px;padding:0;border:0;border-radius:16px;background:none;font:500 12px/1.2 system-ui;text-align:center;transition:scale .2s}
@@ -654,7 +652,18 @@ html body #pm #pmskins button:active{scale:.93}
 #crop canvas{display:block;width:100%;aspect-ratio:1;border-radius:28px;touch-action:none;cursor:grab;background:#000}
 #crop div{display:flex;gap:10px;margin-top:16px}
 html body #crop button{flex:1;height:50px;margin:0;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
-html body #crop button.ok{background:#0a84ff;color:#fff}
+html body #crop button.ok{background:#fff;color:#0b0f0d;box-shadow:inset 0 0 0 1px #0000001a,0 8px 20px -10px #0009}
+#crop input[type=range]{width:100%;margin:14px 0 0;accent-color:var(--ink);background:none;border:0;box-shadow:none}
+#crop[open],#photomenu[open]{animation:sheetin .34s cubic-bezier(.22,1,.36,1)}
+@keyframes sheetin{from{opacity:0;transform:translateY(18px) scale(.96)}}
+#photomenu{margin:auto auto calc(env(safe-area-inset-bottom) + 10px);width:min(420px,calc(100% - 20px));padding:0;border:0;background:none;color:var(--ink);overflow:visible}
+#photomenu::backdrop{background:#0008;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#photomenu div{border-radius:28px;overflow:hidden;border:1px solid var(--edge);background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+html body #photomenu button{display:block;width:100%;height:58px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:500 17px system-ui}
+html body #photomenu div button+button{border-top:1px solid var(--line)}
+html body #photomenu button:active{background:var(--off)}
+html body #photomenu>button{margin-top:8px;border-radius:28px;background:var(--card);font-weight:700}
+@media (prefers-reduced-motion:reduce){#crop[open],#photomenu[open]{animation:none}}
 </style>
 <style>
 html body #chat #composer:not([hidden]){display:flex;align-items:flex-end;gap:8px}
@@ -895,7 +904,7 @@ html body #certme:active{transform:scale(.97)}
   <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camerr" role="alert"></p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Réessayer</button></div>
   <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="camload" role="status"><i></i>Préparation…</div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
     <div class="row"><button type="button" class="big2" id="camend">Terminer</button></div></div>
-  <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend">ENVOYER MES POMPES CERTIFIÉES</button><button type="button" class="big2 ghost" id="camstats">Voir mes statistiques</button><button type="button" class="big2" id="camok">Terminé</button></div>
+  <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend">ENVOYER MES POMPES CERTIFIÉES</button><button type="button" class="big2" id="camok">Terminer</button></div>
 </div>
 <div id="velo" hidden role="alertdialog" aria-labelledby="velotitle"><div>
   <svg width="84" height="58" viewBox="0 0 84 58" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19" cy="39" r="14"/><circle cx="65" cy="39" r="14"/><path d="M19 39l13-22h24l9 22M32 17l11 22h-24M43 39l13-22-4-10h9M27 12h10"/><path d="M10 5l64 48" stroke="#ff453a" stroke-width="5"/></svg><strong id="velotitle">🚨 ALERTE COMPAGNON 🚨</strong>
@@ -905,6 +914,44 @@ html body #certme:active{transform:scale(.97)}
   <p>Choisissez un autre compagnon.</p>
   <button type="button" id="velook">Compris</button>
 </div></div>
+<style>
+/* bouton principal : verre blanc */
+#gfoot #gmain,#cam #camsend{position:relative;overflow:hidden;height:60px;min-height:60px;border:1px solid #fff;border-radius:99px;background:linear-gradient(180deg,#fff 0%,#fbfcff 55%,#e9edf4 100%);color:#0b0f0d;font-weight:800;box-shadow:inset 0 1px 0 #fff,inset 0 -8px 14px -10px #7f8db066,0 0 0 1px #0000000f,0 14px 30px -12px #0006,0 0 28px -10px #cfe3ff;transition:transform .35s cubic-bezier(.3,1.5,.5,1),opacity .3s,box-shadow .3s}
+#gfoot #gmain{width:100%;margin-top:4px;font-size:17px;letter-spacing:.14em}
+#cam #camsend{margin-top:24px;font-size:15px;letter-spacing:.04em}
+#cam #camsend[hidden]{display:none}
+#gfoot #gmain::after,#cam #camsend::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;background:linear-gradient(105deg,transparent,#bfe0ff66 40%,#f3d4ff59 60%,transparent);transform:translateX(-120%);animation:sheen 4.2s cubic-bezier(.4,0,.2,1) .7s infinite}
+@keyframes sheen{0%{transform:translateX(-120%)}32%,100%{transform:translateX(360%)}}
+#gfoot #gmain:active:not(:disabled),#cam #camsend:active{transform:scale(.96);transition-duration:.08s}
+#gfoot #gmain:disabled{opacity:.3;box-shadow:none}
+#gfoot #gmain:disabled::after{display:none}
+
+/* destinataires */
+#glist p#gsum{margin:8px 6px 4px;text-align:center}
+#gsum::after{content:'';display:block;width:128px;height:3px;margin:8px auto 2px;border-radius:9px;background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--off) var(--p,0%))}
+#glist .grow{gap:8px;min-height:68px;margin-top:8px;padding:10px 10px 10px 12px;border-radius:26px;background:linear-gradient(160deg,var(--glass),color-mix(in srgb,var(--glass) 55%,transparent));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line),0 10px 24px -18px #000a;transition:opacity .25s,box-shadow .25s}
+#glist .grow:not(.on){opacity:.55}
+#glist .gpick{position:relative;gap:12px}
+#glist .gpick .ava{display:flex;width:44px;height:44px;font-size:20px;background:var(--off);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+#glist .gpick b{flex:1;min-width:0;font-size:16px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+#glist .gtick{position:absolute;left:29px;bottom:0;z-index:1;width:19px;height:19px;font-size:11px;font-weight:800;border:2px solid var(--bg);background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--mute);transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
+#glist .on .gtick{background:var(--ink);color:var(--bg);border-color:var(--bg);box-shadow:none}
+#glist .gqty{gap:0;padding:2px;border-radius:99px;background:var(--off);box-shadow:inset 0 1px 2px #0002}
+#glist .gstep{width:36px;height:40px;border-radius:99px;background:transparent;font-size:20px;color:var(--mute);transition:background .15s,transform .15s}
+#glist .gstep:active{background:var(--glass);color:var(--ink);transform:scale(.88)}
+html body #glist .gqty input,html body #glist .gqty input:not([readonly]){width:46px;height:40px;border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 2px 6px -3px #0006;font-size:19px;font-variant-numeric:tabular-nums}
+html body #glist .gqty input:focus{outline:2px solid var(--ink)}
+@media (max-width:374px){#glist .grow{gap:4px;padding-left:8px}#glist .gpick{gap:8px}#glist .gpick .ava{width:36px;height:36px}#glist .gtick{left:22px}#glist .gstep{width:30px}html body #glist .gqty input{width:40px}#glist .gpick b{font-size:14px}}
+#give.enter :is(#gsum,.grow,.gadd){animation:rise .5s cubic-bezier(.22,1,.36,1) backwards}
+#give.enter .grow:nth-of-type(2){animation-delay:.05s}#give.enter .grow:nth-of-type(3){animation-delay:.1s}#give.enter .grow:nth-of-type(n+4){animation-delay:.14s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+/* fin de séance */
+#camdone #camcount{background:linear-gradient(180deg,#fff 35%,#8fe8bb);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .55s cubic-bezier(.3,1.5,.6,1)}
+#camdone #camwhen,#camdone #camnote{color:#ffffff99;font-size:14px}
+#amsg{border-radius:99px;font-weight:700;box-shadow:0 14px 30px -12px #0008}
+@media (prefers-reduced-motion:reduce){#gfoot #gmain::after,#cam #camsend::after{display:none}#give.enter :is(#gsum,.grow,.gadd),#camdone #camcount{animation:none}}
+</style>
 <div id="give" hidden role="dialog" aria-label="Envoyer mes pompes certifiées">
   <header><button type="button" class="round" id="gclose" aria-label="Retour">‹</button><b>Envoyer mes pompes</b><span class="round" style="visibility:hidden"></span></header>
   <div id="gscroll"><div id="glist"></div></div>
@@ -979,13 +1026,24 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #inapp.show{transform:none;visibility:visible}#inapp>span:nth-child(2){flex:1}#inapp b,#inapp small{display:block}#inapp i{font-style:normal;color:var(--mute);font-size:22px}
 #inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
 /* amis : bulles, mise en avant et confirmation */
-#list .card.friend{position:relative;padding:16px;border-radius:28px;cursor:pointer;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);transition:transform .2s,border-color .3s}
-#list .card.friend:active{transform:scale(.98)}
-#list .friend .fhead{gap:12px}#list .friend .ava{width:52px;height:52px}
-#list .friend .fnum{font-size:24px;margin:8px 0 4px}
-#list .friend .chev{font-size:24px;color:var(--mute)}
-#list .card.fresh{border-color:#ff453a55;background:color-mix(in srgb,#ff453a 6%,var(--card));box-shadow:inset 0 1px 0 #ffffff80,0 10px 28px -16px #ff453a80}
-#list .card.fresh::before{content:'';position:absolute;z-index:1;left:55px;top:15px;width:11px;height:11px;border-radius:50%;background:#ff3b30;border:2px solid var(--card)}
+#list{gap:8px}
+#list .card.friend{position:relative;display:flex;align-items:stretch;padding:0;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--card) 88%,transparent),color-mix(in srgb,var(--card) 68%,transparent));-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),0 8px 22px -16px #0007;transition:transform .25s cubic-bezier(.32,.72,0,1),border-color .3s}
+#list .card.friend:has(.fbody:active){transform:scale(.975)}
+#amis #list button.fpic,#amis #list button.fbody{border:0;margin:0;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#amis #list button.fpic{position:relative;flex:none;display:grid;place-items:center;width:72px;min-height:72px;padding:0 6px 0 10px;transition:transform .2s}
+#amis #list button.fpic:active{transform:scale(.9)}
+#list .friend .ava{width:50px;height:50px;box-shadow:0 0 0 1px var(--line),0 4px 10px -6px #0008}
+#amis #list button.fbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:8px 16px 8px 6px;text-align:left;font:inherit}
+.fl1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.fl1 b{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .friend .fl1 .flame{font-size:13px;line-height:1.2;padding-top:0;padding-bottom:0;margin:0}
+.fl1 .when{flex:none;font-size:12px;color:var(--mute)}
+#list .friend .preview{margin:0;font-size:14px;line-height:1.3}
+.fmeta{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .friend .bar{display:block;height:3px;margin-top:3px;border-radius:9px;overflow:hidden}
+#list .friend .bar i{display:block;height:100%}
+#list .card.fresh{border-color:#ff453a55;background:color-mix(in srgb,#ff453a 7%,var(--card));box-shadow:inset 0 1px 0 #ffffff80,0 8px 22px -14px #ff453a80}
+#list .card.fresh .fpic::after{content:'';position:absolute;right:7px;top:calc(50% - 26px);width:11px;height:11px;border-radius:50%;background:#ff3b30;border:2px solid var(--card)}
 #list .card.pop{animation:fpop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes fpop{from{transform:scale(.96);opacity:.5}}
 #rmsheet{width:min(340px,88vw);border:1px solid var(--line);border-radius:30px;padding:22px;background:var(--card);color:var(--ink);text-align:center}
@@ -1285,6 +1343,16 @@ async function connect(){
 }
 
 function save(){ writeLocal(); armed = false; render(); sync(); dispatchEvent(new Event('pompes-change')); }
+
+// Le clavier des pompes ne s'ouvre que si on touche le champ : iOS peut sinon rouvrir le dernier champ utilisé au retour dans l'appli
+{
+  const field = $('reps'); let asked = 0;
+  const ask = () => asked = Date.now(), drop = () => { asked = 0; if (document.activeElement === field) field.blur(); };
+  for (const type of ['pointerdown', 'pointerup', 'click']) field.addEventListener(type, ask);
+  addEventListener('keydown', e => { if (e.key === 'Tab') ask(); });
+  field.addEventListener('focus', () => { if (Date.now() - asked > 1000) field.blur(); });
+  document.addEventListener('visibilitychange', drop); addEventListener('pagehide', drop); addEventListener('pageshow', drop);
+}
 
 $('form').addEventListener('submit', ev => {
   ev.preventDefault();
@@ -3109,20 +3177,22 @@ function renderList(){
     const card = el('section', 'card friend' + (unread(id) ? ' fresh' : ''));
     if (unread(id) && !shownFresh.has(id)) card.classList.add('pop');
     unread(id) ? shownFresh.add(id) : shownFresh.delete(id);
-    if (!d) card.append(el('p', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…'));
+    const name = d?.name || 'Ami', m = d && lastMsg.get(id)?.msg;
+    const body = btn('fbody', '', () => openChat(id));
+    body.setAttribute('aria-label', 'Conversation avec ' + name + (unread(id) ? ', nouveau message' : ''));
+    if (!d) body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…'));
     else {
-      const s = friendStats(d), head = el('div', 'fhead'), bar = el('div', 'bar'), i = el('i');
-      head.append(avatar(d), el('b', '', d.name || 'Ami'), el('span', 'flame', flameTag(id)), el('span', 'hint', 'Jour ' + s.day));
-      i.style.width = 100 * s.share + '%'; bar.append(i);
-      head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-label', 'Profil de ' + (d.name || 'Ami') + (unread(id) ? ', nouveau message' : ''));
-      head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFriend(id); } };
-      head.append(el('span', 'chev', '›')); card.onclick = e => { if (!e.target.closest('button')) openFriend(id); };
-      card.append(head, el('p', 'fnum', fmt(s.total) + ' / 66 795'), bar,
-        el('p', 'hint', pct(s.share) + ' · ' + s.ok + ' journées validées'));
-      const m = lastMsg.get(id)?.msg;
-      if (m) { const p = el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi : ' : '') + (m.audio ? '🎙 Message vocal' : m.text)); p.append(el('small', 'when', ' · ' + new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))); card.append(p); }
-    card.append(btn('main', unread(id) ? 'Nouveau message' : 'Message', () => openChat(id)));
+      const s = friendStats(d), line = el('span', 'fl1'), bar = el('span', 'bar'), i = el('i');
+      line.append(el('b', '', name), el('span', 'flame', flameTag(id)));
+      if (m) line.append(el('small', 'when', new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
+      i.style.width = 100 * s.share + '%'; bar.append(i); bar.title = pct(s.share) + ' de l’objectif';
+      body.append(line,
+        el('span', 'preview' + (unread(id) ? ' new' : ''), m ? (m.from === user.uid ? 'Toi : ' : '') + (m.audio ? '🎙 Message vocal' : m.text || '📷 Photo') : 'Écrire un message'),
+        el('span', 'fmeta', 'Jour ' + s.day + ' · ' + fmt(s.total) + ' pompes · ' + s.ok + ' validés'), bar);
+      const pic = btn('fpic', '', () => openFriend(id));
+      pic.setAttribute('aria-label', 'Profil de ' + name); pic.append(avatar(d)); card.append(pic);
     }
+    card.append(body);
         box.append(card);
   }
 }
@@ -3280,10 +3350,39 @@ async function squarePhoto(file){
     return c.toDataURL('image/jpeg', .7);
   } catch { say('Cette photo n\u2019a pas pu être ajoutée.'); return ''; }
 }
+const originKey = () => 'pompesPhoto_' + user.uid;
+const origin = () => { try { const o = JSON.parse(localStorage.getItem(originKey())); return o && o.out === profile?.photo ? o : null; } catch { return null; } };
+async function applyCrop(src, view){
+  const r = await cropPhoto(src, view); if (!r) return;
+  try { localStorage.setItem(originKey(), JSON.stringify({ src, out: r.out, view: r.view })); } catch {}
+  await setProfile({ photo: r.out }).catch(() => say('Photo non enregistrée.'));
+}
 $('photo').onchange = async () => {
-  const f = await cropPhoto($('photo').files[0]), p = f && await squarePhoto(f); if (p) await setProfile({ photo: p }).catch(() => say('Photo non enregistrée.'));
-  $('photo').value = '';
+  const file = $('photo').files[0]; $('photo').value = ''; if (!file || !user) return;
+  try { await applyCrop(await prepPhoto(file)); }
+  catch { const p = await squarePhoto(file); if (p) await setProfile({ photo: p }).catch(() => say('Photo non enregistrée.')); }   // format non recadrable
 };
+function photoMenu(){
+  const d = el('dialog'), box = el('div'); d.id = 'photomenu'; d.setAttribute('aria-label', 'Photo de profil');
+  const close = () => { d.close(); d.remove(); };
+  if (profile?.photo) box.append(btn('', 'Recadrer la photo', () => { close(); const o = origin(); applyCrop(o?.src || profile.photo, o?.view).catch(() => say('Recadrage impossible.')); }));
+  box.append(btn('', 'Choisir une nouvelle photo', () => { close(); $('photo').click(); }));
+  d.append(box, btn('', 'Annuler', close)); d.onclick = e => { if (e.target === d) close(); }; d.oncancel = () => d.remove();
+  document.body.append(d); d.showModal();
+}
+{
+  const face = $('pmhead').firstElementChild; let timer = 0, long = false, x0 = 0, y0 = 0;
+  const stop = () => { clearTimeout(timer); face.classList.remove('holding'); };
+  face.addEventListener('pointerdown', e => {
+    long = false; stop(); if (!user) return; x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => { long = true; face.classList.add('holding'); navigator.vibrate?.(12); }, 420);
+  });
+  face.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { long = false; stop(); } });
+  face.addEventListener('pointercancel', () => { long = false; stop(); });
+  // le menu s'ouvre au relâchement : le doigt ne touche pas un bouton par accident
+  face.addEventListener('pointerup', () => { stop(); if (long) setTimeout(photoMenu, 30); });
+  face.addEventListener('click', e => { if (long || !user) e.preventDefault(); long = false; });
+}
 
 // Accepter une invitation
 let asking = null;
@@ -3452,7 +3551,7 @@ const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || [
   if (bottom) box.scrollTop = box.scrollHeight; };
 function paintRooms(){
   paintNotifs();
-  renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo();
+  renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo(); refreshGive();
   if (chatWith) { $('cflame').textContent = flameTag(chatWith); fireBanner(chatWith); }
   paintFire();
 }
@@ -4302,14 +4401,13 @@ cq('camclose').onclick = () => { if (cam.run && cam.counter.count) finishCam(); 
 cq('camend').onclick = finishCam;
 cq('camok').onclick = closeCam;
 cq('camsend').onclick = () => openGive(cam.result?.id, cam.room);
-cq('camstats').onclick = () => { closeCam(); show('moi'); scrollTo({ top: 0, behavior: 'smooth' }); };
 cq('certbtn').onclick = () => openCam(chatWith);
 cq('certme').onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.__cert = { repCounter };
 // ───── Distribution des pompes certifiées : une séance, des parts par discussion ─────
 // Registre certs/{séance} : n certifiées, sent déjà distribuées. Chaque part = une transaction, identifiant fixe (jamais deux fois).
-let ledger = [], ledgerStop = null, give = null, giving = false;
+let ledger = [], ledgerStop = null, give = null, giving = false, roomsSeen = '';
 const gq = id => document.getElementById(id);
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -4387,7 +4485,7 @@ function paintMore(){
   for (const id of allFriends()) {
     const on = give.sel.has(id), b = btn('grow gmrow' + (on ? ' on' : ''), '', () => {
       if (on) { give.sel.delete(id); give.extra.delete(id); }
-      else { give.sel.add(id); if (!ok.includes(id)) give.extra.add(id); if (give.custom) give.qty[id] = 0; }
+      else { select(id); if (!ok.includes(id)) give.extra.add(id); }
       const y = box.scrollTop; resplit(); paintGive(); paintMore(); box.scrollTop = y;
     });
     b.setAttribute('aria-pressed', on);
@@ -4421,8 +4519,8 @@ async function runPlan(){
     try { await sendPart(plan.sid, p.room, p.n, p.lot); p.done = true; lsSet(planKey(), plan); paintGive(); }
     catch (e) { error = e?.code === 'permission-denied' && noFlame(p.room) ? 'La base refuse l’envoi à ' + roomName(p.room) + ' (pas encore de flamme). Abandonne cette part pour redistribuer ces pompes.' : e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.' : e?.code === 'permission-denied' ? 'Envoi refusé par la base. Les nouvelles règles Firebase sont-elles publiées ?' : 'Connexion interrompue. Rien ne sera envoyé deux fois.'; break; }
   }
-  giving = false;
-  if (!error) { lsSet(planKey(), null); if (give) { closeGive(); closeCam(); } say('Pompes envoyées avec succès !'); }
+  giving = false; if (give) give.sending = false;
+  if (!error) { lsSet(planKey(), null); if (give) { closeGive(); closeCam(); } say('✓ Pompes envoyées'); }
   else if (give) { give.step = 'retry'; give.error = error; }
   paintGive(); paintRest();
 }
@@ -4432,18 +4530,39 @@ function openGive(sid, room){
   if (!user) return say('Connecte-toi dans « Amis » pour envoyer tes pompes.');
   if (!sid) return;
   const plan = lsGet(planKey(), null);
-  give = { sid: plan?.sid || sid, step: plan ? 'retry' : 'pick', sel: new Set(), extra: new Set(), qty: {}, custom: false, preset: room, error: plan ? 'Cet envoi n’est pas terminé.' : '' };
+  give = { sid: plan?.sid || sid, step: plan ? 'retry' : 'pick', sel: new Set(), extra: new Set(), seen: new Set(), lock: new Set(), qty: {}, preset: room, error: plan ? 'Cet envoi n’est pas terminé.' : '' };
   gq('give').hidden = false; document.documentElement.classList.add('giving'); gq('gscroll').scrollTop = 0; registerPending(); paintGive(); fitGive();
+  gq('give').classList.add('enter'); setTimeout(() => gq('give').classList.remove('enter'), 800);
 }
 function closeGive(){ if (!gq('give')) return; closeMore(); give = null; gq('give').hidden = true; document.documentElement.classList.remove('giving'); }
 function fitGive(){ const v = window.visualViewport, box = gq('give'); if (!v || box.hidden) return; box.style.height = v.height + 'px'; box.style.top = v.offsetTop + 'px'; }
 window.visualViewport?.addEventListener('resize', fitGive); window.visualViewport?.addEventListener('scroll', fitGive);
 const current_ = () => ledger.find(c => c.id === give.sid) || (user && lsGet(pendKey(), []).filter(s => s.id === give.sid).map(s => ({ ...s, sent: 0, ms: s.ms || Date.now() }))[0]);
 const turn = () => +lsGet('pompesTour', 0) || 0;
+// parts fixées à la main (lock) conservées ; le reste est partagé également entre les autres
+const locked = but => [...give.lock].reduce((t, k) => t + (k === but ? 0 : give.qty[k] || 0), 0);
 function resplit(){
   const c = current_(); if (!c) return;
-  if (!give.custom) give.qty = splitEven(restOf(c), [...give.sel], turn());
-  else for (const k of Object.keys(give.qty)) if (!give.sel.has(k)) delete give.qty[k];
+  for (const k of Object.keys(give.qty)) if (!give.sel.has(k)) delete give.qty[k];
+  for (const k of give.lock) if (!give.sel.has(k)) give.lock.delete(k);
+  if (locked() > restOf(c)) give.lock.clear();
+  Object.assign(give.qty, splitEven(restOf(c) - locked(), [...give.sel].filter(k => !give.lock.has(k)), turn()));
+}
+// nouveau destinataire : si tout est déjà fixé à la main, on repart à parts égales pour qu'il ne reçoive pas 0
+function select(id){ const c = current_(); give.sel.add(id); if (c && locked() >= restOf(c)) give.lock.clear(); }
+function setQty(id, v){
+  const avail = restOf(current_()); give.sel.add(id); v = Math.max(0, Math.min(avail, v));
+  if (v + locked(id) > avail) give.lock.clear();
+  give.lock.add(id); give.qty[id] = v; resplit();
+}
+// met à jour les nombres sans reconstruire la liste : le clavier reste ouvert
+function syncQty(typing){
+  for (const row of gq('glist').querySelectorAll('.grow')) {
+    const id = row.dataset.id, on = give.sel.has(id), input = row.querySelector('input');
+    row.classList.toggle('on', on); row.querySelector('.gtick').textContent = on ? '✓' : ''; row.querySelector('.gpick').setAttribute('aria-pressed', on);
+    if (input !== typing) input.value = on ? String(give.qty[id] || 0) : '';
+  }
+  paintTotals();
 }
 const spent = () => [...give.sel].reduce((t, k) => t + (give.qty[k] || 0), 0);
 const sessionText = c => new Date(c.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + new Date(c.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + Math.floor(c.dur / 60) + ' min ' + c.dur % 60 + ' s';
@@ -4452,87 +4571,73 @@ function personRow(id){
   const on = give.sel.has(id), row = el('div', 'grow' + (on ? ' on' : '')), pick = el('button', 'gpick'), n = el('div', 'gqty');
   row.dataset.id = id; pick.type = 'button'; pick.setAttribute('aria-pressed', on); pick.setAttribute('aria-label', (on ? 'Retirer ' : 'Choisir ') + roomName(id));
   pick.append(el('i', 'gtick', on ? '✓' : ''), roomFace(id), el('b', '', roomName(id)));
-  pick.onclick = () => { on ? give.sel.delete(id) : give.sel.add(id); if (!on && give.custom) give.qty[id] = 0; resplit(); paintGive(); };
+  pick.onclick = () => { give.sel.has(id) ? give.sel.delete(id) : select(id); resplit(); paintGive(); };
   const input = el('input'); input.type = 'text'; input.inputMode = 'numeric'; input.setAttribute('pattern', '[0-9]*'); input.value = on ? String(give.qty[id] || 0) : ''; input.placeholder = '0';
-  input.setAttribute('aria-label', 'Pompes pour ' + roomName(id)); input.readOnly = !give.custom;
-  const set = v => { if (!on) give.sel.add(id); give.custom = true; give.qty[id] = v; };
-  input.onfocus = () => { if (!give.custom) { give.custom = true; input.readOnly = false; paintTotals(); } setTimeout(() => { input.select(); row.scrollIntoView({ block: 'center' }); }, 250); };
+  input.setAttribute('aria-label', 'Pompes pour ' + roomName(id));
+  input.onfocus = () => setTimeout(() => { input.select(); row.scrollIntoView({ block: 'center' }); }, 250);
   input.oninput = () => {
     if (!/^\d{0,5}$/.test(input.value)) { input.value = String(give.qty[id] || 0); return say('Nombre entier positif uniquement.'); }
-    const fresh = !on; set(+input.value); if (fresh) { row.classList.add('on'); pick.firstChild.textContent = '✓'; pick.setAttribute('aria-pressed', 'true'); } paintTotals();
+    const v = +input.value; setQty(id, v); if (v > give.qty[id]) input.value = String(give.qty[id]); syncQty(input);
   };
-  const step = d => { const c = current_(), now = give.qty[id] || 0, free = restOf(c) - spent() + (on ? now : 0); set(Math.max(0, Math.min(free, now + d))); paintGive(); };
+  input.onblur = () => { if (give?.sel.has(id)) input.value = String(give.qty[id] || 0); };
+  const step = d => { setQty(id, (give.sel.has(id) ? give.qty[id] || 0 : 0) + d); syncQty(); };
   const minus = btn('gstep', '−', () => step(-1)), plus = btn('gstep', '+', () => step(1));
   minus.setAttribute('aria-label', 'Une de moins pour ' + roomName(id)); plus.setAttribute('aria-label', 'Une de plus pour ' + roomName(id));
   n.append(minus, input, plus); row.append(pick, n); return row;
 }
 function paintTotals(){
   if (give?.step !== 'pick') return;
-  const c = current_(), avail = restOf(c), s = spent(), left = avail - s, people = [...give.sel].filter(k => give.qty[k] > 0).length;
-  gq('gsum').textContent = 'Distribué ' + fmtN(s) + ' · ' + (left < 0 ? fmtN(-left) + ' en trop' : 'Reste ' + fmtN(left));
-  gq('gsum').className = left < 0 ? 'warn' : '';
-  const main = gq('gmain'); main.textContent = 'VÉRIFIER L’ENVOI'; main.disabled = left < 0 || !s;
-  main.onclick = () => { if (spent() > restOf(current_()) || !spent()) return; document.activeElement?.blur(); give.step = 'check'; paintGive(); };
-  gq('gmode').textContent = give.custom ? 'Revenir à la répartition égale' : 'PERSONNALISER LA RÉPARTITION';
-  gq('gmode').disabled = !give.sel.size;
-  gq('gpeople').textContent = people + ' destinataire' + (people > 1 ? 's' : '');
+  const c = current_(), avail = restOf(c), s = spent(), ready = s === avail && s > 0;
+  gq('gsum').textContent = fmtN(s) + ' / ' + fmtN(avail) + (avail > 1 ? ' pompes ' : ' pompe ') + (ready ? (avail > 1 ? 'prêtes' : 'prête') + ' à envoyer' : (avail > 1 ? 'réparties' : 'répartie'));
+  gq('gsum').classList.toggle('ready', ready); gq('gsum').style.setProperty('--p', (avail ? Math.min(100, 100 * s / avail) : 0) + '%');
+  gq('gmain').disabled = !s || s > avail;
+}
+// un seul geste : le plan est écrit puis exécuté ; identifiants fixes, donc jamais deux fois
+function sendNow(){
+  const c = current_();
+  if (!c || giving || lsGet(planKey(), null) || !spent() || spent() > restOf(c)) return;
+  document.activeElement?.blur();
+  const lot = newId('e'), parts = [...give.sel].filter(k => give.qty[k] > 0).sort((a, b) => noFlame(a) - noFlame(b));
+  lsSet(planKey(), { sid: c.id, parts: parts.map(k => ({ room: k, n: give.qty[k], lot, done: false })) });
+  lsSet('pompesTour', turn() + 1); give.step = 'retry'; give.sending = true; give.error = ''; paintGive();
+  registerPending(); Promise.resolve(registering).then(runPlan);
+}
+// les flammes et les groupes arrivent parfois après l'ouverture de l'écran : on les sélectionne alors
+function refreshGive(){
+  if (give?.step !== 'pick' || document.activeElement?.closest?.('#glist input')) return;
+  if (roomsSeen !== [...eligibleFriends(), ...eligibleGroups()].join()) paintGive();
 }
 function paintGive(){
   if (!give) return;
   const c = current_(), body = gq('glist'), foot = gq('gfoot'); body.textContent = ''; foot.textContent = '';
-  const hero = (big, label, small) => { const h = el('div', 'ghero'); h.append(el('div', 'gbig', big), el('b', '', label), el('small', '', small)); return h; };
   const action = (text, run, id = 'gmain') => { const b = btn('gmain', text, run); b.id = id; return b; };
-  if (give.step === 'done') {
-    const total = give.sent.reduce((t, p) => t + p.n, 0);
-    body.append(el('div', 'gdone', '✓'), el('h2', '', 'Pompes envoyées !'), el('p', 'hint', fmtN(total) + ' pompes certifiées · les discussions sont à jour.'),
-      ...give.sent.map(p => btn('gline', '', () => { closeGive(); closeCam(); show('amis'); openChat(p.room); })));
-    body.querySelectorAll('.gline').forEach((b, i) => b.append(el('b', '', roomName(give.sent[i].room)), el('span', '', fmtN(give.sent[i].n) + ' ›')));
-    if (c && restOf(c)) body.append(el('p', 'hint', 'Il te reste ' + fmtN(restOf(c)) + ' pompes, à envoyer quand tu veux.'));
-    foot.append(action('Terminé', closeGive)); return;
-  }
   if (give.step === 'retry') {
     const plan = lsGet(planKey(), null); if (!plan) { give.step = 'pick'; return paintGive(); }
-    body.append(el('h2', '', giving ? 'Envoi en cours…' : 'Envoi à terminer'), el('p', 'warn', giving ? '' : give.error),
+    const busy = giving || give.sending;
+    body.append(el('h2', '', busy ? 'Envoi en cours…' : 'Envoi à terminer'), el('p', 'warn', busy ? '' : give.error),
       ...plan.parts.map(p => { const r = el('div', 'gline'); r.append(el('b', '', roomName(p.room)), el('span', '', fmtN(p.n) + (p.done ? ' ✓' : ' · en attente'))); return r; }));
-    const go = action(giving ? 'Envoi…' : 'RÉESSAYER', runPlan); go.disabled = giving;
-    foot.append(go); if (!giving) foot.append(btn('gsoft', 'Abandonner les parts en attente', () => { lsSet(planKey(), null); give.step = 'pick'; give.error = ''; paintGive(); paintRest(); }));
+    const go = action(busy ? 'Envoi…' : 'RÉESSAYER', runPlan); go.disabled = busy;
+    foot.append(go); if (!busy) foot.append(btn('gsoft', 'Abandonner les parts en attente', () => { lsSet(planKey(), null); give.step = 'pick'; give.error = ''; paintGive(); paintRest(); }));
     return;
   }
   if (!c) { body.append(el('p', 'hint', 'Enregistrement de la séance… Vérifie ta connexion. Si rien ne change, les nouvelles règles Firebase ne sont pas publiées.')); return; }
   const avail = restOf(c);
-  body.append(hero(fmtN(c.n), 'pompes certifiées', sessionText(c)));
-  if (c.sent) body.append(el('p', 'gavail', 'Disponible : ' + fmtN(avail) + ' (' + fmtN(c.sent) + ' déjà envoyées)'));
   if (!avail) { body.append(el('p', 'hint', 'Cette séance est entièrement distribuée.')); foot.append(action('Fermer', closeGive)); return; }
-  if (give.step === 'check') {
-    const parts = [...give.sel].filter(k => give.qty[k] > 0), total = spent(), left = avail - total;
-    body.append(el('h3', '', 'RÉCAPITULATIF'), ...parts.map(k => { const r = el('div', 'gline'); r.append(el('b', '', roomName(k)), el('span', '', fmtN(give.qty[k]))); return r; }));
-    const sum = el('div', 'gcard'); for (const [a, b] of [['Certifiées', c.n], ['Déjà envoyées', c.sent], ['Total distribué maintenant', total], ['Reliquat', left]]) { const r = el('div', 'gline'); r.append(el('b', '', a), el('span', '', fmtN(b))); sum.append(r); }
-    body.append(sum, el('p', left ? 'warn' : 'hint', left ? 'Il restera ' + fmtN(left) + ' pompes, à envoyer plus tard.' : 'Toutes les pompes sont distribuées.'), el('p', 'hint', 'Un envoi confirmé est définitif.'));
-    const go = action('CONFIRMER L’ENVOI', () => {
-      if (giving || lsGet(planKey(), null)) return; go.disabled = true;
-      const lot = newId('e'); lsSet(planKey(), { sid: c.id, parts: [...parts].sort((a, b) => noFlame(a) - noFlame(b)).map(k => ({ room: k, n: give.qty[k], lot, done: false })) });
-      lsSet('pompesTour', turn() + 1); give.step = 'retry'; give.error = ''; registerPending(); Promise.resolve(registering).then(runPlan);
-    });
-    foot.append(go, btn('gsoft', 'Modifier', () => { give.step = 'pick'; paintGive(); })); return;
-  }
   const friendsOk = eligibleFriends(), groupsOk = eligibleGroups(), others = ledger.filter(restOf);
-  if (give.preset) { const p = give.preset; give.preset = null; if (friendsOk.includes(p) || groupsOk.includes(p)) { give.sel.add(p); resplit(); } }
-  if (others.length > 1) { const chips = el('div', 'gchips'); for (const o of others) chips.append(btn(o.id === c.id ? 'on' : '', new Date(o.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + restOf(o), () => { give.sid = o.id; give.custom = false; give.qty = {}; resplit(); paintGive(); })); body.append(chips); }
-  const all = [...friendsOk, ...groupsOk];
-  if (!give.init && all.length) { give.init = true; all.forEach(k => give.sel.add(k)); resplit(); }
-  if (all.length) body.append(btn('gall', 'Envoyer à tous mes amis et groupes éligibles', () => { give.custom = false; give.sel = new Set(all); resplit(); give.step = 'check'; paintGive(); }));
-  else body.append(el('p', 'hint', 'Aucun ami ni groupe éligible pour le moment.'));
-  const mode = btn('gsoft', '', () => { give.custom = !give.custom; if (!give.custom) resplit(); paintGive(); }); mode.id = 'gmode'; body.append(mode);
+  if (others.length > 1) { const chips = el('div', 'gchips'); for (const o of others) chips.append(btn(o.id === c.id ? 'on' : '', new Date(o.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + restOf(o), () => { give.sid = o.id; give.lock.clear(); give.qty = {}; paintGive(); })); body.append(chips); }
+  give.preset = null; roomsSeen = [...friendsOk, ...groupsOk].join();
+  for (const id of [...friendsOk, ...groupsOk]) if (!give.seen.has(id)) { give.seen.add(id); select(id); }
   const known = allFriends(), extras = [...give.extra].filter(id => known.includes(id) && !friendsOk.includes(id));
   const rows = [...friendsOk, ...groupsOk, ...extras];
-  for (const id of [...give.sel]) if (!rows.includes(id)) { give.sel.delete(id); delete give.qty[id]; resplit(); }
-  body.append(el('h3', '', 'DESTINATAIRES'), ...(rows.length ? rows.map(personRow) : [el('p', 'hint', 'Aucune flamme commencée pour l’instant. Tu peux quand même choisir un ami.')]));
-  body.append(btn('gadd', '+ Choisir un autre ami', () => { document.activeElement?.blur(); paintMore(); gq('gmore').hidden = false; }));
-  const sum = el('p'); sum.id = 'gsum'; sum.setAttribute('role', 'status'); const who = el('small'); who.id = 'gpeople';
-  foot.append(sum, who, action('', null)); paintTotals();
+  for (const id of [...give.sel]) if (!rows.includes(id)) give.sel.delete(id);
+  resplit();
+  const sum = el('p'); sum.id = 'gsum'; sum.setAttribute('role', 'status'); body.append(sum);
+  body.append(...(rows.length ? rows.map(personRow) : [el('p', 'hint', 'Aucun ami ni groupe éligible pour le moment. Tes pompes restent enregistrées.')]));
+  body.append(btn('gadd', '+ Ajouter un ami', () => { document.activeElement?.blur(); paintMore(); gq('gmore').hidden = false; }));
+  foot.append(action('ENVOYER', sendNow)); paintTotals();
 }
 for (const b of document.querySelectorAll('#gmore .gveil, #gmore .gmain')) b.onclick = closeMore;
-gq('gclose').onclick = () => { if (give?.step === 'check') { give.step = 'pick'; return paintGive(); } closeGive(); };
+gq('gclose').onclick = closeGive;
 
 // ── médailles : classement des membres d'une discussion sur les pompes certifiées qu'ils y ont envoyées ──
 // Une part = un document, compté une fois. Deux places à deux, trois en groupe ; les ex æquo partagent la médaille.
@@ -5291,27 +5396,37 @@ window.__rest = () => rest.length;
 })();
 </script>
 <script>
-// Recadrage de la photo de profil : glisser pour placer, pincer pour zoomer
-async function cropPhoto(file){
-  if (!file) return null;
-  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
-  try { await img.decode(); } catch { URL.revokeObjectURL(url); return file; }   // format illisible : traitement habituel
+// Recadrage de la photo de profil : glisser pour placer, pincer ou curseur pour zoomer
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+// image entière, réduite à 1280 px : gardée sur le téléphone pour pouvoir recadrer plus tard
+async function prepPhoto(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(url), f = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * f); c.height = Math.round(img.height * f); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .85);
+  } finally { URL.revokeObjectURL(url); }
+}
+// renvoie { out : vignette 128 px, view : position et zoom } ou null si on annule
+async function cropPhoto(src, view){
+  const img = await loadImg(src);
   const d = document.createElement('dialog'); d.id = 'crop'; d.setAttribute('aria-label', 'Recadrer la photo');
-  d.innerHTML = '<b>Recadrer</b><p>Glisse et pince pour ajuster</p><canvas width="720" height="720"></canvas><div><button type="button">Annuler</button><button type="button" class="ok">Choisir</button></div>';
+  d.innerHTML = '<b>Recadrer</b><p>Glisse et pince pour ajuster</p><canvas width="720" height="720"></canvas><input type="range" min="1" max="5" step="0.01" aria-label="Zoom"><div><button type="button">Annuler</button><button type="button" class="ok">Valider</button></div>';
   document.body.append(d);
-  const cv = d.querySelector('canvas'), g = cv.getContext('2d'), S = 720, min = S / Math.min(img.width, img.height);
-  let k = min, x = (S - img.width * k) / 2, y = (S - img.height * k) / 2;
-  const draw = mask => {
-    x = Math.min(0, Math.max(S - img.width * k, x)); y = Math.min(0, Math.max(S - img.height * k, y));
+  const cv = d.querySelector('canvas'), g = cv.getContext('2d'), range = d.querySelector('input');
+  const S = 720, M = 36, D = S - 2 * M, min = D / Math.min(img.width, img.height);
+  let k = min * Math.min(5, Math.max(1, view?.z || 1)), x = S / 2 - (view?.cx ?? img.width / 2) * k, y = S / 2 - (view?.cy ?? img.height / 2) * k;
+  // le cercle reste toujours entièrement couvert par la photo
+  const draw = () => {
+    x = Math.min(M, Math.max(S - M - img.width * k, x)); y = Math.min(M, Math.max(S - M - img.height * k, y));
     g.clearRect(0, 0, S, S); g.drawImage(img, x, y, img.width * k, img.height * k);
-    if (!mask) return;
-    g.fillStyle = '#0009'; g.beginPath(); g.rect(0, 0, S, S); g.moveTo(S - 1, S / 2); g.arc(S / 2, S / 2, S / 2 - 1, 2 * Math.PI, 0, true); g.fill();
-    g.strokeStyle = '#fffc'; g.lineWidth = 3; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.stroke();
+    g.fillStyle = '#000a'; g.beginPath(); g.rect(0, 0, S, S); g.arc(S / 2, S / 2, D / 2, 2 * Math.PI, 0, true); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(S / 2, S / 2, D / 2, 0, 2 * Math.PI); g.stroke();
+    range.value = k / min;
   };
-  // le cercle remplit le cadre : ce qu'on voit dedans est exactement ce qui sera gardé
   const zoom = (n, cx, cy) => { n = Math.min(min * 5, Math.max(min, n)); x = cx - (cx - x) * n / k; y = cy - (cy - y) * n / k; k = n; };
   const pts = new Map(), at = e => { const r = cv.getBoundingClientRect(), f = S / r.width; return [(e.clientX - r.left) * f, (e.clientY - r.top) * f]; };
-  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, at(e)); };
+  cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, at(e)); };
   cv.onpointermove = e => {
     const old = pts.get(e.pointerId); if (!old) return;
     const now = at(e), other = [...pts].find(([id]) => id !== e.pointerId)?.[1];
@@ -5319,17 +5434,21 @@ async function cropPhoto(file){
       zoom(k * Math.hypot(now[0] - other[0], now[1] - other[1]) / (Math.hypot(old[0] - other[0], old[1] - other[1]) || 1), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
       x += (now[0] - old[0]) / 2; y += (now[1] - old[1]) / 2;
     } else { x += now[0] - old[0]; y += now[1] - old[1]; }
-    pts.set(e.pointerId, now); draw(true);
+    pts.set(e.pointerId, now); draw();
   };
   cv.onpointerup = cv.onpointercancel = e => pts.delete(e.pointerId);
-  cv.onwheel = e => { e.preventDefault(); zoom(k * Math.exp(-e.deltaY / 400), ...at(e)); draw(true); };
-  draw(true); d.showModal();
+  cv.onwheel = e => { e.preventDefault(); zoom(k * Math.exp(-e.deltaY / 400), ...at(e)); draw(); };
+  range.oninput = () => { zoom(min * range.value, S / 2, S / 2); draw(); };
+  draw(); d.showModal();
   return new Promise(done => {
-    d.onclose = () => { URL.revokeObjectURL(url); d.remove(); if (d.returnValue !== 'ok') return done(null);
-      draw(false); cv.toBlob(b => done(b && new File([b], 'photo.jpg', { type: 'image/jpeg' })), 'image/jpeg', .92); };
+    d.onclose = () => {
+      d.remove(); if (d.returnValue !== 'ok') return done(null);
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(img, (M - x) / k, (M - y) / k, D / k, D / k, 0, 0, 128, 128);
+      done({ out: c.toDataURL('image/jpeg', .82), view: { z: k / min, cx: (S / 2 - x) / k, cy: (S / 2 - y) / k } });
+    };
     const [no, ok] = d.querySelectorAll('button');
     no.onclick = () => d.close(''); ok.onclick = () => d.close('ok');
-    d.onclick = e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(''); };
   });
 }
 </script>
