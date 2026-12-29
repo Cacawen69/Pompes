@@ -646,6 +646,16 @@ html body #pm #pmskins button:active{scale:.93}
 #pm #pmskins button[aria-checked=true] i{outline-color:var(--ink);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){#pm .pg{animation:none!important}}
 </style>
+<style>
+#crop{margin:auto;width:min(340px,calc(100% - 32px));padding:20px 18px 18px;border:1px solid var(--edge);border-radius:40px;background:color-mix(in srgb,var(--card) 86%,transparent);color:var(--ink);text-align:center;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 1px #fff5,0 30px 60px -20px #000a}
+#crop::backdrop{background:#000a;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#crop b{display:block;font:700 20px system-ui}
+#crop p{margin:4px 0 14px;color:var(--mute);font:14px system-ui}
+#crop canvas{display:block;width:100%;aspect-ratio:1;border-radius:28px;touch-action:none;cursor:grab;background:#000}
+#crop div{display:flex;gap:10px;margin-top:16px}
+html body #crop button{flex:1;height:50px;margin:0;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
+html body #crop button.ok{background:#0a84ff;color:#fff}
+</style>
 </head>
 <body>
 <main id="moi">
@@ -3229,7 +3239,7 @@ async function squarePhoto(file){
   } catch { say('Cette photo n\u2019a pas pu être ajoutée.'); return ''; }
 }
 $('photo').onchange = async () => {
-  const p = await squarePhoto($('photo').files[0]); if (p) await setProfile({ photo: p }).catch(() => say('Photo non enregistrée.'));
+  const f = await cropPhoto($('photo').files[0]), p = f && await squarePhoto(f); if (p) await setProfile({ photo: p }).catch(() => say('Photo non enregistrée.'));
   $('photo').value = '';
 };
 
@@ -5233,6 +5243,49 @@ window.__rest = () => rest.length;
   const up = e => { if (y !== null && d) { pm.style.transition = pm.style.transform = ''; if (e.type === 'touchend' && (d > 110 || d > 40 && d / (e.timeStamp - t) > .5)) document.getElementById('pmclose').click(); } y = null; d = 0; };
   pm.addEventListener('touchend', up); pm.addEventListener('touchcancel', up);
 })();
+</script>
+<script>
+// Recadrage de la photo de profil : glisser pour placer, pincer pour zoomer
+async function cropPhoto(file){
+  if (!file) return null;
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); return file; }   // format illisible : traitement habituel
+  const d = document.createElement('dialog'); d.id = 'crop'; d.setAttribute('aria-label', 'Recadrer la photo');
+  d.innerHTML = '<b>Recadrer</b><p>Glisse et pince pour ajuster</p><canvas width="720" height="720"></canvas><div><button type="button">Annuler</button><button type="button" class="ok">Choisir</button></div>';
+  document.body.append(d);
+  const cv = d.querySelector('canvas'), g = cv.getContext('2d'), S = 720, min = S / Math.min(img.width, img.height);
+  let k = min, x = (S - img.width * k) / 2, y = (S - img.height * k) / 2;
+  const draw = mask => {
+    x = Math.min(0, Math.max(S - img.width * k, x)); y = Math.min(0, Math.max(S - img.height * k, y));
+    g.clearRect(0, 0, S, S); g.drawImage(img, x, y, img.width * k, img.height * k);
+    if (!mask) return;
+    g.fillStyle = '#0009'; g.beginPath(); g.rect(0, 0, S, S); g.moveTo(S - 1, S / 2); g.arc(S / 2, S / 2, S / 2 - 1, 2 * Math.PI, 0, true); g.fill();
+    g.strokeStyle = '#fffc'; g.lineWidth = 3; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.stroke();
+  };
+  // le cercle remplit le cadre : ce qu'on voit dedans est exactement ce qui sera gardé
+  const zoom = (n, cx, cy) => { n = Math.min(min * 5, Math.max(min, n)); x = cx - (cx - x) * n / k; y = cy - (cy - y) * n / k; k = n; };
+  const pts = new Map(), at = e => { const r = cv.getBoundingClientRect(), f = S / r.width; return [(e.clientX - r.left) * f, (e.clientY - r.top) * f]; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, at(e)); };
+  cv.onpointermove = e => {
+    const old = pts.get(e.pointerId); if (!old) return;
+    const now = at(e), other = [...pts].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      zoom(k * Math.hypot(now[0] - other[0], now[1] - other[1]) / (Math.hypot(old[0] - other[0], old[1] - other[1]) || 1), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
+      x += (now[0] - old[0]) / 2; y += (now[1] - old[1]) / 2;
+    } else { x += now[0] - old[0]; y += now[1] - old[1]; }
+    pts.set(e.pointerId, now); draw(true);
+  };
+  cv.onpointerup = cv.onpointercancel = e => pts.delete(e.pointerId);
+  cv.onwheel = e => { e.preventDefault(); zoom(k * Math.exp(-e.deltaY / 400), ...at(e)); draw(true); };
+  draw(true); d.showModal();
+  return new Promise(done => {
+    d.onclose = () => { URL.revokeObjectURL(url); d.remove(); if (d.returnValue !== 'ok') return done(null);
+      draw(false); cv.toBlob(b => done(b && new File([b], 'photo.jpg', { type: 'image/jpeg' })), 'image/jpeg', .92); };
+    const [no, ok] = d.querySelectorAll('button');
+    no.onclick = () => d.close(''); ok.onclick = () => d.close('ok');
+    d.onclick = e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(''); };
+  });
+}
 </script>
 </body>
 </html>
