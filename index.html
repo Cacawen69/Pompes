@@ -762,6 +762,21 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #inapp{position:fixed;z-index:60;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border-radius:30px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);text-align:left;-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);box-shadow:0 12px 36px #0004;transform:translateY(-160%);visibility:hidden;transition:transform .45s cubic-bezier(.3,1.3,.5,1),visibility .45s}
 #inapp.show{transform:none;visibility:visible}#inapp>span:nth-child(2){flex:1}#inapp b,#inapp small{display:block}#inapp i{font-style:normal;color:var(--mute);font-size:22px}
 #inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
+/* amis : bulles, mise en avant et confirmation */
+#list .card.friend{position:relative;padding:16px;border-radius:28px;cursor:pointer;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);transition:transform .2s,border-color .3s}
+#list .card.friend:active{transform:scale(.98)}
+#list .friend .fhead{gap:12px}#list .friend .ava{width:52px;height:52px}
+#list .friend .fnum{font-size:24px;margin:8px 0 4px}
+#list .friend .chev{font-size:24px;color:var(--mute)}
+#list .card.fresh{border-color:#ff453a55;background:color-mix(in srgb,#ff453a 6%,var(--card));box-shadow:inset 0 1px 0 #ffffff80,0 10px 28px -16px #ff453a80}
+#list .card.fresh::before{content:'';position:absolute;z-index:1;left:55px;top:15px;width:11px;height:11px;border-radius:50%;background:#ff3b30;border:2px solid var(--card)}
+#list .card.pop{animation:fpop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes fpop{from{transform:scale(.96);opacity:.5}}
+#rmsheet{width:min(340px,88vw);border:1px solid var(--line);border-radius:30px;padding:22px;background:var(--card);color:var(--ink);text-align:center}
+#rmsheet::backdrop{background:#0006;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#rmsheet button{display:block;width:100%;margin-top:10px}#rmsheet .main{background:#d92d20;color:#fff}
+.danger{color:#d92d20!important}
+@media (prefers-reduced-motion:reduce){#list .card.friend{animation:none!important;transition:none}}
 </style>
 <style>#pm .pmh{margin:14px 16px 6px;font-size:13px;font-weight:600;color:var(--mute);text-align:left}
 /* ── Flammes collectives : mêmes codes verre que le compagnon ── */
@@ -2819,30 +2834,32 @@ function avatar(d){
   return a;
 }
 
+const shownFresh = new Set();
 function renderList(){
   const box = $('list'); box.textContent = '';
-  const ids = [...friends.keys()];
+  const when = id => unread(id) ? lastMsg.get(id).msg.ms : 0, label = id => friends.get(id).data?.name || '';
+  const ids = [...friends.keys()].sort((a, b) => when(b) - when(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
   if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut de Moi, pour inviter un ami.'));
   for (const id of ids) {
     const f = friends.get(id), d = f.data;
-    const card = el('section', 'card friend' + (unread(id) ? ' bdot' : ''));
+    const card = el('section', 'card friend' + (unread(id) ? ' fresh' : ''));
+    if (unread(id) && !shownFresh.has(id)) card.classList.add('pop');
+    unread(id) ? shownFresh.add(id) : shownFresh.delete(id);
     if (!d) card.append(el('p', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…'));
     else {
       const s = friendStats(d), head = el('div', 'fhead'), bar = el('div', 'bar'), i = el('i');
       head.append(avatar(d), el('b', '', d.name || 'Ami'), el('span', 'flame', flameTag(id)), el('span', 'hint', 'Jour ' + s.day));
       i.style.width = 100 * s.share + '%'; bar.append(i);
-      const open = el('button', 'main', 'Voir son challenge'); open.type = 'button'; open.onclick = () => openFriend(id);
+      head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-label', 'Profil de ' + (d.name || 'Ami') + (unread(id) ? ', nouveau message' : ''));
+      head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFriend(id); } };
+      head.append(el('span', 'chev', '›')); card.onclick = e => { if (!e.target.closest('button')) openFriend(id); };
       card.append(head, el('p', 'fnum', fmt(s.total) + ' / 66 795'), bar,
         el('p', 'hint', pct(s.share) + ' · ' + s.ok + ' journées validées'));
       const m = lastMsg.get(id)?.msg;
       if (m) { const p = el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi : ' : '') + (m.audio ? '🎙 Message vocal' : m.text)); p.append(el('small', 'when', ' · ' + new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))); card.append(p); }
-      card.classList.toggle('bdot', unread(id));
-    card.append(btn('main', unread(id) ? 'Nouveau message' : 'Message', () => openChat(id)), open);
-      open.className = 'soft';
+    card.append(btn('main', unread(id) ? 'Nouveau message' : 'Message', () => openChat(id)));
     }
-    const rm = el('button', 'link', 'Retirer cet ami'); rm.type = 'button';
-    rm.onclick = () => { if (rm.dataset.sure) removeFriend(id); else { rm.dataset.sure = 1; rm.textContent = 'Confirmer le retrait'; } };
-    card.append(rm); box.append(card);
+        box.append(card);
   }
 }
 
@@ -2863,7 +2880,7 @@ function renderFriend(){
   $('vpct').textContent = pct(s.share) + ' de l\u2019objectif 2027';
   $('vvalid').textContent = s.ok;
   const safe = $('vsafe'); safe.textContent = '';
-  safe.append(el('h3', '', 'CONFIDENTIALITÉ'), twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)));
+  safe.append(el('h3', '', 'CONFIDENTIALITÉ'), twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)), btn('link danger', 'Supprimer cet ami', () => askRemove(opened, d.name || 'cet ami')));
   friendCells ||= P.buildCalendar($('vdays'));
   P.paintCells(friendCells, s.total, s.day);
 }
@@ -2918,6 +2935,13 @@ function ensureCode(){
 }
 // Code prêt d'avance : l'iPhone n'ouvre le partage que juste après le toucher
 const warmCode = () => { if (user && mine && profile?.sharing && !mine.code) ensureCode().catch(() => say('Création du code impossible pour l\u2019instant.')); };
+function askRemove(id, name){
+  const box = el('dialog'); box.id = 'rmsheet';
+  const no = btn('soft', 'Annuler', () => box.close());
+  const yes = btn('main', 'Supprimer', async () => { box.close(); closeFriend(); await removeFriend(id); });
+  box.append(el('h3', '', 'Supprimer ' + name + ' ?'), el('p', 'hint', 'Vos messages sont conservés. Ton ancien code d\u2019invitation ne fonctionnera plus.'), yes, no);
+  box.onclose = () => box.remove(); document.body.append(box); box.showModal();
+}
 async function removeFriend(id){
   const del = k => fs.deleteDoc(fs.doc(db, 'links', k)).catch(() => {});
   await Promise.all([del(id + '_' + user.uid), del(user.uid + '_' + id)]);
@@ -3057,11 +3081,11 @@ const twice = (cls, text, run) => { const b = btn(cls, text, () => { if (b.datas
 const isFriend = id => links.some(l => l.members.includes(id));
 const drop = (col, id) => fs.deleteDoc(fs.doc(db, col, id)).catch(() => {});
 const stamp = (who) => 'pompesVu_' + user.uid + '_' + who;
-const seen = who => { try { return +localStorage.getItem(stamp(who)) || 0; } catch { return 0; } };
-const markSeen = who => { try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
+const seen = who => { let local = 0; try { local = +localStorage.getItem(stamp(who)) || 0; } catch {} return Math.max(local, nc.vu?.[who] || 0); };
+const markSeen = who => { const ms = lastMsg.get(who)?.msg?.ms || 0; if (ncReady && ms > (nc.vu?.[who] || 0)) ncSave({ vu: { [who]: ms } }); try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
 const unread = who => { const m = lastMsg.get(who)?.msg; return !!m && m.from !== user?.uid && m.ms > seen(who); };
 const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, from: x.from, text: String(x.text || ''), audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
-const paintUnread = () => paintDots();
+const paintUnread = () => { if (friends.size) renderList(); paintDots(); };
 
 const mineGroups = () => fs.query(fs.collection(db, 'groups'), fs.where('members', 'array-contains', user.uid));
 function socialStart(){
@@ -4116,7 +4140,9 @@ function certCard(bubble, c){
 //   del  : { clé: date } entrées retirées une par une (0 = restaurée)
 //   seen : tout message jusqu'à cette date a été consulté
 //   req  : { uid: date } première apparition d'une demande d'ami ; read : { clé: 1 } demandes consultées
-let notifs = [], goal = new URLSearchParams(location.search).get('n');
+const keepGoal = to => { try { to ? localStorage.setItem('pompesGoal', JSON.stringify({ to, t: Date.now() })) : localStorage.removeItem('pompesGoal'); } catch {} return to; };
+const keptGoal = () => { try { const x = JSON.parse(localStorage.getItem('pompesGoal')); return x && Date.now() - x.t < 6e5 ? x.to : null; } catch { return null; } };
+let notifs = [], goal = new URLSearchParams(location.search).get('n'); if (goal) keepGoal(goal); else goal = keptGoal();
 const PUSH = 'https://pompes-notif.yfvc6zt9rg.workers.dev';
 const nq = id => document.getElementById(id);
 const what = m => { const c = m.text.match(/^💪 POMPES CERTIFIÉES : (\d+)/); return c ? ['Pompes certifiées', 'vous envoie ' + c[1] + ' pompes certifiées'] : m.audio ? ['Message vocal', 'vous envoie un message vocal'] : ['Message', 'vous envoie un message']; };
@@ -4147,7 +4173,7 @@ function ncAdopt(remote){
   if (!user) return;
   const first = !ncReady || Object.keys(ncPending).length;
   const was = JSON.stringify(prefs());
-  nc = ncMerge(remote || {}, ncPending); ncReady = true;
+  nc = ncMerge(remote || {}, ncPending); ncReady = true; setTimeout(() => { renderList(); paintDots(); });
   // ancien « Tout marquer comme lu », gardé sur ce téléphone
   if (nc.seen == null) { try { const old = +localStorage.getItem('pompesNotifsLues_' + user.uid); if (old) nc.seen = old; } catch {} }
   ncStore(); if (first) setTimeout(ncFlush);
@@ -4502,14 +4528,17 @@ addEventListener('online', ncFlush);
 let goalTimer = 0;
 function follow(){
   clearInterval(goalTimer); let tries = 0;
+  if (goal) keepGoal(goal);
   goalTimer = setInterval(() => {
-    if (++tries > 240) return clearInterval(goalTimer);
-    if (!goal || !user || !profile || (goal !== 'amis' && !lastMsg.has(goal.split('~')[0]))) return;
-    const to = goal; goal = null; clearInterval(goalTimer); history.replaceState(null, '', location.pathname);
+    if (++tries > 2400) return clearInterval(goalTimer);   // 10 minutes : le temps de se reconnecter
+    if (!goal || !user || !profile) return;
+    const room = goal.split('~')[0], found = goal === 'amis' || lastMsg.get(room)?.ready || (lastMsg.has(room) && tries > 24);
+    if (!found && tries < 60) return;
+    const to = found ? goal : 'amis'; goal = null; keepGoal(null); clearInterval(goalTimer); history.replaceState(null, '', location.pathname);
     goTo(to);
   }, 250);
 }
-navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { goal = e.data.go; caches.open('pompes-go').then(c => c.delete('./go')).catch(() => {}); follow(); } });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.go) { goal = keepGoal(e.data.go); caches.open('pompes-go').then(c => c.delete('./go')).catch(() => {}); follow(); } });
 // ───── Pastilles, bannières cliquables et navigation directe ─────
 const amisSeg = () => document.querySelector('#seg [data-sec="secFriends"]');
 function paintDots(){
@@ -4561,7 +4590,7 @@ async function takePushTarget(){
   try {
     const c = await caches.open('pompes-go'), r = await c.match('./go'); if (!r) return;
     const x = await r.json(); await c.delete('./go');
-    if (x.go && Date.now() - x.t < 120000) { goal = x.go; follow(); }
+    if (x.go && Date.now() - x.t < 600000) { goal = x.go; follow(); }
   } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(takePushTarget, 300); });
