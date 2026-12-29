@@ -667,6 +667,11 @@ html body #chat #composer #certbtn{margin-right:8px;overflow:hidden;transition:w
 html body #chat #composer.typing #certbtn{width:0;margin-right:0;border-width:0;opacity:0;transform:scale(.6);visibility:hidden;pointer-events:none;transition:width .28s cubic-bezier(.32,.72,0,1),margin .28s cubic-bezier(.32,.72,0,1),opacity .18s,transform .28s,visibility 0s .28s}
 @media (prefers-reduced-motion:reduce){html body #chat #composer #certbtn,html body #chat #composer.typing #certbtn{transition:none}}
 </style>
+<style>
+#cbig{position:relative}
+#cbig .prep{position:absolute;left:50%;bottom:10px;translate:-50% 0;white-space:nowrap;padding:8px 14px;border-radius:99px;background:var(--glass);border:1px solid var(--line);color:var(--mute);font:600 13px system-ui;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);opacity:0;animation:prep .2s .15s forwards}
+@keyframes prep{to{opacity:1}}
+</style>
 </head>
 <body>
 <main id="moi">
@@ -4001,12 +4006,16 @@ function shot(t,level=0){
 }
 const flameArt=(t,level=0)=>'<img class="ff" alt="" draggable="false" src="'+shot(t,level)+'">';
 function flame3d(box){
-  const cv=document.createElement('canvas'), draw=rig(cv); box.textContent=''; box.append(cv);
+  const cv=document.createElement('canvas'), wait=document.createElement('span'); box.textContent=''; box.append(cv,wait);
+  wait.className='prep'; wait.setAttribute('role','status'); wait.textContent='Préparation du compagnon…';
+  let draw=null, pending=true;
+  // on laisse l'écran s'afficher avant de préparer le rendu 3D
+  requestAnimationFrame(()=>setTimeout(()=>{ draw=rig(cv); pending=false; wait.remove(); if(!draw)box.innerHTML=flameSvgArt(t,level); },30));
   let moveAt=0,t=0,level=0,yaw=0,pitch=.04,speed=0,raf=0,last=0,drag=null,moved=0,tapped=0,scale=1,slow=0;
   const loop=now=>{ raf=requestAnimationFrame(loop); const dt=now-last; if((dt<32&&!drag)||document.documentElement.matches('.sliding,.paging'))return; last=now;
     slow=dt>55&&dt<500?slow+1:0; if(slow>8&&scale>.45){ scale*=.8; slow=0; }          // iPhone modeste : on allège un peu
     if(!drag){ yaw+=speed; speed*=.92; }
-    const s=Math.round(Math.min(1200,cv.clientWidth*Math.min(3,devicePixelRatio||1))*scale); if(s&&cv.width!==s)cv.width=cv.height=s;
+    const s=Math.round(Math.min(1200,cv.clientWidth*Math.min(3,devicePixelRatio||1))*scale*(drag?.7:1)); if(s&&cv.width!==s)cv.width=cv.height=s;
     const c=now%4300; draw?.(t,level,yaw,pitch,now/1000%600,c<170?Math.abs(c-85)/85:1); };
   cv.style.touchAction='none';
   cv.onpointerdown=e=>{ drag=[e.clientX,e.clientY]; moved=0; speed=0; cv.setPointerCapture(e.pointerId); };
@@ -4015,8 +4024,8 @@ function flame3d(box){
     if(now-tapped<320){ yaw=0; pitch=.04; } tapped=now; navigator.vibrate?.(8);
     cv.animate([{transform:'none'},{transform:'scale(1.1,.88)'},{transform:'translateY(-14px) scale(.95,1.07)'},{transform:'none'}],{duration:550}); };
   cv.onpointercancel=()=>drag=null;
-  return { set(n,l=0){ if(n!==t){ yaw=0; speed=.22; } t=n; level=l; if(!draw)box.innerHTML=flameSvgArt(n,l); },
-    start(){ if(!raf&&draw)raf=requestAnimationFrame(loop); }, stop(){ cancelAnimationFrame(raf); raf=0; } };
+  return { set(n,l=0){ if(n!==t){ yaw=0; speed=.22; } t=n; level=l; if(!draw&&!pending)box.innerHTML=flameSvgArt(n,l); },
+    start(){ if(!raf&&(draw||pending))raf=requestAnimationFrame(loop); }, stop(){ cancelAnimationFrame(raf); raf=0; } };
 }
 // ── affichage ──
 function fireThumb(tier, level){
