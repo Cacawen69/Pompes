@@ -2,8 +2,6 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="theme-color" content="#f3f4f2">
-<script>try{const t=localStorage.getItem('pompesTheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <title>Challenge pompes 2027</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -78,9 +76,7 @@ html body .caps.lifted button.hot{color:var(--ink);scale:1.1}
 .lens i{opacity:var(--g);background:radial-gradient(60% 45% at calc(34% + var(--sx,0%)) 8%,#ffffff70,transparent 70%),radial-gradient(70% 40% at calc(66% - var(--sx,0%)) 100%,#ffffff45,transparent 72%),linear-gradient(180deg,#ffffff24,#ffffff05 45%,#8ab8ff1c);box-shadow:inset 0 1px 1px #fff,inset 0 -2px 3px #ffffffb0,inset 0 0 12px #ffffff55,inset 7px 0 10px -7px #5ac8ff,inset -7px 0 10px -7px #ff7ad0,0 0 0 .5px #00000026,0 12px 22px -8px #00000059,0 3px 7px -3px #00000040}
 .lens::after{opacity:calc(var(--g) * .85);padding:1.5px;background:conic-gradient(from calc(200deg + var(--hue,0deg)),#6fd6ff,#b59bff,#ff8fd0,#ffd27a,#8ff0c0,#6fd6ff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 @media (prefers-reduced-transparency:reduce){.caps{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}.lens i{background:var(--off)}.caps.glass .lens{z-index:0}}
-html.sliding,html.paging{overflow-x:hidden}
-html.paging .sec{pointer-events:none;will-change:transform}
-#moi,#amis{touch-action:pan-y pinch-zoom}   /* le vertical défile, l'horizontal change de rubrique */
+html.sliding{overflow-x:hidden}
 html.sliding main{pointer-events:none;will-change:transform,opacity,filter}
 html body .d.liquid{position:relative;z-index:4;transition:none;border-color:transparent;background:color-mix(in srgb,var(--off) 38%,transparent);-webkit-backdrop-filter:blur(3px) saturate(190%) brightness(1.08);backdrop-filter:blur(3px) saturate(190%) brightness(1.08);box-shadow:inset 0 2px 5px #ffffffb0,inset 0 -5px 10px -3px #ffffff55,inset 3px 0 7px -3px #7fd4ff90,inset -3px 0 7px -3px #ff8fd890,0 14px 26px -10px #0007,0 0 16px -3px #8ab8ff66}
 html body .d.ok.liquid{background:color-mix(in srgb,var(--okbg) 52%,transparent)}
@@ -148,17 +144,6 @@ html body #composer input{flex:1;width:auto;min-width:0;height:44px;font:17px sy
 .flamerow strong{font:700 34px var(--num)}
 .fire{font-size:26px}
 .off{filter:grayscale(1);opacity:.4}
-/* Bulle vers la discussion : verre, reflet irisé sur le bord */
-#ibody button.gochat{position:relative;flex:none;display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:14px 14px 14px 16px;text-align:left;border:1px solid transparent;border-radius:30px;color:var(--ink);font:15px/1.35 -apple-system,system-ui,sans-serif;background:linear-gradient(color-mix(in srgb,var(--card) 82%,transparent),color-mix(in srgb,var(--card) 82%,transparent)) padding-box,linear-gradient(120deg,#5ab4ff80,#ff6fc859,#ffc24a66,#4fe0a080) border-box;box-shadow:inset 0 1px 0 var(--edge),-8px 8px 26px -16px #5ab4ff,8px 8px 26px -16px #ff6fc8;-webkit-user-select:none;user-select:none;transition:transform .3s cubic-bezier(.32,.72,0,1)}
-#ibody button.gochat:active{transform:scale(.97)}
-.gochat .ava{flex:none}
-.gotxt{flex:1;min-width:0}
-.gotxt b{display:block;font-size:16px;font-weight:600}
-.gotxt small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;color:var(--mute)}
-.gotxt em{display:block;margin-top:3px;font-style:normal;font-size:12.5px;font-weight:600;color:var(--part)}
-.gochat.fresh .gotxt small{color:var(--ink);font-weight:600}
-.gochat.fresh .gotxt b::after{content:'';display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#2f7bff;vertical-align:1px}
-.goarrow{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg)}
 #info{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:var(--bg);animation:chatin .42s cubic-bezier(.32,.72,0,1)}
 #info[hidden]{display:none}
 #ihead{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;border-bottom:1px solid var(--line);font-size:18px}
@@ -225,31 +210,7 @@ html.petting{overflow:hidden}
 .round.on{background:var(--ink);color:var(--bg)}
 #pscroll,#cscroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
 #pstagebox,#cstagebox{position:relative;margin:0 10px;border-radius:36px;background:radial-gradient(70% 60% at 50% 40%,#ffffffa0,#ffffff20 70%),linear-gradient(160deg,#b9ecd055,#c4dcff66,#ffdcc055);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff9}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(#pstagebox,#cstagebox){background:radial-gradient(70% 60% at 50% 40%,#ffffff26,#ffffff08 70%),linear-gradient(160deg,#0f4a3055,#172f5c66,#4a2a1455)}}
-:root[data-theme="dark"] :is(#pstagebox,#cstagebox){background:radial-gradient(70% 60% at 50% 40%,#ffffff26,#ffffff08 70%),linear-gradient(160deg,#0f4a3055,#172f5c66,#4a2a1455)}
-#pstagebox#pstagebox{background:radial-gradient(75% 38% at 50% 84%,#d9cbb566,transparent 70%),radial-gradient(90% 75% at 50% 35%,#8d97a6,#3a404b 65%,#1c1f26)}
-#pbody#pbody{padding:14px 16px 8px;max-width:560px;margin:0 auto}
-#pbody .pc{background:var(--glass);border:1px solid var(--edge);border-radius:28px;box-shadow:inset 0 1px 0 var(--edge),var(--shade);padding:18px;margin:0 0 14px}
-#pbody .pc h3{font:700 19px system-ui;letter-spacing:-.01em;color:var(--ink);margin:0 0 12px}
-#ptools#ptools .round{background:#ffffff2e;color:#fff;border:1px solid #ffffff55}
-#pbody .prow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:20px}
-#pbody .ppill{font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:var(--okbg);color:var(--ok);white-space:nowrap}
-#pbody .pmeter{height:10px;border-radius:99px;background:var(--off);overflow:hidden;margin:14px 0 10px}
-#pbody .pmeter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34c759,#64d2ff)}
-#pbody .psub{margin:0;font-size:14px;color:var(--mute)}
-#pbody .pcount{margin:-6px 0 10px}
-#pbody .pstrip{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:3px 18px;scrollbar-width:none}
-#pbody .pt{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px;border-radius:22px;border:2px solid transparent;background:var(--off);color:var(--ink)}
-#pbody .pt.on{border-color:var(--ok);background:var(--okbg)}
-#pbody .pt:disabled{opacity:.5}
-#pbody .pi{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:700 22px system-ui;background:var(--card);box-shadow:inset 0 1px 2px #fff8,0 4px 10px -4px #0006}
-#pbody .pt b{font-size:13px;line-height:1.2;text-align:center}
-#pbody .pt small{font-size:11px;color:var(--mute)}
-#pbody .pform{flex-direction:column;gap:10px;margin:0}
-#pbody .pform input{flex:none;height:52px;min-height:52px;width:100%;box-sizing:border-box;border:0;border-radius:18px;background:var(--off);color:var(--ink);text-align:center;font-weight:600}
-#pbody .psave{height:48px;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui;box-shadow:none}
-#pbody .pchange{display:block;width:100%;max-width:340px;height:58px;margin:22px auto 6px;border:1px solid #ffffff55;border-radius:99px;background:linear-gradient(180deg,#2fc56d,#12834a);color:#fff;font:700 18px system-ui;box-shadow:inset 0 1px 0 #fff7,0 14px 28px -12px #12834acc}
-#pbody button:active{transform:scale(.96)}
+@media (prefers-color-scheme:dark){#pstagebox,#cstagebox{background:radial-gradient(70% 60% at 50% 40%,#ffffff26,#ffffff08 70%),linear-gradient(160deg,#0f4a3055,#172f5c66,#4a2a1455)}}
 #pbig,#cbig{display:block;width:100%;height:52vh;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 #ptools,#ctools{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
 #pbody,#cbody{padding:4px 18px}
@@ -331,7 +292,7 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 <style>
 /* ── Centre de notifications ── */
 #bell{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 10px);z-index:30;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:99px;background:var(--glass);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge),var(--shade);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
-#bell[hidden],html.chatting #bell{display:none}
+#bell[hidden]{display:none}
 #bell b{position:absolute;top:3px;right:2px;min-width:16px;padding:0 4px;border-radius:9px;background:#ff3b30;color:#fff;font:600 10.5px/16px -apple-system,system-ui;box-shadow:0 0 0 2px var(--bg)}
 #nveil{position:fixed;inset:0;z-index:39;background:#000;opacity:0;pointer-events:none}
 #ncenter{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;touch-action:pan-y;background:radial-gradient(70% 38% at 4% 0%,color-mix(in srgb,var(--c1) 70%,transparent),transparent 70%),radial-gradient(60% 34% at 100% 22%,color-mix(in srgb,var(--c2) 60%,transparent),transparent 70%),radial-gradient(70% 40% at 30% 100%,color-mix(in srgb,var(--c3) 45%,transparent),transparent 70%),var(--bg);box-shadow:-12px 0 34px -14px #0006}
@@ -522,7 +483,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 #undo{margin-top:4px;background:none;color:var(--mute);font-size:14px;font-weight:400;text-decoration:underline;padding:8px}
 #trial{background:var(--partbg);color:var(--part);border-radius:14px;padding:10px 14px;font-size:14px}
 </style>
-<header id="mhead"><button type="button" id="mebtn" aria-label="Mon profil et réglages" aria-haspopup="dialog"></button><h1 id="day">Jour 1</h1><span class="date" id="date"></span></header>
+<header><h1 id="day">Jour 1</h1><span class="date" id="date"></span></header>
 <p id="save" role="status">Chargement…</p>
 <p id="trial" hidden></p>
 <style>
@@ -724,82 +685,6 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
 <p id="amsg" role="status"></p>
 <button type="button" id="bell" aria-label="Notifications" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b></button>
 <div id="nveil" hidden></div>
-<style>
-/* ── Pastille et menu profil ── */
-#mhead{position:relative;flex-direction:column;align-items:center;gap:2px;padding:0 56px;min-height:58px}
-#mebtn{position:absolute;left:0;top:-6px;width:46px;height:46px;padding:3px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--ink);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 var(--edge),var(--shade);transition:transform .25s cubic-bezier(.3,1.6,.5,1);-webkit-tap-highlight-color:transparent}
-#mebtn:active{transform:scale(.9)}
-#mebtn .ava,#pmhead .ava{width:100%;height:100%;margin:0;border-radius:99px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(140deg,#1f8f5a,#2b5fb8);color:#fff;font:700 18px system-ui}
-#mebtn img,#pmhead img{width:100%;height:100%;object-fit:cover}
-:root{--sheet:#fbfcfbd9;--group:#1215120a;--swoff:#c3c9c2;--swon:#1f9d5b}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sheet:#1b1f1cdb;--group:#ffffff0f;--swoff:#545b54;--swon:#2fb871}}
-:root[data-theme="dark"]{--sheet:#1b1f1cdb;--group:#ffffff0f;--swoff:#545b54;--swon:#2fb871}
-#pmveil{position:fixed;inset:0;z-index:35;background:#0006;opacity:0;transition:opacity .3s;touch-action:none}
-#pm{position:fixed;z-index:36;left:12px;top:calc(env(safe-area-inset-top) + 8px);width:min(370px,calc(100% - 24px));max-height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);overflow-y:auto;overscroll-behavior:contain;padding:14px;border-radius:34px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 1px 0 var(--edge),0 30px 70px -20px #0009;transform-origin:30px 30px;transform:scale(.12);opacity:0;transition:transform .42s cubic-bezier(.32,1.25,.5,1),opacity .2s}
-.pmopen #pm{transform:none;opacity:1}.pmopen #pmveil{opacity:1}
-#pm[hidden],#pmveil[hidden]{display:none}
-#pmhead{display:flex;align-items:center;gap:12px}
-#pmhead>span:first-child{width:54px;height:54px;flex:none}
-#pmhead div{flex:1;min-width:0}#pmhead b{display:block;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pm small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
-#pmclose{width:36px;height:36px;flex:none;padding:0;border-radius:99px;background:var(--group);color:var(--ink);font-size:20px}
-#pm h2{font:600 13px system-ui;color:var(--mute);margin:18px 8px 8px}
-.pmgroup{background:var(--group);border-radius:24px;border:1px solid var(--line);overflow:hidden}
-#pmtheme{display:flex;gap:4px;padding:4px}
-#pmtheme button{flex:1;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border-radius:20px;background:none;color:var(--ink);font-size:14px}
-#pmtheme i{font-style:normal;font-size:19px;line-height:1}
-#pmtheme button[aria-checked=true]{background:var(--ink);color:var(--bg)}
-.pmrow{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;border-radius:0;background:none;color:var(--ink);text-align:left;font-weight:500;font-size:16px}
-.pmrow+.pmrow{border-top:1px solid var(--line)}
-.pmrow span{flex:1}
-.pmrow i{position:relative;width:50px;height:30px;flex:none;border-radius:99px;background:var(--swoff);transition:background .25s}
-.pmrow i::after{content:'';position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:99px;background:#fff;box-shadow:0 2px 6px #0005;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
-.pmrow[aria-checked=true] i{background:var(--swon)}.pmrow[aria-checked=true] i::after{transform:translateX(20px)}
-.pmrow:disabled{cursor:default}.pmrow:disabled i{opacity:.55}
-#pmkinds.dim{opacity:.8}
-#pmnote,#pmsrv{margin:8px 8px 0}
-@media (prefers-reduced-transparency:reduce){#pm{background:var(--card)}}
-</style>
-<div id="pmveil" hidden></div>
-<div id="pm" role="dialog" aria-modal="true" aria-label="Profil et réglages" hidden>
-  <div id="pmhead"><span></span><div><b>Mon profil</b><small></small></div><button type="button" id="pmclose" aria-label="Fermer">×</button></div>
-  <h2>Apparence</h2>
-  <div class="pmgroup" id="pmtheme" role="radiogroup" aria-label="Thème">
-    <button type="button" role="radio" data-t="light"><i>☀︎</i>Clair</button><button type="button" role="radio" data-t="dark"><i>☾</i>Sombre</button><button type="button" role="radio" data-t="auto"><i>◐</i>Auto</button>
-  </div>
-  <h2>Notifications sur ce téléphone</h2>
-  <div class="pmgroup"><button type="button" class="pmrow" role="switch" id="pmall"><span>Recevoir les notifications</span><i></i></button></div>
-  <small id="pmnote"></small>
-  <h2>Me prévenir pour</h2>
-  <div class="pmgroup" id="pmkinds"></div>
-  <small id="pmsrv"></small>
-</div>
-<script>
-{
-  const q = id => document.getElementById(id), root = document.documentElement, pm = q('pm'), veil = q('pmveil');
-  let timer;
-  const toggle = open => {
-    clearTimeout(timer);
-    if (open) { pm.hidden = veil.hidden = false; pm.offsetWidth; root.classList.add('pmopen'); root.style.overflow = 'hidden'; q('pmclose').focus({ preventScroll: true }); }
-    else { root.classList.remove('pmopen'); root.style.overflow = ''; timer = setTimeout(() => pm.hidden = veil.hidden = true, 320); }
-  };
-  q('mebtn').onclick = () => toggle(true); q('pmclose').onclick = veil.onclick = () => toggle(false);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !pm.hidden) toggle(false); });
-  const chosen = () => root.dataset.theme || 'auto', dark = matchMedia('(prefers-color-scheme:dark)');
-  const paint = () => {
-    for (const b of q('pmtheme').children) b.setAttribute('aria-checked', b.dataset.t === chosen());
-    document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
-  };
-  for (const b of q('pmtheme').children) b.onclick = () => {
-    const t = b.dataset.t, apply = () => { if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t; paint(); };
-    try { localStorage.setItem('pompesTheme', t); } catch {}
-    document.startViewTransition ? document.startViewTransition(apply) : apply();
-  };
-  dark.addEventListener?.('change', paint); paint();
-  if (!q('mebtn').firstChild) q('mebtn').innerHTML = '<span class="ava">?</span>';
-}
-</script>
-
 <div id="ncenter" role="dialog" aria-label="Notifications" hidden>
   <div id="nhead"><button type="button" id="nclose" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Notifications</h2><button type="button" id="nall" hidden>Tout supprimer</button></div>
   <div id="nscroll"><div id="ncol"><div id="npush"></div><div id="nlist"></div>
@@ -811,6 +696,8 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
 <div id="pop" hidden role="alertdialog" aria-labelledby="poptitle"><div><span id="popicon"></span><strong id="poptitle"></strong><p id="poptext"></p></div></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="car3d.js"></script>
 <script id="logic">
 const DAYS = 365, MAX = DAYS * (DAYS + 1) / 2, START = '2027-01-01';
 const before = d => d * (d - 1) / 2;                       // pompes nécessaires avant le jour d
@@ -1226,7 +1113,6 @@ class Geo {
 
   // ── sculpture : formes fondues ensemble puis maillées (« surface nets ») ──
   sculpt(prims, { res = 80, paint, ao = .9 } = {}) {
-    res = Math.round(res * (globalThis.__q || 1.85));
     for (const q of prims) { q.k ??= .05; q.col = q.c ? rgb(q.c) : [1, 1, 1]; if (q.t === 'l') { q.ba = sub(q.b, q.a); q.l2 = dot(q.ba, q.ba) || 1e-9; q.rr = q.ra - q.rb; q.a2 = q.l2 - q.rr * q.rr; q.il2 = 1 / q.l2; q.m = add(q.a, mul(q.ba, .5)); q.R = Math.sqrt(q.l2) / 2 + Math.max(q.ra, q.rb); }
       else { q.m = q.p; q.R = Math.max(...q.r); if (q.rz) { q.cz = Math.cos(q.rz); q.sz = Math.sin(q.rz); } if (q.rx) { q.cx = Math.cos(q.rx); q.sx = Math.sin(q.rx); } if (q.t === 'b') q.R = Math.hypot(...q.r); } }
     const one = (q, x, y, z) => {
@@ -1309,9 +1195,9 @@ void main(){
  float mt=floor(vm.w+.5),ao=vm.x;if(shell>0.&&mt!=1.)discard;vec3 base=vc,n=normalize(vn),e=normalize(-vp);
  if(mt==5.||mt==10.||mt==17.){if(dot(n,e)<0.)n=-n;}
  float gloss=.08,spec=40.,refl=0.,wrap=.25,emit=0.;
- if(mt==1.){float a=ns(vo*34.),b=h3(floor((vo+vec3(a,ns(vo*29.+3.),a)*.0045)*290.));
+ if(mt==1.){float a=ns(vo*34.),b=h3(floor((vo+vec3(a,ns(vo*29.+3.),a)*.006)*210.));
    if(shell>0.){if(b<shell*.92+.04)discard;}
-   base*=(.8+.28*b+.14*(ns(vo*11.)-.5)+.1*(ns(vo*75.)-.5))*(.5+.52*shell);base=mix(base,base*vec3(1.18,1.1,.96),shell*shell);gloss=.05;wrap=.45;}
+   base*=(.8+.28*b+.14*(ns(vo*11.)-.5))*(.66+.46*shell);gloss=.05;wrap=.45;}
  else if(mt==2.){vec2 q=vec2(atan(on.x,on.y)*6.+vo.z*4.,(vo.z*.8+vo.y*.6)*24.);q.x+=step(1.,mod(q.y,2.))*.5;vec2 f=fract(q)-.5;float d=length(f*vec2(1.,.8));base*=1.12-.34*smoothstep(.25,.62,d)+.07*sin(f.x*38.)+.2*(h3(vec3(floor(q),1.))-.5);gloss=.14;spec=18.;wrap=.4;}
  else if(mt==3.){vec3 g=vo*34.,i=floor(g),f=fract(g);float d1=9.,d2=9.,id=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 o=vec3(x,y,z),c=o+vec3(h3(i+o),h3(i+o+7.),h3(i+o+13.))*.7+.15-f;float d=dot(c,c);if(d<d1){d2=d1;d1=d;id=h3(i+o+3.);}else if(d<d2)d2=d;}
    float edge=smoothstep(0.,.18,d2-d1);base*=(.55+.45*edge)*(.85+.3*id)*(1.12-.3*d1);gloss=.45;spec=34.;}
@@ -1322,9 +1208,9 @@ void main(){
  else if(mt==7.){base*=.93+.14*ns(vo*70.);gloss=.05;}
  else if(mt==8.||mt==9.){vec2 u=vm.yz;float r=length(u);vec3 c=vec3(.05,.035,.03);
    if(vm.x>0.){float ir=smoothstep(.9,.84,r);float ray=ns(vec3(atan(u.y,u.x)*14.,r*5.,0.));c=mix(c,vc*(.55+.75*ray)*(1.25-.55*r*r)+vc*.25*smoothstep(.2,-.8,u.y),ir);
-     float pu=mt==9.?smoothstep(.05,0.,abs(u.x)-.17*(1.-u.y*u.y/.55)):smoothstep(.06,0.,r-.44);c=mix(c,vec3(.008),pu);c*=1.-.6*smoothstep(.66,.9,r)*ir;}
+     float pu=mt==9.?smoothstep(.05,0.,abs(u.x)-.17*(1.-u.y*u.y/.55)):smoothstep(.06,0.,r-.44);c=mix(c,vec3(.008),pu);}
    float g1=smoothstep(.17,.09,length(u-vec2(-.28,.34))),g2=smoothstep(.1,.04,length(u-vec2(.3,-.26)));
-   c*=.72+.28*smoothstep(.95,-.35,u.y);c+=vec3(1.)*(g1+g2*.55);c+=env(reflect(-e,n))*.07;gl_FragColor=vec4(c,1.);return;}
+   c+=vec3(1.)*(g1+g2*.55);c+=env(reflect(-e,n))*.07;gl_FragColor=vec4(c,1.);return;}
  else if(mt==11.){vec3 r=reflect(-e,n);float f=.18+.82*pow(1.-max(dot(n,e),0.),3.);vec3 c=base*.55+env(r)*(.25+f*.7);gl_FragColor=vec4(c,1.);return;}
  else if(mt==12.){float a=ns(vo*16.+vec3(0.,-time*3.,0.));vec3 c=mix(base,vec3(1.,.95,.55),a*a*.8);gl_FragColor=vec4(c*(.9+.3*a),1.);return;}
  else if(mt==13.){float y=vo.y*26.,x=(vo.x+vo.z)*13.+step(1.,mod(y,2.))*.5;vec2 f=fract(vec2(x,y));float j=step(.07,f.x)*step(.13,f.y);base=mix(vec3(.82,.79,.74),base*(.82+.36*h3(vec3(floor(x),floor(y),1.))),j);base*=.92+.16*ns(vo*90.);}
@@ -1332,39 +1218,21 @@ void main(){
  else if(mt==15.){float y=vo.y*24.;base*=(.8+.3*h3(vec3(floor(y),3.,0.)))*(.78+.22*smoothstep(0.,.1,fract(y)))*(.86+.3*ns(vec3(vo.x*9.,vo.y*120.,vo.z*9.)));}
  else if(mt==16.){vec3 w=vec3(sin(vo.x*38.+time*2.)*.09,0.,cos(vo.z*31.+time*1.7)*.09);n=normalize(n+w);gloss=.9;spec=60.;refl=.35;base*=.9+.3*ns(vo*18.+time*.4);}
  else if(mt==17.){base*=.9+.1*sin(vo.x*520.)*sin(vo.y*520.)+.14*(ns(vo*24.)-.5);gloss=.08;wrap=.45;}
- else if(mt>19.5){if(dot(n,e)<0.)n=-n;vec3 g=floor(vo*30.);if(mt==21.)n=normalize(n+.8*(vec3(h3(g),h3(g+7.),h3(g+13.))-.5));
-   else{float q=ns(vo*70.);n=normalize(n+.12*vec3(q-.5,ns(vo*70.+5.)-.5,ns(vo*70.+9.)-.5));}
-   vec3 r=reflect(-e,n),l=normalize(vec3(-.5,.65,.6));float fr=pow(1.-max(dot(n,e),0.),4.),h=max(dot(n,normalize(l+e)),0.);vec3 t=base;
-   if(mt==20.){vec3 ir=.5+.5*cos(6.283*(vec3(0.,.33,.67)+dot(n,e)*1.3+vo.y*1.1+time*.12));t=mix(base,ir,.5*(1.-max(dot(n,e),0.))+.15);}
-   vec3 c=t*(env(r)*.85+.22+.35*max(dot(n,l),0.))+vec3(1.)*(pow(h,120.)+fr*.35);
-   if(mt==21.)c+=vec3(1.)*step(.93,h3(g+floor(dot(r,vec3(5.,7.,3.)))))*.8;
-   gl_FragColor=vec4(c*(.45+.55*ao),1.);return;}
  else if(mt==19.){gl_FragColor=vec4(0.,0.,0.,ao);return;}
  else if(mt==18.){base*=.95+.1*ns(vo*60.);gloss=.14;spec=20.;wrap=.5;}
  else {base*=.94+.12*ns(vo*55.);gloss=.3;spec=45.;}
- if(mt!=6.&&mt!=16.){float k=mt==1.?.16:.3;vec3 q=vo*85.;float h0=ns(q);n=normalize(n+k*vec3(ns(q+vec3(.7,0,0))-h0,ns(q+vec3(0,.7,0))-h0,ns(q+vec3(0,0,.7))-h0));base*=.94+.12*ns(vo*240.);ao*=mix(.8,1.,ao);}
-  vec3 c=pow(max(base,0.),vec3(2.2));
+ vec3 c=pow(max(base,0.),vec3(2.2));
  vec3 l=normalize(vec3(-.5,.65,.6)),l2=normalize(vec3(.75,.1,.35));
  float d=clamp((dot(n,l)+wrap)/(1.+wrap),0.,1.),d2=max(dot(n,l2),0.);
  vec3 amb=mix(vec3(.2,.16,.14),vec3(.46,.55,.7),n.y*.5+.5);
  vec3 o=c*(amb*ao*1.05+vec3(1.45,1.32,1.18)*d*mix(1.,ao,.55)+vec3(.22,.28,.4)*d2*ao);
  float fr=pow(1.-max(dot(n,e),0.),3.);
- float nv=max(dot(n,e),.001),F=.04+.96*pow(1.-max(dot(e,normalize(l+e)),0.),5.),sp=(spec+8.)/8.;
- o+=vec3(1.,.94,.86)*pow(max(dot(n,normalize(l+e)),0.),spec)*(gloss*.55+F*gloss*sp*.6)*ao*d;
- o+=vec3(.55,.66,.95)*pow(max(dot(n,normalize(l2+e)),0.),spec*.6+4.)*gloss*.5*ao;
- o+=env(reflect(-e,n))*gloss*(.04+.3*pow(1.-nv,4.))*ao*ao;
- o+=c*vec3(.3,.2,.12)*max(-n.y,0.)*ao;
- if(mt==1.||mt==2.||mt==17.||mt==18.)o+=(c*.7+.03)*pow(1.-nv,2.)*max(dot(n,l)+.35,0.)*ao*.5;
- o*=mix(.62,1.,smoothstep(.15,.95,ao));
+ o+=vec3(1.,.94,.86)*pow(max(dot(n,normalize(l+e)),0.),spec)*gloss*ao;
  o+=env(reflect(-e,n))*refl*(.35+fr)*ao;
  o+=(vec3(.3,.42,.62)+c)*fr*(mt==1.?.22:.1)*ao;
  o+=c*emit;
  o=o/(1.+o*.22)*1.12;
- float rim=pow(1.-max(dot(n,e),0.),2.5)*smoothstep(-.2,.8,dot(n,normalize(vec3(.6,.5,-.6))));o+=(c*.8+.06)*rim*ao*vec3(1.2,1.1,.95);
-  o+=c*vec3(.22,.06,.02)*(1.-d)*wrap*ao;
-  o=clamp((o*(2.51*o+.03))/(o*(2.43*o+.59)+.14),0.,1.);
-  float lum=dot(o,vec3(.299,.587,.114));o=max(mix(vec3(lum),o,1.08),0.);
-  gl_FragColor=vec4(pow(o,vec3(1./2.2))+(h3(vec3(gl_FragCoord.xy,1.))-.5)/255.,1.);}`;
+ gl_FragColor=vec4(pow(o,vec3(1./2.2)),1.);}`;
 
 return { Geo, part, E, L, X, rgb, add, sub, mul, dot, cross, norm, mix, clamp, smooth, hash, noise, VS, FS, ST };
 })();
@@ -1404,23 +1272,9 @@ const SPECIES = {
   loup:   { br: .19, bl: .3,  ll: .34, lr: .05,  hr: .19,  mz: .16,  mr: .072, ear: 'point', ew: .15, eh: .19, tail: 'bush', pose: 'stand', c: '#77736e', belly: '#d8d2c6', nose: '#17130f', iris: '#d3a11e', fur: .045, er: .031 },
 };
 
-const RARE = ['#ffcf4a', '#d9622c', '#a9c8ff', '#fff3c8'];
-// un détail de plus à chaque niveau : houppette, jabot, joues, gemme, plumes, ailes
-function traits(g, k, H, hr, col, chest, br) {
-  const [x, y, z] = H, light = mix(rgb(col), rgb('#fff4df'), .45);
-  if (k >= 1) for (let i = 0; i < Math.min(3 + k, 16); i++) { const a = i * 2.39996, q = hr * .18 * Math.sqrt(i / 16);
-    g.blade([x + Math.sin(a) * q, y + hr * .82, z + Math.cos(a) * q], [Math.sin(a) * .35, 1, -.45], [0, 0, 1], hr * (.16 + .022 * k), hr * .09, col, { mat: 2, shape: 'feather', tip: light, curl: -.25 }); }
-  if (chest && k >= 4) for (let i = 0; i < 12 + (k - 4) * 4; i++) { const a = i * 2.39996, q = Math.sqrt((i % 30) / 30) * br * .6;
-    g.blade([chest[0] + Math.sin(a) * q, chest[1] + Math.cos(a) * q * .6, chest[2] - q * q], [Math.sin(a) * .35, -1, .35], [0, 0, 1], br * (.2 + .012 * k), br * .09, light, { mat: 2, shape: 'feather', tip: '#fffaf0' }); }
-  if (k >= 6) for (const d of [-1, 1]) for (let i = 0; i < Math.min(k - 3, 11); i++) g.blade([x + d * hr * .8, y - hr * (.15 + i * .045), z + hr * .12], [d, -.15 - i * .09, -.35], [0, 0, 1], hr * (.22 + .012 * k), hr * .1, col, { mat: 2, shape: 'feather', tip: light });
-  if (k >= 11) for (let i = 0; i <= Math.min(k - 11, 4); i++) { const d = i % 2 ? 1 : -1, n = Math.ceil(i / 2);
-    g.ball([x + d * n * hr * .17, y + hr * (.58 - n * .05), z + hr * .82], [hr * (i ? .055 : .09), hr * (i ? .065 : .12), hr * .05], k >= 16 ? '#ff4f7b' : '#3fd0ff', { mat: 11 }); }
-  if (chest && k >= 17) for (const d of [-1, 1]) for (let i = 0; i < (k === 18 ? 26 : 16); i++) { const t = i / 25;
-    g.blade([d * br * (.6 + t * .9), chest[1] + br * (.3 + Math.sin(t * 2.6) * 1.2), chest[2] - br * 1.4], [d * (.3 + t), -1 + t * 1.1, -.45], [0, 0, 1], br * (.75 + t * .9), br * .26, '#f4ead2', { mat: 2, shape: 'feather', tip: k === 18 ? '#ffd35a' : '#bcd4ff', curl: -.12 }); }
-}
 function beast(id, k) {
   const S = SPECIES[id], g = k / 18, sit = S.pose === 'sit', panda = id === 'panda';
-  const br = S.br * (.86 + .2 * g), bl = S.bl * (.48 + .6 * g), ll = S.ll * (.42 + .68 * g), lr = S.lr * (1.2 - .18 * g), hr = S.hr * (1.45 - .46 * g), mz = S.mz * (.2 + .9 * g), mr = S.mr * (1.14 - .12 * g) * hr / S.hr * (.8 + .22 * g);
+  const br = S.br * (.93 + .09 * g), bl = S.bl * (.68 + .32 * g), ll = S.ll * (.6 + .4 * g), lr = S.lr * (1.08 - .08 * g), hr = S.hr * (1.24 - .22 * g), mz = S.mz * (.45 + .55 * g), mr = S.mr * (1.1 - .1 * g) * hr / S.hr * (.86 + .14 * g);
   const fur = S.fur * (1.25 - .25 * g), c = S.c, dk = panda ? '#171412' : c, F = o => ({ fur, mat: 1, ...o });
   const P = [], add_ = (...q) => P.push(...q);
   let H, neckBase, tailBase;
@@ -1465,7 +1319,7 @@ function beast(id, k) {
   const mane = id === 'lion' ? Math.max(0, Math.min(1, (k - 6) / 9)) : 0;
   if (mane) { const mc = '#8a4a1c', M = { fur: .05 + .075 * mane, mat: 1, k: .07 };
     add_(E([0, H[1] - hr * .06, H[2] - hr * .42], [hr * (1.05 + .22 * mane), hr * (1.08 + .22 * mane), hr * .62], mc, M), E([0, H[1] - hr * .95, H[2] - hr * .3], [hr * .72, hr * (.62 + .3 * mane), hr * .55], '#6f3612', M)); }
-  const er = S.er * hr / S.hr * (.96 - .12 * g), eyes = [-1, 1].map(d => { const x = d * hr * .4, y = H[1] + hr * .06; const z = H[2] + hr * .9 * Math.sqrt(Math.max(.1, 1 - (x / hr) ** 2 - ((y - H[1]) / (hr * .9)) ** 2)) - er * .42; return [x, y, z]; });
+  const er = S.er * hr / S.hr * (.98 - .12 * g), eyes = [-1, 1].map(d => { const x = d * hr * .4, y = H[1] + hr * .06; const z = H[2] + hr * .9 * Math.sqrt(Math.max(.1, 1 - (x / hr) ** 2 - ((y - H[1]) / (hr * .9)) ** 2)) - er * .42; return [x, y, z]; });
   for (const e of eyes) add_(E([e[0], e[1], e[2] + er * .75], [er * 1.02, er * .9, er * .7], null, { cut: true, k: .012 }));
 
   const n2 = (p, s) => noise(p[0] * s, p[1] * s, p[2] * s);
@@ -1494,9 +1348,6 @@ function beast(id, k) {
         if (head && z > H[2]) put('#14110f', smooth(1.12, .9, Math.hypot(u / (er * 1.55), w / (er * 2.3)))); } }
     if (id === 'ours') put('#b48a5e', muzzle);
     // poils courts autour des yeux, du museau et des pattes
-    v.c = mix(v.c, rgb('#fff6e6'), .18 * Math.max(0, 1 - k / 8));
-    if (k >= 8 && k < 15) v.c = mul(v.c, 1 - (k - 7) * .018);
-    if (k >= 15) put(RARE[k - 15], smooth(.15, .95, v.n[1]) * .55);
     for (const e of eyes) { const d = Math.hypot(x - e[0], y - e[1], z - e[2]); v.fur *= smooth(er * 1.15, er * 2.1, d); if (!panda) v.c = mix(v.c, mul(v.c, .35), smooth(er * 1.5, er * 1.05, d)); }
     v.fur *= smooth(mr * .62, mr * 1.4, Math.hypot(x - nose[0], y - nose[1], z - nose[2])) * (y < G + lr * 1.6 ? .5 : 1);
   };
@@ -1515,7 +1366,7 @@ function beast(id, k) {
   if (['chat', 'lapin', 'tigre', 'lion', 'renard'].includes(id)) whiskers(extra, H, hr, mz);
 
   // oreilles
-  const ew = S.ew * hr / S.hr * (.9 + .1 * g), eh = S.eh * hr / S.hr * (.6 + .46 * g), outer = panda ? '#171412' : id === 'renard' ? '#c9560f' : c, inner = panda ? '#2c2624' : id === 'lion' || id === 'ours' ? '#a8795a' : '#d99a92';
+  const ew = S.ew * hr / S.hr * (.9 + .1 * g), eh = S.eh * hr / S.hr * (.82 + .18 * g), outer = panda ? '#171412' : id === 'renard' ? '#c9560f' : c, inner = panda ? '#2c2624' : id === 'lion' || id === 'ours' ? '#a8795a' : '#d99a92';
   for (const d of [-1, 1]) {
     if (S.ear === 'point') ear(extra, [d * hr * .55, H[1] + hr * .56, H[2] - hr * .05], [d * .45, 1, -.05], [d * .28, 0, 1], ew, eh, id === 'renard' ? '#3a2116' : outer, inner, 'point', fur * .7);
     else if (S.ear === 'long') ear(extra, [d * hr * .34, H[1] + hr * .72, H[2] - hr * .15], [d * (.2 + (d > 0 ? .08 : 0)), 1, -.22], [d * .2, .1, 1], ew, eh, outer, inner, 'long', fur * .55);
@@ -1525,7 +1376,6 @@ function beast(id, k) {
   }
   if (k >= 8) collar(extra, [0, H[1] - hr * .86, H[2] - hr * .34], (mane ? hr * 1.02 : Math.max(hr * .66, br * .64)), [0, 1, .55], k >= 14);
 
-  traits(extra, k, H, hr, c, [0, neckBase[1] - br * .15, neckBase[2] + br * .72], br);
   // queue
   const T = new Geo(), tb = tailBase, len = .55 + .45 * g, stripes = (p, v) => id === 'tigre' && (v * 9 % 1 > .62 || v > .9) ? '#1c120c' : id === 'chat' && (v * 8 % 1 > .6 || v > .88) ? '#4a2c17' : c;
   if (S.tail === 'long') { const pts = sit ? [tb, [br * .95, G + .06, tb[2] + .02], [br * 1.35, G + .05, .06], [br * 1.05, G + .05, br * 1.15], [br * .5, G + .09, br * 1.45]] : [tb, [0, tb[1] - .02, tb[2] - .18 * len], [0, tb[1] - .08, tb[2] - .34 * len], [0, tb[1] + .06, tb[2] - .46 * len], [0, tb[1] + .2 * len, tb[2] - .44 * len]];
@@ -1545,8 +1395,7 @@ function dolphin(k) {
     E(P(0, .09, .55), [.17 * s, .18 * s, .2 * s], '#66859c', { k: .08 * s }), sk(P(0, 0, .62), P(0, -.035, .96), .085, .042, { k: .035 * s }), sk(P(0, -.055, .6), P(0, -.085, .9), .062, .03, { k: .012 })];
   const eyes = [-1, 1].map(d => P(d * .15, .035, .58));
   const body = new Geo().sculpt(prims, { res: 110, paint: v => { const y = (v.p[1] - .25) / s, z = v.p[2] / s, line = -.02 - .07 * smooth(.6, -.3, z) + .03 * Math.sin(z * 3);
-    v.c = mix(rgb('#62849c'), rgb('#e4ecee'), smooth(line + .03, line - .05, y)); v.c = mix(v.c, rgb('#2f4658'), smooth(.14, .27, y)); v.c = mix(v.c, rgb('#cfe3f2'), .3 * Math.max(0, 1 - k / 8)); if (k >= 8) v.c = mix(v.c, rgb(k >= 15 ? RARE[k - 15] : '#24384a'), y > .05 ? (k - 7) * .035 : 0);
-    v.c = mul(v.c, .95 + .1 * noise(v.p[0] * 30, v.p[1] * 30, v.p[2] * 30));
+    v.c = mix(rgb('#62849c'), rgb('#e4ecee'), smooth(line + .03, line - .05, y)); v.c = mix(v.c, rgb('#2f4658'), smooth(.14, .27, y)); v.c = mul(v.c, .95 + .1 * noise(v.p[0] * 30, v.p[1] * 30, v.p[2] * 30));
     if (z > .66) v.c = mix(v.c, rgb('#27343f'), smooth(.008 * s, 0, Math.abs(v.p[1] - P(0, -.05 - .03 * (z - .66), 0)[1])));
     for (const e of eyes) v.c = mix(v.c, rgb('#1b2a36'), smooth(.075 * s, .042 * s, Math.hypot(v.p[0] - e[0], v.p[1] - e[1], v.p[2] - e[2]))); } });
   const det = new Geo(); for (const [i, e] of eyes.entries()) det.eye([e[0] * .96, e[1], e[2]], .032 * s, '#2a1a12', [i ? 1 : -1, 0, .35]);
@@ -1554,7 +1403,6 @@ function dolphin(k) {
   ear(det, P(0, .3, .06), [0, 1, -.35], [1, 0, 0], .3 * s, .27 * s, '#35506a', '#35506a', 'fin', 0, 0);
   const fins = [-1, 1].map(d => { const f = new Geo(); ear(f, P(d * .2, -.08, .26), [d, -.55, -.42], [0, 1, -.3], .19 * s, .4 * s, '#45647c', '#45647c', 'long', 0, 0); return part(f, 'wing', P(d * .2, -.08, .26), { side: d }); });
   const tail = new Geo(); for (const d of [-1, 1]) ear(tail, P(0, -.14, -.98), [d, .02, -.7], [0, 1, 0], .2 * s, .4 * s, '#35506a', '#35506a', 'point', 0, 0);
-  if (k >= 11) for (let i = 0; i <= k - 11; i++) det.ball(P(0, .27 - i * .006, .5 - i * .1), [.022 * s, .018 * s, .032 * s], k >= 16 ? '#ffd35a' : '#3fd0ff', { mat: 11 });
   const bub = new Geo(); for (let i = 0; i < Math.floor(k / 2); i++) bub.ball([Math.cos(i * 2.4) * .55 * s, -.2 + (i % 4) * .1, Math.sin(i * 2.4) * .8 * s], .022 + (i % 3) * .011, '#bfe6ff', { mat: 11, seg: 10 });
   return { p: [part(body, 'breathe', P(0, 0, 0)), part(det), ...fins, part(tail, 'tail', P(0, -.14, -.95)), part(bub, 'float')].filter(Boolean), head: [0, .25 + .3 * s, .5 * s, .19 * s, eyes[0][1], .72 * s, .17 * s] };
 }
@@ -1566,36 +1414,19 @@ function branch(g, y) {
   for (let i = 0; i < 6; i++) g.blade([.56 - (i % 3) * .05, y + .18 - (i % 2) * .07, -.13], [Math.cos(i * 1.9), .2 + .3 * Math.sin(i), Math.sin(i * 1.9)], [0, 1, 0], .16, .09, i % 2 ? '#3f7a32' : '#5a9440');
 }
 function bird(k, fire = false) {
-  const g = k / 18, gold = !fire && k >= 15, s = fire ? .8 + g * .2 : k < 6 ? .68 + k * .02 : .72 + g * .38;
+  const g = k / 18, gold = !fire && k >= 15, s = .8 + g * .2;
   const col = fire ? { back: '#d93a0b', head: '#ee5a10', belly: '#ffb327', wing: '#b81f08', tip: '#ffc21c', cov: '#f0580c' } : gold ? { back: '#c98a10', head: '#e3a816', belly: '#fbe7a0', wing: '#9a640c', tip: '#ffd95e', cov: '#d99a14' } : { back: '#1f6fb8', head: '#2580cc', belly: '#e8d7bc', wing: '#17457c', tip: '#3f9be0', cov: '#2a78c2' };
-  if (!fire && k < 10) Object.assign(col, k < 6 ? { back: '#f5c531', head: '#ffdc55', belly: '#fff3c4', wing: '#e0a81c', tip: '#ffe680', cov: '#f2bd28' } : { back: '#2f8f86', head: '#3aa79a', belly: '#f1e3c8', wing: '#6b5138', tip: '#57c2b0', cov: '#3d9c8e' });
-  const nid = () => { const nest = new Geo(); for (let i = 0; i < 420; i++) { const a = i * 2.39996, r = .19 + (i % 9) * .02, y = -.3 + (i % 5) * .025, b = a + .8 + (i % 3) * .2;
-    nest.tube([[Math.sin(a) * r, y, Math.cos(a) * r], [Math.sin((a + b) / 2) * r * 1.12, y + .012 * Math.sin(i * 3), Math.cos((a + b) / 2) * r * 1.12], [Math.sin(b) * r, y + .02, Math.cos(b) * r]], [.009, .011, .004], ['#8a6236', '#a87c46', '#6d4a28'][i % 3], { mat: 4, seg: 6 }); }
-    nest.ball([0, -.34, 0], [.27, .05, .27], '#6d4a28', { mat: 4 }); return part(nest); };
-  if (!fire && k === 2) {
-    const chick = new Geo().sculpt([E([0, -.06, 0], [.17, .16, .17], '#ffd84d', { mat: 2 }), E([0, .14, .03], [.145, .14, .14], '#ffe268', { mat: 2, k: .05 })], { res: 100 });
-    const d = new Geo(); for (const x of [-1, 1]) d.eye([x * .065, .17, .15], .033, '#2a1a0c', [x * .3, 0, 1]);
-    d.tube([[0, .12, .16], [0, .115, .21], [0, .1, .245]], [.04, .022, .002], '#ef8a1f', { mat: 6, seg: 10 });
-    d.lathe([[0, .001], [.02, .13], [.09, .225], [.17, .25]], '#dbe9df', { pos: [0, -.3, 0], mat: 7 });
-    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; d.blade([Math.sin(a) * .245, -.135, Math.cos(a) * .245], [Math.sin(a) * .15, 1, Math.cos(a) * .15], [Math.sin(a), 0, Math.cos(a)], .07 + (i % 3) * .025, .1, '#dbe9df', { mat: 7, shape: 'petal', tip: '#f4faf5' }); }
-    d.lathe([[0, .11], [.04, .085], [.07, .001]], '#dbe9df', { pos: [.02, .25, .01], mat: 7 });
-    return { p: [part(chick, 'breathe', [0, -.1, 0]), part(d), nid()], head: [0, .34, .03, .15, .17, .17, .065] };
-  }
-  if (!fire && k === 1) {
-    const d = new Geo(), pts = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832; pts.push([Math.sin(a) * .263, .13 + (i % 2 ? .045 : -.025), Math.cos(a) * .263]); }
-    d.tube(pts, .008, '#3b2a1c', { seg: 5, steps: 90 });
-    d.tube([[0, .14, .24], [0, .14, .31], [0, .125, .35]], [.045, .025, .002], '#ef8a1f', { mat: 6, seg: 10 });
-    const egg = new Geo().sculpt([E([0, .02, 0], [.27, .3, .27], '#cfe0d6', { mat: 7 }), E([0, .1, 0], [.235, .31, .235], '#cfe0d6', { mat: 7, k: .12 })], { res: 90 });
-    return { p: [part(egg), part(d), nid()], head: [0, .42, 0, .25, .1, .28, .09] };
-  }
   if (k === 0) {
     const egg = new Geo().sculpt([E([0, .02, 0], [.27, .3, .27], fire ? '#d9571c' : '#cfe0d6', { mat: 7 }), E([0, .1, 0], [.235, .31, .235], fire ? '#d9571c' : '#cfe0d6', { mat: 7, k: .12 })], { res: 70, paint: v => { const n = noise(v.p[0] * 22, v.p[1] * 22, v.p[2] * 22), m = noise(v.p[0] * 55, v.p[1] * 55, v.p[2] * 55); v.c = mix(v.c, rgb(fire ? '#ffd24a' : '#7a5a3c'), smooth(.66, .76, n * .6 + m * .4)); v.mat = 0; } });
-    return { p: [part(egg), nid()], head: [0, .42, 0, .25, .1, .28, .09] };
+    const nest = new Geo(); for (let i = 0; i < 260; i++) { const a = i * 2.39996, r = .19 + (i % 7) * .025, y = -.3 + (i % 5) * .025 + .02 * Math.sin(i), b = a + .9 + (i % 3) * .2;
+      nest.tube([[Math.sin(a) * r, y, Math.cos(a) * r], [Math.sin((a + b) / 2) * r * 1.12, y + .012 * Math.sin(i * 3), Math.cos((a + b) / 2) * r * 1.12], [Math.sin(b) * r, y + .02, Math.cos(b) * r]], [.008, .007, .002], ['#8a6436', '#a8824a', '#6d4a28', '#c2a066'][i % 4], { mat: 4, seg: 4, steps: 7 }); }
+    nest.ball([0, -.34, 0], [.27, .05, .27], '#6d4a28', { mat: 4 });
+    return { p: [part(egg), part(nest)], head: [0, .42, 0, .25, .1, .28, .09] };
   }
   const H = [0, .15 + .34 * s, .12 * s], hr = .185 * (1.14 - .14 * g) * s;
   const F = o => ({ mat: 2, ...o });
   const body = new Geo().sculpt([E([0, .07, -.02], [.21 * s, .22 * s, .25 * s], col.back, F({ rx: .55, k: .08 })), L([0, .06, -.08], [0, -.04, -.34 * s], .15 * s, .045 * s, col.back, F({ k: .1 })), E([0, .09, .07], [.18 * s, .19 * s, .18 * s], col.back, F({ k: .1 })),
-    L([0, .15, .06], H, .15 * s, hr * .8, col.head, F({ k: .1 })), E(H, [hr, hr * .97, hr * 1.02], col.head, F({ k: .06 }))], { res: 112, paint: v => {
+    L([0, .15, .06], H, .15 * s, hr * .8, col.head, F({ k: .1 })), E(H, [hr, hr * .97, hr * 1.02], col.head, F({ k: .06 }))], { res: 86, paint: v => {
       const [x, y, z] = v.p, br = smooth(-.05, .5, v.n[2] - v.n[1] * .6) * smooth(H[1] - hr * .2, H[1] - hr, y);
       v.c = mix(v.c, rgb(col.belly), br); if (!fire && !gold) { v.c = mix(v.c, rgb('#c96a35'), br * smooth(.14, .02, Math.abs(y - .12)) * .85); v.c = mix(v.c, rgb('#10243f'), smooth(hr * .75, hr * .4, Math.hypot(Math.abs(x) - hr * .7, y - H[1] - hr * .05, z - H[2] - hr * .55))); }
       v.c = mul(v.c, .9 + .2 * noise(x * 28, y * 28, z * 28)); } });
@@ -1613,7 +1444,7 @@ function bird(k, fire = false) {
       det.tube([[x + dx, -.34, .02 + dz * .9], [x + dx * 1.1, -.365, .02 + dz], [x + dx * 1.1, -.395, .02 + dz * .95]], [.011, .007, .001], '#2b221c', { mat: 6, seg: 6 }); } }
   branch(det, -.385);
   // ailes : couvertures, rémiges secondaires et primaires
-  const spread = !fire && k < 6 ? .04 : .12 + .88 * g, wings = [-1, 1].map(d => { const w = new Geo(), sh = [d * .17 * s, .15, .02], el = add(sh, mul([d * (.1 + .24 * spread), .02 + .05 * spread, -.1], s)), tip = add(el, mul([d * (.05 + .2 * spread), -.1 + .12 * spread, -.18 - .03 * (1 - spread)], s));
+  const spread = .12 + .88 * g, wings = [-1, 1].map(d => { const w = new Geo(), sh = [d * .17 * s, .15, .02], el = add(sh, mul([d * (.1 + .24 * spread), .02 + .05 * spread, -.1], s)), tip = add(el, mul([d * (.05 + .2 * spread), -.1 + .12 * spread, -.18 - .03 * (1 - spread)], s));
     const along = t => t < .5 ? mix(sh, el, t * 2) : mix(el, tip, t * 2 - 1), N = 11;
     const dirOf = t => norm([d * (.04 + spread * t * t * 1.15), -(1 - spread) * .75 - .16 * spread, -1 + spread * t * .2]);
     for (let i = 0; i < N; i++) { const t = i / (N - 1); w.blade(add(along(t), [d * .004 * i * .2, -.004 * i, 0]), dirOf(t), [d * (1 - spread * .9), .25 + spread, 0], (.2 + .2 * smooth(.3, 1, t)) * s * (.75 + .25 * spread), .082 * s, col.wing, { mat: 10, tip: col.tip, shape: 'feather', curl: .05 }); }
@@ -1622,8 +1453,7 @@ function bird(k, fire = false) {
     return part(w, 'wing', sh, { side: d }); });
   const tail = new Geo(), nt = 5 + Math.min(7, k >> 1), root = [0, -.02, -.28 * s];
   for (let i = 0; i < nt; i++) { const a = (i / (nt - 1) - .5) * (.45 + .5 * g); tail.blade(add(root, [a * .08, -Math.abs(a) * .02 + i * .0015, 0]), [Math.sin(a), -.36, -Math.cos(a)], [0, 1, 0], (.3 + .22 * g) * s * (1 - Math.abs(a) * .35), .085, col.wing, { mat: 10, tip: i % 2 ? col.tip : col.cov, shape: 'feather', curl: .08 }); }
-  if (k >= 10 || fire) { const n = fire ? 7 : 5; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5); det.blade([a * .07, H[1] + hr * .86, H[2] - a * a * .05], [a * .7, 1, -.75 - Math.abs(a) * .3], [0, 0, 1], hr * (.9 + (.5 - Math.abs(a)) * 1.2), hr * .28, fire ? col.tip : col.head, { mat: fire ? 12 : 10, shape: 'feather', tip: fire ? '#ff3d0e' : '#e0435a', curl: -.15 }); } }
-  if (!fire && k >= 3) traits(det, k, H, hr, col.head);
+  if (k > 10 || fire) { const n = fire ? 7 : 5; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5); det.blade([a * .07, H[1] + hr * .86, H[2] - a * a * .05], [a * .7, 1, -.75 - Math.abs(a) * .3], [0, 0, 1], hr * (.9 + (.5 - Math.abs(a)) * 1.2), hr * .28, fire ? col.tip : col.head, { mat: fire ? 12 : 10, shape: 'feather', tip: fire ? '#ff3d0e' : '#e0435a', curl: -.15 }); } }
   return { p: [part(body, 'breathe', [0, -.1, 0]), part(det), ...wings, part(tail, 'tail', root)], head: [0, H[1] + hr * .9, H[2], hr * 1.15, H[1] + hr * .14, H[2] + hr * .92, hr * .75] };
 }
 function phoenix(k) {
@@ -1854,76 +1684,8 @@ function house(k) {
 
 // ── personnages ──
 const HEROES = { athlete: ['#e8473b', '#23263a'], mage: ['#4a2fa0', '#241650'], astronaute: ['#e9ebee', '#c9ced8'], robot: ['#aebfd0', '#3d5575'] };
-// ── athlète : de tout maigre à énorme et sec, torse nu ──
-function athlete(k) {
-  const g = k / 18, q = Math.pow(g, 1.1), skin = '#cf9268', body = new Geo(), det = new Geo(), pr = [];
-  const lp = (a, b) => a + (b - a) * q, S = (o = {}) => ({ mat: 18, k: .012 + .006 * (1 - g), ...o });
-  const hip = .02, sh = .38, hr = .112, H = [0, sh + .09 + hr, 0];
-  const w = lp(.085, .19), waist = lp(.062, .098), arm = lp(.019, .072), leg = lp(.032, .092), shx = lp(.112, .245);
-  const B = (p, r, o) => pr.push(E(p, r, skin, S(o))), M = (a, b, r1, r2, o) => pr.push(L(a, b, r1, r2, skin, S(o)));
-  B([0, sh - .08, 0], [w, .11, lp(.055, .105)], { k: .04 });
-  M([0, hip + .05, 0], [0, sh - .14, 0], waist, w * .72, { k: .05 });
-  B([0, hip + .02, 0], [waist * 1.15, .07, waist * .95], { k: .03 });
-  M([0, sh - .02, 0], [0, H[1] - hr * .6, .005], lp(.033, .074), lp(.032, .056), { k: .03 });
-  B(H, [hr * .92, hr, hr * .93]); B([0, H[1] - hr * .45, hr * .22], [hr * (.64 + .1 * g), hr * .52, hr * .66], { k: .04 });
-  M([0, H[1] + hr * .02, hr * .86], [0, H[1] - hr * .24, hr * 1.02], hr * .075, hr * .13);
-  const zf = lp(.052, .097);
-  for (const d of [-1, 1]) {
-    B([d * hr * .92, H[1] - hr * .05, 0], [hr * .13, hr * .25, hr * .18]); B([d * hr * .34, H[1] + hr * .04, hr * .95], [hr * .2, hr * .13, hr * .14], { cut: true });
-    B([d * w * .47, sh - .058, zf * .8], [w * .5, lp(.018, .056), lp(.008, .046)]);                       // pectoraux
-    for (let i = 0; i < 3; i++) if (k >= 3) B([d * lp(.019, .03), sh - .14 - i * .047, lp(.052, .086) - i * .003], [lp(.016, .03), lp(.016, .022), lp(.004, .024)], { k: .006 });   // abdos
-    M([d * waist * .9, hip + .07, .01], [d * w * .84, sh - .1, -.01], lp(.01, .045), lp(.016, .058), { k: .03 });   // dorsaux
-    M([d * .03, H[1] - hr * 1.1, -.02], [d * shx * .75, sh + lp(-.012, .012), -.01], lp(.012, .045), lp(.012, .034), { k: .025 });   // trapèzes
-    const s0 = [d * shx, sh - .035, 0], el = [d * (shx + lp(.035, .085)), sh - .19, -.012], ha = [d * (shx + lp(.055, .1)), sh - .34, .045];
-    B(s0, [arm * 1.55, arm * 1.5, arm * 1.45]);
-    M(s0, el, arm * .9, arm * .72); B([(s0[0] + el[0]) / 2, (s0[1] + el[1]) / 2, lp(.004, .032)], [arm * .82, arm * 1.45, arm * .92]);
-    B([(s0[0] + el[0]) / 2 + d * arm * .15, (s0[1] + el[1]) / 2 + .015, -lp(.006, .034)], [arm * .72, arm * 1.3, arm * .8]);
-    M(el, ha, arm * lp(.78, .92), arm * .46);
-    B(add(ha, [0, -.025, 0]), [.024 + .01 * g, .034, .022 + .006 * g]);
-    const l0 = [d * lp(.048, .08), hip, 0], kn = [d * lp(.062, .105), -.17, .012], ft = [d * lp(.07, .12), -.36, 0];
-    M(l0, kn, leg * 1.2, leg * .66); B([(l0[0] + kn[0]) / 2 + d * leg * .25, -.065, leg * .35], [leg * .85, .1, leg * .78]);
-    M(kn, ft, leg * .66, leg * .38); B([kn[0] + d * .008, -.235, -leg * .2], [leg * .64, .065, leg * .68]);
-  }
-  const short = k >= 15 ? '#b8860b' : k >= 10 ? '#b01e2e' : k >= 5 ? '#1f4fa8' : '#6b7280';
-  body.sculpt(pr, { res: 104, paint: v => { const [x, y, z] = v.p, ax = Math.abs(x);
-    if (y < hip + .055 && y > -.11 && ax < waist * 1.3 + leg) { v.c = rgb(y > hip + .032 ? '#15161a' : short); v.mat = 17; return; }
-    v.c = mul(v.c, .93 + .1 * noise(x * 60, y * 60, z * 60));
-    if (z > .02 && ax < w && y < sh) { const front = smooth(.3, .8, v.n[2]);
-      let line = smooth(.0055, .001, ax) * (y < sh - .02 ? 1 : 0);
-      if (ax < w * .9) line = Math.max(line, smooth(.007, .001, Math.abs(y - (sh - .108 + ax * ax * 1.2))));
-      if (ax < .052 && k >= 4) for (let i = 0; i < 3; i++) line = Math.max(line, smooth(.0055, .001, Math.abs(y - (sh - .164 - i * .047))));
-      if (k < 4 && ax > .015 && y < sh - .1 && y > sh - .22) line = Math.max(line, .6 * smooth(.55, 1, Math.sin(y * 190 + ax * 60)));   // côtes visibles
-      v.c = mul(v.c, 1 - line * front * (k < 4 ? .2 : .16 + .26 * g));
-      v.c = mix(v.c, rgb('#8e4a38'), smooth(.011, .005, Math.hypot(ax - w * .58, y - sh + .082)) * front); }
-  } });
-  for (const d of [-1, 1]) { const e = [d * hr * .34, H[1] + hr * .03, hr * .76]; det.eye(e, hr * .12, '#5a3a22', [d * .08, -.02, 1]);
-    det.tube([[d * hr * .12, H[1] + hr * .24, hr * .94], [d * hr * .36, H[1] + hr * .31, hr * .93], [d * hr * .58, H[1] + hr * .25, hr * .8]], [hr * .035, hr * .05, hr * .012], '#2e1c12', { mat: 0, seg: 6 }); }
-  det.tube([[-hr * .24, H[1] - hr * .48, hr * .84], [0, H[1] - hr * .5, hr * .9], [hr * .24, H[1] - hr * .48, hr * .84]], [hr * .02, hr * .05, hr * .02], '#99493f', { mat: 18, seg: 8 });
-  det.ball([0, H[1] + hr * .17, -hr * .13], [hr * .99, hr * .93, hr * .97], '#33200f', { mat: 1, fur: .014, seg: 40 });
-  for (const d of [-1, 1]) { const x = d * lp(.07, .12), sc = k >= 5 ? '#f4f4f6' : '#444a66';
-    det.sculpt([E([x, -.37, .012], [.046, .038, .055], sc), E([x, -.382, .06], [.044, .028, .05], sc, { k: .03 })], { res: 30 }); det.box([x, -.404, .032], [.09, .016, .15], '#202024', { mat: 7 });
-    const wx = d * (shx + lp(.051, .097)), wy = sh - .3;
-    if (k >= 2) det.lathe([[-.018, arm * .58], [.018, arm * .6]], k >= 13 ? '#e8b429' : '#f4f4f6', { mat: k >= 13 ? 6 : 17, pos: [wx, wy, .032] });
-    if (k >= 7) { const hx = d * (shx + lp(.055, .1)), y = sh - .37, p = .03 + .03 * g; det.tube([[hx, y, -.06], [hx, y, .15]], .012, '#c4c9d2', { mat: 6 });
-      for (const z of [-.065, .155]) det.lathe([[-.028, 0], [-.026, p * .8], [0, p], [.026, p * .8], [.028, 0]], k >= 16 ? '#e8b429' : '#24262c', { mat: 6, axis: 'z', pos: [hx, y, z] }); }
-    if (k >= 14) det.tube([[d * (shx + .02), sh - .07, lp(.01, .09)], [d * (shx + .055), sh - .13, arm * 1.2], [d * (shx + .08), sh - .2, arm * .9], [d * (shx + .095), sh - .28, .04 + arm * .55]], [.0022, .003, .0025, .001], '#8a7a9a', { mat: 18, seg: 5 }); }
-  if (k >= 6) det.tube([[-hr * .93, H[1] + hr * .42, 0], [0, H[1] + hr * .46, hr * .95], [hr * .93, H[1] + hr * .42, 0], [0, H[1] + hr * .36, -hr * .96], [-hr * .93, H[1] + hr * .42, 0]], hr * .085, k >= 12 ? '#d92d3a' : '#f6f6f8', { mat: 17, seg: 10, steps: 60 });
-  if (k >= 10) det.lathe([[-.018, waist * 1.2], [.018, waist * 1.2]], k >= 17 ? '#e8b429' : '#3a2416', { mat: k >= 17 ? 6 : 0, pos: [0, hip + .045, 0], seg: 40 });
-  if (k >= 12) { det.tube([[-.055, sh + .03, .045], [0, sh - .075, zf + .055], [.055, sh + .03, .045]], .005, '#e8b429', { mat: 6 }); det.ball([0, sh - .085, zf + .058], [.022, .022, .008], '#ffd24a', { mat: 6 }); }
-  const extra = k >= 16 ? sparkle(k, .7, .35) : [];
-  return { p: [...P_([body, 'breathe', [0, -.4, 0]], det), ...extra], head: [0, H[1] + hr * 1.05, 0, hr * 1.4, H[1] + hr * .03, hr * .93, hr * .34] };
-}
-// bras musclés des rigolos : ils grossissent à chaque niveau
-function buff(g, x, y, k, col, arms = true) {
-  const r = .018 + .062 * Math.pow(k / 18, 1.1);
-  for (const d of [-1, 1]) { const a = [d * x, y, .02], e = [d * (x + .12), y - .03, .01], h = [d * (x + .15), y + .09, .05];
-    const pr = [E(e, [r, r, r], col, { mat: 18 }), L(a, e, r * 1.1, r * .8, col, { mat: 18, k: .02 }), L(e, h, r * .8, r * .55, col, { mat: 18, k: .02 }), E([d * (x + .06), y - .015 + r * .5, .02], [r * 1.5, r * 1.25, r * 1.15], col, { mat: 18, k: .015 })];
-    if (arms) pr.push(E(h, [r * .8, r * .8, r * .8], '#f4f4f4', { mat: 17, k: .008 }));
-    g.sculpt(pr, { res: 46 }); }
-}
 function hero(id, k) {
-  if (id === 'athlete') return athlete(k);
-  const [c, c2] = HEROES[id], g = k / 18, bot = id === 'robot', astro = id === 'astronaute', mage = id === 'mage', skin = '#d9a07a', s = .78 + g * .22, m = .72 + g * .85;
+  const [c, c2] = HEROES[id], g = k / 18, bot = id === 'robot', astro = id === 'astronaute', mage = id === 'mage', skin = '#d9a07a', s = .78 + g * .22, m = 1 + g * .16 + (k >= 8 ? .05 : 0);
   const hip = -.4 + .42 * s, sh = hip + .34 * s, hr = .125 * (1.14 - .14 * g), H = [0, sh + .07 + hr, 0], extra = [];
   const body = new Geo(), det = new Geo(), F = (o = {}) => ({ mat: astro || mage ? 17 : bot ? 6 : 17, k: bot ? .008 : .03, ...o }), Sk = (o = {}) => ({ mat: 18, k: .025, ...o });
   const pr = [], trunk = bot ? null : 0;
@@ -1932,10 +1694,10 @@ function hero(id, k) {
       E(H, [hr * .92, hr, hr * .93], skin, Sk()), E([0, H[1] - hr * .45, H[2] + hr * .22], [hr * .66, hr * .52, hr * .66], skin, Sk({ k: .05 })), L([0, H[1] + hr * .02, H[2] + hr * .86], [0, H[1] - hr * .24, H[2] + hr * 1.02], hr * .075, hr * .13, skin, Sk({ k: .018 })));
     for (const d of [-1, 1]) pr.push(E([d * hr * .92, H[1] - hr * .05, 0], [hr * .13, hr * .25, hr * .18], skin, Sk({ k: .012 })), E([d * hr * .34, H[1] + hr * .04, H[2] + hr * .95], [hr * .2, hr * .13, hr * .14], skin, { cut: true, k: .018 })); }
   for (const d of [-1, 1]) {
-    const leg = [d * .062, hip, 0], knee = [d * .072, hip - .2 * s, .012], foot = [d * .078, -.36, 0], lc = astro ? c : c2, th = (bot ? .038 : astro ? .062 : .052) * m;
+    const leg = [d * .062, hip, 0], knee = [d * .072, hip - .2 * s, .012], foot = [d * .078, -.36, 0], lc = astro ? c : c2, th = bot ? .038 : astro ? .062 * m : .052 * m;
     pr.push(L(leg, knee, th * 1.15, th * .8, lc, F()), L(knee, foot, th * .85, th * .62, id === 'athlete' ? skin : lc, id === 'athlete' ? Sk() : F({ k: .02 })));
     if (bot) pr.push(E(knee, .052, '#59636f', F()));
-    const shoulder = [d * .135 * m, sh - .025, 0], elbow = [d * (.19 * m + .012), sh - .17 * s, -.005], hand = [d * (.21 * m + .022), sh - .31 * s, .035], at = (bot ? .032 : astro ? .048 : .037) * m;
+    const shoulder = [d * .135 * m, sh - .025, 0], elbow = [d * (.19 * m + .012), sh - .17 * s, -.005], hand = [d * (.21 * m + .022), sh - .31 * s, .035], at = bot ? .032 : astro ? .048 : .037 * m;
     pr.push(E(shoulder, at * 1.3, id === 'athlete' ? skin : c, id === 'athlete' ? Sk() : F()), L(shoulder, elbow, at * 1.08, at * .84, id === 'athlete' ? skin : c, id === 'athlete' ? Sk() : F({ k: .018 })), L(elbow, hand, at * .9, at * .62, id === 'athlete' || mage ? (mage ? c : skin) : c, id === 'athlete' ? Sk({ k: .012 }) : F({ k: .015 })));
     if (bot) pr.push(E(elbow, .042, '#59636f', F()));
     const hc = astro ? '#9aa3b2' : bot ? '#59636f' : skin, hm = bot ? F() : Sk({ k: .01 });
@@ -2004,14 +1766,12 @@ function fun(id, k) {
       pr.push(E([0, y + .05, 0], [R * .7, .1 * s, R * .7], col, { mat: gold ? 6 : 0, k: .03 })); y += .15 * s; a2 += 1.1; }
     pr.push(L([0, y - .02, 0], [.05 * s, y + .11 * s, .01], .09 * s, .04 * s, col, { mat: gold ? 6 : 0, k: .05 }), L([.05 * s, y + .11 * s, .01], [.13 * s, y + .14 * s, .02], .04 * s, .008, col, { mat: gold ? 6 : 0, k: .02 }));
     main.sculpt(pr, { res: 92, paint: v => { const t = noise(v.p[0] * 20, v.p[1] * 20, v.p[2] * 20), u = noise(v.p[0] * 70, v.p[1] * 70, v.p[2] * 70); v.c = mul(v.c, .78 + .3 * t + .18 * u); } });
-    const fz = (.268 * .72 + .112) * s, fy = -.27 + .17 * s; buff(det, .3 * s, -.09, k, '#8a5630');
-    face(fy + .02, fz - .022, .082 * s, .052 * s); smile(fy - .1 * s, fz + .018, .055 * s);
+    const fz = (.268 * .72 + .112) * s, fy = -.27 + .17 * s; face(fy + .02, fz - .022, .082 * s, .052 * s); smile(fy - .1 * s, fz + .018, .055 * s);
     head = [0, y + .14 * s, 0, .25, fy + .02, fz + .02, .082 * s];
     if (k > 8) { const fly = new Geo(); for (let i = 0; i < 3; i++) { const p = [Math.sin(i * 2.2) * .48, .1 + i * .13, Math.cos(i * 2.2) * .4]; fly.ball(p, [.016, .014, .022], '#222a2a', { mat: 6, seg: 10 }); for (const d of [-1, 1]) fly.blade(add(p, [0, .012, 0]), [d, .5, -.3], [0, 1, 0], .036, .02, '#cfe2ee', { mat: 11, shape: 'petal', rows: 3 }); } extra.push(...P_([fly, 'float'])); } }
   else if (id === 'patate') { const s = .68 + g * .32, col = k >= 17 ? '#d99a24' : '#b98c52', fz = .235 * s;
     main.sculpt([E([0, .18, 0], [.27 * s, .36 * s, .24 * s], col, { mat: 18 }), E([.05 * s, .34 * s + .06, -.01], [.2 * s, .2 * s, .19 * s], col, { mat: 18, k: .14 }), E([-.06 * s, .02, .02], [.23 * s, .19 * s, .21 * s], col, { mat: 18, k: .14 }),
       ...[0,1,2,3,4,5,6,7,8].map(i => { const d = fib(i * 3 + 1, 29); return E([d[0] * .27 * s, .18 + d[1] * .34 * s, -Math.abs(d[2]) * .23 * s * (i % 2 ? 1 : -.2)], .03, col, { cut: true, k: .045 }); })], { res: 92, paint: v => { const [x, y, z] = v.p, t = noise(x * 11, y * 11, z * 11), u = noise(x * 46, y * 46, z * 46); v.c = mul(v.c, .82 + .34 * t); v.c = mix(v.c, rgb('#5d3d1e'), smooth(.7, .82, u)); v.c = mix(v.c, rgb('#e2c48e'), smooth(.62, .75, noise(x * 27 + 4, y * 27, z * 27)) * .5); } });
-    buff(det, .24 * s, .16, k, col, false);
     face(.27, fz - .02, .085 * s, .05 * s); smile(.15, fz + .035 * s, .07 * s);
     for (const d of [-1, 1]) { limb([[d * .11, -.1, .02], [d * .125, -.24, .035], [d * .12, -.37, .01]], [.032, .026, .023]); sneaker(d * .12, .01);
       const hand = [d * (.25 * s + .16), k > 7 ? .2 : .08, .04]; limb([[d * .23 * s, .17, .02], [d * (.24 * s + .11), .08, .0], hand], [.027, .022, .02]); det.ball(hand, .034, '#f4f4f4', { mat: 17 }); for (let f = 0; f < 3; f++) det.ball(add(hand, [d * .022, (f - 1) * .022, .012]), .014, '#f4f4f4', { mat: 17, seg: 8 });
@@ -2021,7 +1781,6 @@ function fun(id, k) {
   else { const s = .74 + g * .28, col = k >= 17 ? '#d6a21f' : k >= 9 ? '#b8222b' : '#b9c0ca', fz = .2 * s;
     main.sculpt([X([0, .06, 0], [.37 * s, .25 * s, .19 * s], col, { round: .12 * s, mat: 6 }), X([0, .06 + .25 * s, 0], [.3 * s, .02, .035], '#000000', { cut: true, k: .012, round: .012 })].concat(k > 10 ? [X([0, .06 + .25 * s, -.095 * s], [.3 * s, .02, .035], '#000000', { cut: true, k: .012, round: .012 }), X([0, .06 + .25 * s, .095 * s], [.3 * s, .02, .035], '#000000', { cut: true, k: .012, round: .012 })] : []), { res: 100 });
     det.box([0, -.215 * s + .02, 0], [.8 * s, .05, .42 * s], '#1e2026', { mat: 7 }); for (const x of [-1, 1]) for (const z of [-1, 1]) det.lathe([[-.3 * s + .005, .03], [-.21 * s, .04]], '#15171b', { mat: 7, pos: [x * .3 * s, 0, z * .15 * s] });
-    buff(det, .42 * s, .02, k, '#d9a07a');
     face(.11, fz - .025, .11 * s, .052 * s); smile(-.02, fz + .004, .09 * s);
     det.box([.375 * s, .07, 0], [.016, .2 * s, .05], '#15171b', { mat: 7 }); det.sculpt([X([.405 * s, .13, 0], [.035, .028, .055], '#1e2026', { round: .02 })], { res: 26 });
     det.lathe([[0, .04], [.02, .042], [.03, .032], [.032, 0]].map(([h, r]) => [.19 * s + h, r]), '#d5d8de', { mat: 6, axis: 'z', pos: [-.22 * s, -.05, 0] }); for (let i = 0; i < 3; i++) det.ball([.2 * s + i * .04, -.09, fz + .002], .011, ['#2ecc71', '#ffb020', '#ff4d4d'][i], { mat: 6, seg: 10 });
@@ -2128,7 +1887,7 @@ const BABY = names('Nouveau-né|Tout petit|Bébé|Bébé curieux|Bébé joueur|P
 const map = (table, fn, stages) => Object.fromEntries(Object.entries(table).map(([id, v]) => [id, { name: v[0], build: k => fn(id, k), stages }]));
 const CATS = [
   ['avion', '✈️', 'Avions', { airbus: { name: 'Flotte Airbus', build: k => MONDE.plane(k, PLANES), stages: PLANES.map(v => v[0]) } }],
-  ['animal', '🐾', 'Animaux', { ...map(BEASTS, beast, BABY), dauphin: { name: 'Dauphin', build: dolphin, stages: BABY }, oiseau: { name: 'Oiseau', build: bird, stages: names('Œuf|Œuf fêlé|Éclosion|Poussin|Poussin duveteux|Oisillon|Premier envol|Jeune|Jeune intrépide|Jeune voilier|Adulte|Adulte accompli|Grand voilier|Vétéran|Rare|Doré|Légendaire|Mythique|Suprême') } }],
+  ['animal', '🐾', 'Animaux', { ...map(BEASTS, beast, BABY), dauphin: { name: 'Dauphin', build: dolphin, stages: BABY }, oiseau: { name: 'Oiseau', build: bird, stages: ['Œuf', ...BABY.slice(1)] } }],
   ['perso', '🧑‍🚀', 'Personnages', map(HEROES, hero, names('Débutant|Curieux|Motivé|Apprenti|Initié|Équipé|Régulier|Confirmé|Costaud|Aguerri|Héros|Champion|Vétéran|Maître|Élite|Grand maître|Légende|Mythe|Légende éternelle'))],
   ['maison', '🏠', 'Maisons', { maison: { name: 'Maison', build: house, stages: names('Terrain|Petite tente|Campement|Cabane|Cabane fenêtrée|Cabane aménagée|Chalet|Petite maison|Maison cosy|Maison moderne|Maison à étage|Grande maison|Maison et jardin|Villa|Villa arborée|Villa luxueuse|Grand domaine|Domaine et héliport|Domaine de rêve') } }],
   ['nature', '🌳', 'Nature', map(TREES, tree, names('Graine|Germe|Pousse|Jeune plant|Arbuste|Arbuste touffu|Petit|Jeune|En croissance|Vigoureux|Adulte|Grand|Robuste|Majestueux|Vénérable|Centenaire|Sacré|Céleste|Légendaire'))],
@@ -2137,14 +1896,7 @@ const CATS = [
   ['velo', '🚲', 'Vélo', {}]
 ];
 const ACC = [['', 'Aucun', 0], ['noeud', 'Nœud', 7], ['lunettes', 'Lunettes', 30], ['chapeau', 'Chapeau', 60], ['couronne', 'Couronne', 150], ['halo', 'Auréole', 365]];
-const SKINS = [['', 'Naturel', 0], ['bronze', '🥉 Bronze', 45, '#c9773c', 22], ['argent', '🥈 Argent', 100, '#ccd6e2', 22], ['or', '🥇 Or', 200, '#ffc62e', 22], ['diamant', '💎 Diamant', 300, '#a9e6ff', 21], ['legendaire', '👑 Légendaire', 365, '#ffcf55', 20]];
-const OLD_SKINS = { menthe: 'bronze', ciel: 'argent', rose: 'or' };   // anciennes couleurs déjà choisies
-function metalGeo(o, hex, mat) {   // matière précieuse : les yeux et les lueurs restent
-  const v = o.geo.slice(), m = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-  for (let i = 0; i < v.length; i += 13) { if ([8, 9, 12, 19].includes(v[i + 12])) continue;
-    const q = .55 + .6 * (v[i + 6] * .3 + v[i + 7] * .59 + v[i + 8] * .11); for (let j = 0; j < 3; j++) v[i + 6 + j] = Math.min(1, m[j] * q); v[i + 10] = 0; v[i + 12] = mat; }
-  return { ...o, geo: v, fur: 0 };
-}
+const SKINS = [['', 'Naturel', 0, 0], ['menthe', 'Menthe', 45, .42], ['ciel', 'Ciel', 100, .6], ['rose', 'Rose', 200, .92]];
 function wear(a, [x, y, z, r, ey, fz, ex = .12]) {
   const g = new SC.Geo(), s = r / .4, gold = '#e8b429';
   const ring = (cx, cy, cz, rr, th, col, mat, flat) => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * 6.2832; pts.push(flat ? [cx + Math.sin(t) * rr, cy, cz + Math.cos(t) * rr] : [cx + Math.sin(t) * rr, cy + Math.cos(t) * rr, cz]); } g.tube(pts, th, col, { mat, seg: 10, steps: 72 }); };
@@ -2171,61 +1923,16 @@ function recolor(hex, hue) {   // même principe pour les éléments simples (é
 const entry = c => CATS.find(x => x[0] === c.cat)?.[3][c.sp];
 const built = new Map();   // sculpture gardée en mémoire : on ne la refait pas à chaque affichage
 function sculpted(c, k) {
-  const key = [c.cat, c.sp, k, c.skin || '', globalThis.__q || ''].join('|'); let m = built.get(key);
+  const key = [c.cat, c.sp, k, c.skin || ''].join('|'); let m = built.get(key);
   if (!m) { m = entry(c).build(k); const skin = SKINS.find(s => s[0] === c.skin);
-    if (skin && skin[3]) m.p = m.p.map(o => o.s === 'sc' ? metalGeo(o, skin[3], skin[4]) : { ...o, c: skin[3], sh: 2 });
+    if (skin && skin[3]) m.p = m.p.map(o => o.s === 'sc' ? tintGeo(o, skin[3]) : { ...o, c: recolor(o.c, skin[3]) });
     m.size = m.p.reduce((a, o) => a + (o.geo?.length || 0), 0); built.set(key, m);
-    let total = 0; for (const v of built.values()) total += v.size; while (built.size > 1 && total > 2e7) { const [old, v] = built.entries().next().value; built.delete(old); total -= v.size; } }
+    let total = 0; for (const v of built.values()) total += v.size; while (built.size > 1 && total > 6e6) { const [old, v] = built.entries().next().value; built.delete(old); total -= v.size; } }
   return m;
 }
-// niveau : [sol, objet, couleur, nombre]
-const SCENES = [['#9b7a55','stone','#b59a78',14],['#8a6844','stone','#8d8d88',30],['#7c6a45','blade','#9bbf5a',30],['#5f7f3c','blade','#5fae45',80],['#57823a','flower','#ffffff',24],['#4f7d38','flower','#ff6f9f',40],['#5b6b3a','mush','#e0473a',16],['#46603a','stone','#5f8f4a',40],['#2f7fa8','leaf','#3f9d5a',18],['#b7662f','leaf','#f08a24',60],['#e8f0f6','crystal','#bfe6ff',18],['#d9c28c','stone','#f4e3bd',50],['#3b4a63','crystal','#4fc3ff',36],['#3d2f55','crystal','#b476ff',42],['#2a1d1a','crystal','#ff5a1f',40],['#e9e6e0','orb','#ffffff',24],['#3a2f16','crystal','#ffcf3f',48],['#1b2147','orb','#9fd4ff',60],['#4a3608','orb','#fff0a0',90]];
-function decor(parts, k) {
-  const lows = parts.filter(o => o.box).map(o => o.box[0][1]); if (!lows.length) return [];
-  const g = new SC.Geo(), y = Math.min(...lows), [soil, kind, col, n] = SCENES[k];
-  g.lathe([[-.06, .6], [-.008, .63], [0, .6], [.003, .001]], soil, { pos: [0, y - .004, 0], mat: kind === 'orb' ? 6 : 7 });
-  for (let i = 0; i < n; i++) { const a = i * 2.39996, r = .46 + (i % 5) * .033, x = Math.sin(a) * r, z = Math.cos(a) * r, t = 1 + (i % 4) * .22;
-    if (kind === 'stone') g.ball([x, y + .012 * t, z], [.03 * t, .018 * t, .026 * t], col, { mat: 7 });
-    else if (kind === 'blade') g.blade([x, y, z], [Math.sin(i) * .3, 1, Math.cos(i) * .3], [x, 0, z], .075 * t, .028, col, { mat: 5, shape: 'petal', tip: '#cdeb8a' });
-    else if (kind === 'leaf') g.blade([x, y + .008, z], [Math.sin(i * 3), .08, Math.cos(i * 3)], [0, 1, 0], .08 * t, .06, i % 3 ? col : '#d9b02a', { mat: 5, shape: 'petal' });
-    else if (kind === 'crystal') g.tube([[x, y, z], [x * 1.05, y + .08 * t, z * 1.05]], [.026 * t, .002], col, { mat: 11, seg: 6 });
-    else if (kind === 'orb') g.ball([x * 1.06, y + .04 + (i % 11) * .075, z * 1.06], [.011 * t, .011 * t, .011 * t], col, { mat: 12 });
-    else { g.tube([[x, y, z], [x, y + .06 * t, z]], [.008, .006], kind === 'mush' ? '#f1e6cf' : '#4c8a35', { seg: 6 });
-      g.ball([x, y + .065 * t, z], kind === 'mush' ? [.038 * t, .022 * t, .038 * t] : [.022, .012, .022], col, { mat: 7 }); if (kind === 'flower') g.ball([x, y + .076 * t, z], [.008, .008, .008], '#ffd23a', { mat: 7 }); } }
-  if (k >= 15) { const ring = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * 6.2832; ring.push([Math.sin(a) * .63, y + .005, Math.cos(a) * .63]); } g.tube(ring, .016, '#e8b429', { mat: 6, seg: 8, steps: 96 }); }
-  landmark(g, k, -.43, y, -.3);
-  const q = SC.part(g); return q ? [q] : [];
-}
-function landmark(g, k, x, y, z) {
-  const P = (a, b, c = 0) => [x + a, y + b, z + c], W = '#7a5230', Au = '#e8b429', met = { mat: 6 };
-  const T = (a, b, r, c, o = {}) => g.tube([a, b], [r, o.end ?? r], c, { seg: 10, ...o }), B = (p, r, c, o) => g.ball(p, typeof r === 'number' ? [r, r, r] : r, c, o);
-  const cone = (b, h, r, c, o) => T(P(0, b), P(0, b + h), r, c, { end: .004, ...o });
-  [ () => { B(P(0, .05), [.09, .06, .08], '#9c968c'); B(P(.08, .03), .035, '#b8b2a6'); },
-    () => { T(P(0, 0), P(0, .09), .06, W); B(P(0, .09), [.058, .006, .058], '#d2a86e'); },
-    () => { for (let i = 0; i < 5; i++) B(P(Math.cos(i * 2.4) * .05, .06 + (i % 2) * .03, Math.sin(i * 2.4) * .05), .058, '#4f9d3a', { mat: 5 }); },
-    () => { T(P(0, 0), P(0, .17), .014, W); g.box(P(0, .19), [.17, .09, .02], '#b98a50', { mat: 4 }); },
-    () => { for (const a of [-.07, 0, .07]) { T(P(a, 0), P(a, .2), .016, '#f4f1ea', { end: .008 }); } T(P(-.1, .12), P(.1, .12), .01, '#f4f1ea'); },
-    () => { T(P(0, 0), P(0, .14), .04, '#f3e6cf'); B(P(0, .16), [.13, .07, .13], '#d8352c'); for (let i = 0; i < 6; i++) B(P(Math.sin(i) * .09, .2, Math.cos(i) * .09), .016, '#fff'); },
-    () => { T(P(0, 0), P(0, .3), .025, W); for (let i = 0; i < 3; i++) B(P((i - 1) * .06, .32 + (i % 2) * .07), .085, '#f48fb1', { mat: 5 }); },
-    () => { cone(0, .2, .14, '#e07b39', { mat: 17 }); T(P(0, .2), P(0, .25), .006, W); B(P(0, .04, .11), [.035, .055, .01], '#3a2416'); },
-    () => { for (const a of [0, 2.1, 4.2]) T(P(Math.sin(a) * .09, .01, Math.cos(a) * .09), P(-Math.sin(a) * .09, .05, -Math.cos(a) * .09), .018, W); cone(.04, .18, .06, '#ff8a1c', { mat: 12 }); cone(.05, .11, .035, '#ffe36a', { mat: 12 }); },
-    () => { B(P(0, .09), [.11, .1, .11], '#f08a24'); T(P(0, .17), P(.02, .23), .016, '#3f7a32'); },
-    () => { B(P(0, .08), .09, '#f4f8fc'); B(P(0, .2), .06, '#f4f8fc'); cone(.2, .001, .001, '#f4f8fc'); T(P(0, .2, .05), P(0, .2, .12), .014, '#f08a24', { end: .002 }); for (const a of [-.022, .022]) B(P(a, .225, .052), .009, '#111'); },
-    () => { T(P(0, 0), P(.03, .34), .022, '#a8763e'); for (let i = 0; i < 7; i++) { const a = i * .9; g.blade(P(.03, .34), [Math.cos(a), .2, Math.sin(a)], [0, 1, 0], .17, .055, '#2f9e44', { mat: 5, shape: 'petal', curl: -.3 }); } },
-    () => { T(P(0, 0), P(0, .24), .012, '#333845', met); g.box(P(0, .28), [.07, .09, .07], '#ffd97a', { mat: 12 }); cone(.325, .05, .06, '#333845', met); },
-    () => { for (let i = 0; i < 4; i++) { const a = i * 1.7; T(P(Math.cos(a) * .05, 0, Math.sin(a) * .05), P(Math.cos(a) * .09, .16 + (i % 2) * .1, Math.sin(a) * .09), .035, '#b476ff', { end: .002, mat: 11, seg: 6 }); } },
-    () => { cone(0, .26, .17, '#3a2a26'); B(P(0, .2), [.035, .025, .035], '#ff5a1f', { mat: 12 }); for (let i = 0; i < 5; i++) B(P(Math.sin(i * 2) * .04, .25 + i * .035), .012, '#ff9a2a', { mat: 12 }); },
-    () => { T(P(0, 0), P(0, .05), .1, '#e9e6e0'); T(P(0, .05), P(0, .28), .045, '#f4f2ec'); T(P(0, .28), P(0, .31), .075, '#e9e6e0'); B(P(0, .36), .045, Au, met); },
-    () => { g.box(P(0, .03), [.14, .06, .14], '#4a2e14', met); g.lathe([[0, .05], [.02, .016], [.09, .02], [.13, .07], [.22, .1]], Au, { pos: P(0, .06), mat: 6, seg: 32 }); for (const d of [-1, 1]) g.tube([P(d * .08, .26), P(d * .15, .22), P(d * .06, .18)], [.011, .011, .011], Au, met); },
-    () => { T(P(0, 0), P(0, .32), .025, Au, met); for (let i = 0; i < 8; i++) { const a = i * .785; T(P(0, .39), P(Math.cos(a) * .11, .39 + Math.sin(a) * .11), .018, '#9fd4ff', { end: .002, mat: 11, seg: 6 }); } B(P(0, .39), .045, '#fff', { mat: 12 }); },
-    () => { T(P(0, 0), P(0, .08), .11, Au, met); T(P(0, .08), P(0, .24), .03, Au, met); B(P(0, .31), .075, '#a9e6ff', { mat: 11 }); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; B(P(Math.cos(a) * .13, .31 + Math.sin(a) * .13), .014, '#fff0a0', { mat: 12 }); } }
-  ][k]();
-}
 function model(c, k, dressed = true) {
-  if (OLD_SKINS[c.skin]) c.skin = OLD_SKINS[c.skin];
   const m = sculpted(c, k);
-  const p = dressed && ['animal', 'creature', 'perso', 'humour'].includes(c.cat) ? [...m.p, ...decor(m.p, k)] : m.p;
-  return dressed && c.acc && m.head ? [...p, ...wear(c.acc, m.head)] : p;
+  return dressed && c.acc && m.head ? [...m.p, ...wear(c.acc, m.head)] : m.p;
 }
 
 // ── moteur 3D (WebGL, sans bibliothèque) ──
@@ -2244,7 +1951,7 @@ function mesh(shape) {
 const rot = ([x, y, z]) => { const cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);   // Ry·Rx·Rz, colonnes
   return [cy * cz + sy * sx * sz, cx * sz, -sy * cz + cy * sx * sz, -cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz, sy * cx, -sx, cy * cx]; };
 const VS = 'attribute vec3 p,n;uniform mat3 M,N,V;uniform vec3 T,C;uniform vec4 cam;varying vec3 vn,vp;void main(){vec3 w=V*(M*p+T-C);vn=V*(N*n);vp=w-vec3(0.,0.,cam.x);gl_Position=vec4(vp.x*cam.y/cam.z,vp.y*cam.y,-vp.z*1.02-0.2,-vp.z);}';
-const FS = 'precision mediump float;uniform vec3 col;uniform float sh,al;varying vec3 vn,vp;void main(){vec3 n=normalize(vn),e=normalize(-vp),l=normalize(vec3(-.45,.7,.6));if(sh>1.5){if(dot(n,e)<0.)n=-n;float k=max(dot(n,l),0.),v=max(dot(n,e),0.),h=max(dot(n,normalize(l+e)),0.),F=.04+.96*pow(1.-v,5.);vec3 r=reflect(-e,n);vec3 env=mix(vec3(.07,.065,.06),vec3(.5,.56,.66),smoothstep(-.06,.12,r.y));env+=vec3(.75)*smoothstep(.38,.48,r.y)*(1.-smoothstep(.72,.86,r.y));env+=vec3(.35)*smoothstep(.8,.86,abs(r.x))*(1.-smoothstep(.9,.95,abs(r.x)));vec3 c;if(sh<2.5)c=mix(col*(.22+.68*k)+col*.3*pow(h,10.),env,F*.8+.07)+vec3(.9)*pow(h,160.);else if(sh<3.5)c=mix(col*.5,env,F+.24)+vec3(pow(h,200.));else if(sh<4.5)c=col*(.55+.9*k)+vec3(.09)*pow(h,8.)+env*F*.08;else if(sh<5.5)c=col*(.2+.45*k)+col*env*.8+vec3(.7)*pow(h,60.);else c=col*(.8+.3*env.g)+vec3(pow(h,90.));gl_FragColor=vec4(c*al,al);return;}float d=max(dot(n,l),0.),f=pow(1.-max(dot(n,e),0.),3.),s=pow(max(dot(n,normalize(l+e)),0.),20.+90.*sh);vec3 r=reflect(-e,n);vec3 sky=mix(vec3(.16,.14,.12),vec3(.62,.72,.88),smoothstep(-.2,.3,r.y));vec3 c=col*(.3+.18*n.y+.66*d+.14*max(dot(n,vec3(.75,.1,.35)),0.))+vec3(s*(.12+sh*.7))+sky*(.05+.5*f)*(.3+sh);gl_FragColor=vec4(c*al,al);}';
+const FS = 'precision mediump float;uniform vec3 col;uniform float sh,al;varying vec3 vn,vp;void main(){vec3 n=normalize(vn),e=normalize(-vp),l=normalize(vec3(-.45,.7,.6));if(sh>1.5){if(dot(n,e)<0.)n=-n;float k=max(dot(n,l),0.),v=max(dot(n,e),0.),h=max(dot(n,normalize(l+e)),0.),F=.04+.96*pow(1.-v,5.);vec3 r=reflect(-e,n);vec3 env=mix(vec3(.07,.065,.06),vec3(.5,.56,.66),smoothstep(-.06,.12,r.y));env+=vec3(.75)*smoothstep(.38,.48,r.y)*(1.-smoothstep(.72,.86,r.y));env+=vec3(.35)*smoothstep(.8,.86,abs(r.x))*(1.-smoothstep(.9,.95,abs(r.x)));vec3 c;if(sh<2.5)c=mix(col*(.22+.68*k)+col*.3*pow(h,10.),env,F*.8+.07)+vec3(.9)*pow(h,160.);else if(sh<3.5)c=mix(col*.5,env,F+.24)+vec3(pow(h,200.));else if(sh<4.5)c=col*(.55+.9*k)+vec3(.09)*pow(h,8.)+env*F*.08;else if(sh<5.5)c=col*(.2+.45*k)+col*env*.8+vec3(.7)*pow(h,60.);else c=col*(.8+.3*env.g)+vec3(pow(h,90.));gl_FragColor=vec4(c*al,al);return;}float d=max(dot(n,l),0.),f=pow(1.-max(dot(n,e),0.),3.),s=pow(max(dot(n,normalize(l+e)),0.),12.+60.*sh);vec3 c=col*(.42+.16*n.y+.6*d)+vec3(s*sh*.6)+mix(vec3(.45,.7,1.),vec3(1.,.6,.8),n.x*.5+.5)*f*.28;gl_FragColor=vec4(c*al,al);}';
 function view3d(canvas, { interactive = false, still = false } = {}) {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, preserveDrawingBuffer: !interactive });
   if (!gl) return null;
@@ -2258,7 +1965,7 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     buffers = {}; meshes = new Map(); shadow = null;
   };
   init();
-  const st = { yaw: .55, pitch: .22, zoom: 1, vy: 0, vx: 0, auto: false, parts: [], c: [0,0,0], r: 1, floor: -.45, raf: 0, held: false, shells: 34, res: 5.5, slow: 0, prev: 0 };
+  const st = { yaw: .55, pitch: .22, zoom: 1, vy: 0, vx: 0, auto: false, parts: [], c: [0,0,0], r: 1, floor: -.45, raf: 0, held: false, shells: 14, res: 3, slow: 0, prev: 0 };
   const set = parts => {
     st.parts = parts.map(o => ({ ...o, R: rot(o.r), rgb: [1, 3, 5].map(i => parseInt(o.c.slice(i, i + 2), 16) / 255) }));
     const used = new Set(st.parts.map(o => o.geo)); for (const [geo, b] of meshes) if (!used.has(geo) && geo !== shadow) { gl.deleteBuffer(b); meshes.delete(geo); }
@@ -2287,16 +1994,16 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     const list = st.parts.filter(o => o.s === 'sc');
     for (let i = 2; i < 4; i++) gl.enableVertexAttribArray(i);
     gl.useProgram(prog2); gl.uniform4f(U2.cam, ...cam); gl.uniformMatrix3fv(U2.V, false, V); gl.uniform3fv(U2.C, st.c); gl.uniform1f(U2.time, anim || 0); gl.uniform1f(U2.len, 1);
-    const shells = interactive ? st.shells : 28;
+    const shells = interactive ? st.shells : 12;
     for (const o of list) { const [A, T] = move(o, anim), n = mesh2(o.geo); gl.uniformMatrix3fv(U2.A, false, A); gl.uniform3fv(U2.T, T); gl.uniform1f(U2.shell, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
       if (o.fur) for (let s = 1; s <= shells; s++) { gl.uniform1f(U2.shell, s / shells); gl.drawArrays(gl.TRIANGLES, 0, o.fur); } }
     // ombre douce au sol
-    if (!shadow) { const g = new SC.Geo(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, b = (i + 1) / 40 * 6.2832; for (const [p, al] of [[[0, 0, 0], .55], [[Math.sin(a), 0, Math.cos(a)], 0], [[Math.sin(b), 0, Math.cos(b)], 0]]) g.vert(p, [0, 1, 0], [0, 0, 0], al, 0, 0, 19); } shadow = new Float32Array(g.v); }
+    if (!shadow) { const g = new SC.Geo(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, b = (i + 1) / 40 * 6.2832; for (const [p, al] of [[[0, 0, 0], .34], [[Math.sin(a), 0, Math.cos(a)], 0], [[Math.sin(b), 0, Math.cos(b)], 0]]) g.vert(p, [0, 1, 0], [0, 0, 0], al, 0, 0, 19); } shadow = new Float32Array(g.v); }
     const r = st.r * .7, n = mesh2(shadow); gl.depthMask(false); gl.uniform1f(U2.shell, 0); gl.uniformMatrix3fv(U2.A, false, [r,0,0,0,1,0,0,0,r]); gl.uniform3fv(U2.T, [st.c[0], st.floor - .005, st.c[2]]); gl.drawArrays(gl.TRIANGLES, 0, n); gl.depthMask(true);
     gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
   };
   function draw(t) {
-    const dpr = Math.min(interactive ? st.res : 5, (devicePixelRatio || 1) * 2), w = Math.round(canvas.clientWidth * dpr), hh = Math.round(canvas.clientHeight * dpr);
+    const dpr = Math.min(interactive ? st.res : 2.5, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), hh = Math.round(canvas.clientHeight * dpr);
     if (!w || !hh || gl.isContextLost()) return;
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
     gl.viewport(0, 0, w, hh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -2389,52 +2096,29 @@ function fill() {
   $p('vtitle').textContent = pet.name || e.name; $p('vsub').textContent = e.stages[k] + ' · niveau ' + (k + 1) + ' · 🔥 ' + f;
   big ||= view3d($p('pbig'), { interactive: true });
   if (big) { big.set(model(pet, stage < 0 ? k : stage)); big.start(); }
-  const lv = stage < 0 ? k : stage, hue = (30 + lv * 47) % 360;
-  $p('pstagebox').style.background = 'radial-gradient(75% 38% at 50% 84%,hsl(' + hue + ' 55% 75% / .45),transparent 70%),radial-gradient(90% 75% at 50% 35%,hsl(' + hue + ' 34% ' + (64 - lv) + '%),hsl(' + (hue + 25) + ' 30% ' + (32 - lv * .6) + '%) 65%,#14161c)';
   const body = $p('pbody'); body.replaceChildren();
-  const card = (title, ...nodes) => { const c = h('section', 'pc'); if (title) c.append(h('h3', '', title)); c.append(...nodes); body.append(c); };
-  const next = DAYS[k + 1], bar = h('div', 'pmeter'), fillBar = h('i'); fillBar.style.width = (next ? Math.max(4, (f - DAYS[k]) / (next - DAYS[k]) * 100) : 100) + '%'; bar.append(fillBar);
-  const top = h('div', 'prow'); top.append(h('b', '', e.stages[k]), h('span', 'ppill', 'Niveau ' + (k + 1) + ' sur 19'));
-  card('', top, bar, h('p', 'psub', next ? 'Encore ' + (next - f) + ' jour' + (next - f > 1 ? 's' : '') + ' pour évoluer en « ' + e.stages[k + 1] + ' »' : 'Évolution maximale atteinte 🎉'));
-  const tile = (icon, name, sub, on, locked, run, look) => { const b = h('button', 'pt' + (on ? ' on' : '')), i = h('span', 'pi', icon); if (look) i.style.background = look;
-    b.type = 'button'; b.disabled = locked; b.setAttribute('aria-pressed', on); b.append(i, h('b', '', name), h('small', '', sub)); b.onclick = run; return b; };
-  const strip = tiles => { const r = h('div', 'pstrip'); r.append(...tiles); return r; };
-  const shown = stage < 0 ? k : stage;
-  const evo = strip(DAYS.map((d, i) => tile(i > k ? '🔒' : String(i + 1), i > k + 1 ? 'Mystère' : e.stages[i] || '', i > k ? 'Jour ' + d : i === k ? 'Actuel' : 'Obtenu', shown === i, i > k, () => { stage = i === k ? -1 : i; fill(); })));
-  card('Évolutions', h('p', 'psub pcount', (k + 1) + ' sur 19 obtenue' + (k ? 's' : '') + ' · fais glisser pour voir la suite'), evo);
-  const chips = (title, list, key, icons, looks) => card(title, strip(list.map(([id, name, need]) => tile(f < need ? '🔒' : icons[id] || '', id ? name.replace(/^[^A-Za-zÀ-ÿ]+/, '') : name, f < need ? need + ' jours' : (pet[key] || '') === id ? 'Choisi' : 'Disponible', (pet[key] || '') === id, f < need, () => save({ [key]: id }), looks?.[id || 'none']))));
-  if (sculpted(pet, k).head) chips('Accessoires', ACC, 'acc', { '': '🚫', noeud: '🎀', lunettes: '👓', chapeau: '🎩', couronne: '👑', halo: '😇' });
-  const metal = (a, b, c) => 'linear-gradient(145deg,' + a + ',' + b + ' 45%,' + c + ')';
-  chips('Apparence', SKINS, 'skin', { '': '🌿' }, { bronze: metal('#f3c39a', '#b96c34', '#6d3a18'), argent: metal('#ffffff', '#b9c4d1', '#6f7b8a'), or: metal('#fff1a8', '#f0b41f', '#8f6200'), diamant: metal('#ffffff', '#8fdcff', '#4b7fd6'), legendaire: 'conic-gradient(#ffd34d,#ff6fb1,#8f7bff,#4fd6ff,#7dffa8,#ffd34d)' });
-  const form = h('form', 'pform'), input = h('input'); input.type = 'text'; input.maxLength = 20; input.value = pet.name || ''; input.placeholder = 'Donne-lui un prénom'; input.setAttribute('aria-label', 'Prénom du compagnon');
-  const ok = h('button', 'psave', 'Enregistrer'); ok.type = 'submit'; form.append(input, ok); form.onsubmit = ev => { ev.preventDefault(); input.blur(); save({ name: input.value.trim() }); };
-  card('Son prénom', form);
-  const change = h('button', 'pchange', 'Changer de compagnon'); change.type = 'button'; change.onclick = () => { closeView(); openPick(); };
-  body.append(change);
-  const cur = evo.querySelector('.on'); if (cur) evo.scrollLeft = cur.offsetLeft - evo.offsetLeft - 100;
+  const hist = h('div', 'chips');
+  DAYS.forEach((d, i) => { const locked = i > k; if (i > k + 1) return;
+    const b = h('button', 'chip' + ((stage < 0 ? k : stage) === i ? ' on' : ''), locked ? '🔒 Jour ' + d : e.stages[i]); b.type = 'button'; b.disabled = locked; b.onclick = () => { stage = i === k ? -1 : i; fill(); }; hist.append(b); });
+  body.append(h('h3', '', 'ÉVOLUTIONS'), hist);
+  const chips = (title, list, key, label) => { const row = h('div', 'chips'); for (const [id, name, need] of list) { const b = h('button', 'chip' + ((pet[key] || '') === id ? ' on' : ''), f >= need ? name : name + ' · ' + need + ' 🔥'); b.type = 'button'; b.disabled = f < need; b.onclick = () => save({ [key]: id }); row.append(b); } body.append(h('h3', '', title), row); };
+  if (sculpted(pet, k).head) chips('ACCESSOIRES', ACC, 'acc');
+  chips('APPARENCE', SKINS, 'skin');
+  const form = h('form', 'pform'), input = h('input'); input.type = 'text'; input.maxLength = 20; input.value = pet.name || ''; input.placeholder = 'Son prénom'; input.setAttribute('aria-label', 'Prénom du compagnon');
+  const ok = h('button', 'chip on', 'OK'); ok.type = 'submit'; form.append(input, ok); form.onsubmit = ev => { ev.preventDefault(); input.blur(); save({ name: input.value.trim() }); };
+  const change = h('button', 'chip', 'Changer de compagnon'); change.type = 'button'; change.onclick = () => { closeView(); openPick(); };
+  body.append(h('h3', '', 'PRÉNOM'), form, change);
 }
 const lock = on => document.documentElement.classList.toggle('petting', on);
 function openView() { stage = -1; $p('pview').hidden = false; lock(true); $p('pscroll').scrollTop = 0; fill(); big?.reset(); }
 function closeView() { $p('pview').hidden = true; lock(false); big?.stop(); }
-const thumbs = new Map(); let shot, queue = [];
-function thumb(img, cat, sp) {
-  const key = cat + '|' + sp; if (thumbs.has(key)) { img.src = thumbs.get(key); return; }
-  queue.push(() => { if (!img.isConnected) return;
-    if (!shot) { const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;left:-999px;top:0;width:160px;height:160px'; document.body.append(c); shot = view3d(c, { still: true }); if (shot) shot.canvas = c; }
-    if (!shot) return; globalThis.__q = .8; try { shot.set(model({ cat, sp }, 12, false)); } finally { globalThis.__q = 0; } shot.draw(); /* vignettes légères */ const url = shot.canvas.toDataURL(); thumbs.set(key, url); img.src = url; });
-  if (queue.length === 1) setTimeout(next, 30);
-}
-function next() { const job = queue[0]; if (!job) return; try { job(); } catch (e) { console.error(e); } queue.shift(); if (queue.length) setTimeout(next, 30); }
 function openPick(cat) {
   const grid = $p('pgrid'); grid.replaceChildren(); $p('pick').hidden = false; lock(true);
-  const tile = (icon, label, cls, run) => { const b = h('button', 'tile ' + cls); b.type = 'button'; let pic = h('span', '', icon); if (run.pic) { pic = h('img'); pic.alt = ''; pic.style.cssText = 'width:72%;aspect-ratio:1;object-fit:contain'; }
-    b.append(pic, h('small', '', label)); if (run.pic) setTimeout(() => thumb(pic, ...run.pic)); b.onclick = run; grid.append(b); return b; };
+  const tile = (icon, label, cls, run) => { const b = h('button', 'tile ' + cls); b.type = 'button'; b.append(h('span', '', icon), h('small', '', label)); b.onclick = run; grid.append(b); return b; };
   $p('picktitle').textContent = cat ? CATS.find(c => c[0] === cat)[2] : 'Choisis ton compagnon';
   const choose = (c, sp) => { pet = { ...pet, seen: null }; $p('pick').hidden = true; lock(false); save({ cat: c, sp, name: '', acc: '', skin: '' }); };
-  const withPic = (run, c, sp) => Object.assign(run, { pic: [c, sp] });
-  if (!cat) for (const [id, icon, label, list] of CATS) { const keys = Object.keys(list), run = () => id === 'velo' ? ($p('velo').hidden = false) : keys.length === 1 ? choose(id, keys[0]) : openPick(id);
-    tile(icon, label, id === 'velo' ? 'locked' : '', keys.length ? withPic(run, id, keys.includes('lapin') ? 'lapin' : keys[0]) : run); }
-  else { const [, icon, , list] = CATS.find(c => c[0] === cat); for (const [sp, v] of Object.entries(list)) tile(icon, v.name, '', withPic(() => choose(cat, sp), cat, sp)); }
+  if (!cat) for (const [id, icon, label, list] of CATS) tile(icon, label, id === 'velo' ? 'locked' : '', () => id === 'velo' ? ($p('velo').hidden = false) : Object.keys(list).length === 1 ? choose(id, Object.keys(list)[0]) : openPick(id));
+  else { const [, icon, , list] = CATS.find(c => c[0] === cat); for (const [sp, v] of Object.entries(list)) tile(icon, v.name, '', () => choose(cat, sp)); }
   $p('pickback').onclick = () => { if (cat) openPick(); else { $p('pick').hidden = true; lock(false); } };
 }
 $p('pchoose').onclick = () => openPick();
@@ -2609,7 +2293,7 @@ addEventListener('scroll', () => {
 
 // Onglets : glissement horizontal entre les deux espaces
 // Onglets : glissement horizontal entre les deux espaces
-let current = 'moi', settle = null, segQuiet = false;
+let current = 'moi', settle = null;
 function show(tab, instant){
   const changed = tab !== current;
   if (!changed) { syncNav(); if (tab === 'amis') closeFriend(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -2633,18 +2317,16 @@ function show(tab, instant){
 $('tabMoi').onclick = () => show('moi');
 $('tabAmis').onclick = () => show('amis');
 
-// ───── Glissement au doigt : cube 3D entre Moi et Amis, glissement à plat entre Amis, Groupes et Flammes ─────
+// ───── Glissement au doigt : Moi ↔ Amis ↔ Groupes ↔ Flammes, avec un léger effet de cube ─────
 {
   let g = null, busy = false;
   const root = document.documentElement;
   const page = () => current === 'moi' ? 0 : Math.max(0, segTabs.findIndex(b => b.classList.contains('on'))) + 1;
-  const pick = i => { segQuiet = true; segTabs[i - 1].click(); segQuiet = false; };
-  const goTo = i => { if (!i) return show('moi', true); show('amis', true); if (!$('account').hidden) pick(i); };
-  const secOf = i => $(segTabs[i - 1].dataset.sec);
+  const goTo = i => { if (!i) return show('moi', true); show('amis', true); if (!$('account').hidden) segTabs[i - 1].click(); };
   const blocked = el => {
     if (root.classList.contains('chatting') || !$('view').hidden) return true;
     if (el !== document.body && el !== root && !el.closest('#moi,#amis')) return true;   // fenêtres ouvertes par-dessus
-    if (el.closest('input[type=range],.caps,[role=dialog]')) return true;   // champs et boutons compris : on peut glisser dessus
+    if (el.closest('input,textarea,select,button,a,label,canvas,.caps,[role=dialog]')) return true;
     for (; el && el !== document.body; el = el.parentElement)          // bande qui défile déjà de côté
       if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     return false;
@@ -2660,57 +2342,25 @@ $('tabAmis').onclick = () => show('amis');
     ghost.append(copy); document.body.append(ghost); return ghost;
   };
   const paint = p => {
-    const s = g.s, w = innerWidth;
-    if (g.flat2d) {                                        // à plat : les deux blocs se suivent
-      g.ghost.firstChild.style.transform = `translate3d(${s * p * w}px,0,0)`;
-      g.into.style.transform = `translate3d(${-s * (1 - p) * w}px,0,0)`;
-      return;
-    }
-    const mid = innerHeight / 2, face = (el, edge, x, angle, shade, y) => Object.assign(el.style, { transformOrigin: `${edge} ${y}px`, transform: `translate3d(${x}px,0,0) perspective(1000px) rotateY(${angle}deg)`, opacity: 1 - shade });
-    face(g.ghost, s > 0 ? '0' : '100%', s * p * w, s * p * 72, .5 * p, mid);
-    face(g.into, s > 0 ? '100%' : '0', -s * (1 - p) * w, -s * (1 - p) * 72, .5 * (1 - p), mid);
-    g.dim.style.opacity = Math.sin(Math.PI * p) * .45;     // fond assombri pour détacher le cube
+    const s = g.s, w = innerWidth, mid = innerHeight / 2 + 'px';
+    Object.assign(g.ghost.style, { transformOrigin: (s > 0 ? '0 ' : '100% ') + mid, transform: `perspective(1400px) translate3d(${s * p * w}px,0,0) rotateY(${s * p * 24}deg)`, opacity: 1 - .55 * p });
+    Object.assign(g.into.style, { transformOrigin: (s > 0 ? '100% ' : '0 ') + mid, transform: `perspective(1400px) translate3d(${-s * (1 - p) * w}px,0,0) rotateY(${-s * (1 - p) * 24}deg)`, opacity: .35 + .65 * p });
   };
-  // les deux faces du cube couvrent tout l'écran, avec le même fond que la page
-  const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '28px', boxShadow: '0 24px 60px #0007' });
   const start = () => {
     document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
-    if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();   // referme le clavier
-    g.y = scrollY; g.p = 0;
-    const to = g.from - g.s;
-    g.flat2d = g.from > 0 && to > 0;
-    if (g.flat2d) {                                        // le titre et la capsule ne bougent pas
-      const src = secOf(g.from), box = src.getBoundingClientRect(), top = $('seg').getBoundingClientRect().bottom + 4;
-      const ghost = document.createElement('div'), copy = src.cloneNode(true);
-      copy.removeAttribute('id'); ghost.setAttribute('aria-hidden', 'true');
-      ghost.style.cssText = `position:fixed;left:0;right:0;bottom:0;top:${top}px;overflow:hidden;pointer-events:none;z-index:1`;
-      Object.assign(copy.style, { position: 'absolute', top: box.top - top + 'px', left: box.left + 'px', width: box.width + 'px', margin: '0' });
-      ghost.append(copy); $('account').append(ghost); g.ghost = ghost;   // reste dans #account : mêmes styles
-      root.classList.add('paging'); pick(to); g.into = secOf(to);
-    } else {
-      g.ghost = snapshot(g.y); skin(g.ghost); root.classList.add('sliding');
-      goTo(to); $('account').style.minHeight = ''; scrollTo(0, 0); g.into = $(current);
-      g.css = g.into.style.cssText; skin(g.into);
-      const pad = parseFloat(getComputedStyle(document.body).paddingTop);
-      if (innerWidth <= 492) Object.assign(g.into.style, { margin: `${-pad}px -16px 0`, padding: `${pad}px 16px 0`, maxWidth: 'none' });
-      g.into.style.minHeight = innerHeight + 'px';
-      g.dim = document.createElement('div');
-      g.dim.style.cssText = 'position:fixed;inset:0;z-index:-1;background:#000;opacity:0;pointer-events:none';
-      document.body.append(g.dim);
-    }
-    paint(0);
+    g.y = scrollY; g.ghost = snapshot(g.y); root.classList.add('sliding');
+    goTo(g.from + g.s); scrollTo(0, 0); g.into = $(current); g.p = 0; paint(0);
   };
   const finish = ok => {
     const a = g; if (!a?.ghost) { g = null; return; }
-    busy = true; const from = a.p, to = ok ? 1 : 0, t0 = performance.now(), time = 220 + 240 * Math.abs(to - from);
+    busy = true; const from = a.p, to = ok ? 1 : 0, t0 = performance.now(), time = 180 + 220 * Math.abs(to - from);
     const step = now => {
-      const k = Math.max(0, Math.min(1, (now - t0) / time));
+      const k = Math.min(1, (now - t0) / time);
       paint(from + (to - from) * (1 - Math.pow(1 - k, 3)));
       if (k < 1) return requestAnimationFrame(step);
-      a.ghost.remove();
-      if (a.flat2d) a.into.style.transform = ''; else { a.into.style.cssText = a.css; a.dim.remove(); }
-      root.classList.remove('sliding', 'paging');
-      if (ok) navigator.vibrate?.(8); else { if (a.flat2d) pick(a.from); else goTo(a.from); scrollTo(0, a.y); }
+      a.ghost.remove(); a.into.style.transform = a.into.style.opacity = a.into.style.transformOrigin = '';
+      root.classList.remove('sliding');
+      if (ok) navigator.vibrate?.(8); else { goTo(a.from); scrollTo(0, a.y); }
       g = null; busy = false;
     };
     requestAnimationFrame(step);
@@ -2721,29 +2371,28 @@ $('tabAmis').onclick = () => show('amis');
     g = null;
     if (e.touches.length !== 1 || settle || blocked(e.target)) return;
     const t = e.touches[0];
-    g = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, cell: e.target.closest('.d') };
+    g = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, day: !!e.target.closest('.d') };
   }, { capture: true, passive: true });
   addEventListener('touchmove', e => {
     if (!g || busy) return;
     const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
     g.v = (t.clientX - g.x) / Math.max(e.timeStamp - g.t, 8); g.x = t.clientX; g.t = e.timeStamp;
     if (!g.ghost) {
-      if (Math.hypot(dx, dy) < 10) return;                  // petit mouvement : on attend
-      const s = Math.sign(dx), from = page(), to = from - s, last = $('account').hidden ? 1 : 3;
-      // vertical, défilement déjà lancé, jour maintenu appuyé ou bout de la série : pas de changement
-      if (Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable || g.cell?.classList.contains('liquid') || to < 0 || to > last) { g = null; return; }
+      if (Math.abs(dy) > 10 && Math.abs(dy) * 1.6 > Math.abs(dx)) { g = null; return; }   // défilement vertical
+      if (Math.abs(dx) < 18) return;                        // petit mouvement : rien
+      const s = Math.sign(dx), from = page(), last = $('account').hidden ? 1 : 3;
+      if (Math.abs(dx) < Math.abs(dy) * 1.6 || (g.day && e.timeStamp - g.t0 > 260) || from + s < 0 || from + s > last) { g = null; return; }
       g.s = s; g.from = from; start();
     }
     if (e.cancelable) e.preventDefault();
     e.stopPropagation();
-    g.d = dx * g.s; g.flat = Math.abs(dx) > Math.abs(dy);
-    g.p = Math.max(0, Math.min(1, (g.d - 10) / (innerWidth * .85))); paint(g.p);
+    g.p = Math.max(0, Math.min(1, (dx * g.s - 18) / (innerWidth * .85))); paint(g.p);
   }, { capture: true, passive: false });
   const up = e => {
     if (!g || busy || !e.isTrusted) return;
     if (!g.ghost) { g = null; return; }
     const v = e.timeStamp - g.t > 100 ? 0 : g.v * g.s;
-    finish(e.type === 'touchend' && v > -.2 && g.flat && (g.d >= 50 || (v > .3 && g.d >= 24)));
+    finish(e.type === 'touchend' && v > -.2 && (g.p > .32 || (v > .5 && g.p > .08)));
   };
   addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
 }
@@ -2887,7 +2536,7 @@ function paintSharing(){
   $('codehint').textContent = !on ? 'Ton code apparaît ici dès que le partage est activé.' : code ? 'Donne ce code à un ami, ou envoie-lui une invitation.' : 'Création de ton code…';
   $('enable').hidden = on; $('invite').hidden = $('copy').hidden = !on;
   $('invite').disabled = $('copy').disabled = !code;
-  $('me').textContent = ''; $('me').append(avatar(profile || {}), el('b', '', profile?.name || '')); paintMe();
+  $('me').textContent = ''; $('me').append(avatar(profile || {}), el('b', '', profile?.name || ''));
 }
 const setProfile = data => fs.setDoc(fs.doc(db, 'profiles', user.uid), data, { merge: true });
 const toggle = on => setProfile({ sharing: on }).catch(() => say('Impossible de changer le partage.'));
@@ -3133,7 +2782,7 @@ function renderInfo(){
   const f = flameOf(id), g = isGroup(id) ? groupOf(id) : null, box = $('ibody');
   if (isGroup(id) && !g) return;   // le groupe arrive
   const car = roomCar(id);
-  const key = JSON.stringify([f, g, admin, friends.size, car.brand, car.k, car.st.total, car.st.today, car.st.tier, lastMsg.get(id)?.msg?.id, unread(id), chatWith === id]);
+  const key = JSON.stringify([f, g, admin, friends.size, car.brand, car.k, car.st.total, car.st.today, car.st.tier]);
   if ($('info').dataset.key === key) return;   // ne pas effacer une saisie en cours
   $('info').dataset.key = key;
   $('iwho').textContent = roomName(id); box.textContent = '';
@@ -3142,7 +2791,7 @@ function renderInfo(){
     el('p', f.risk ? 'warn' : '', f.done ? 'Flamme validée pour aujourd\u2019hui.' : f.risk ? 'Elle expire à minuit !' : f.count ? '' : 'Envoyez chacun un message le même jour.'));
   if (!f.done) top.append(el('p', 'hint', f.today.length ? (f.today.includes(user.uid) ? 'Tu as participé. Il manque une autre personne.' : 'Quelqu\u2019un a participé. À toi !') : 'Personne n\u2019a encore participé aujourd\u2019hui.'));
   top.append(el('p', 'hint', 'Record : ' + f.best + (f.best > 1 ? ' jours' : ' jour')));
-  box.append(top, carCard(id), chatLink(id));
+  box.append(top, carCard(id));
   if (f.history.length) {
     const h = el('section', 'card'); h.append(el('h3', '', 'FLAMMES PERDUES'));
     for (const x of f.history.slice(0, 10)) h.append(el('p', 'hint', x.n + (x.n > 1 ? ' jours' : ' jour') + ', jusqu\u2019au ' + dayText(x.end)));
@@ -3152,22 +2801,6 @@ function renderInfo(){
   const real = pathOf(id).join('/');
   if (admin) box.append(restoreCard(real));
   paintMedals(box, id);
-}
-// Bulle « Accéder à la discussion », sous le compagnon commun
-function chatLink(id){
-  const v = lastMsg.get(id), m = v?.msg, f = flameOf(id), fresh = unread(id), here = chatWith === id;
-  const mine = m?.from === user.uid, who = !m ? '' : mine ? 'Toi : ' : isGroup(id) ? nameIn(id, m.from) + ' : ' : '';
-  const cert = m?.text.match(/^💪 POMPES CERTIFIÉES : (\d+)/);
-  const preview = !m ? 'Envoie le premier message' : who + (cert ? '💪 ' + cert[1] + ' pompes certifiées' : m.audio ? '🎙️ Message vocal' : m.text);
-  const title = fresh ? 'Nouveau message' : here ? 'Retour à la discussion' : 'Accéder à la discussion';
-  const nudge = !f.done && !f.today.includes(user.uid) ? (f.count ? '🔥 Écris aujourd\u2019hui pour garder la flamme' : '🔥 Écris aujourd\u2019hui pour l\u2019allumer') : '';
-  const b = btn('gochat' + (fresh ? ' fresh' : ''), '', () => { closeInfo(); if (chatWith !== id) openChat(id); });
-  const txt = el('span', 'gotxt'), go = el('span', 'goarrow');
-  txt.append(el('b', '', title), el('small', '', preview));
-  if (nudge) txt.append(el('em', '', nudge));
-  go.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-  b.append(roomFace(id), txt, go);
-  return b;
 }
 function groupCard(g){
   const card = el('section', 'card'), boss = g.owner === user.uid;
@@ -3416,15 +3049,12 @@ const segTabs = [...$('seg').querySelectorAll('button')];
 segTabs.forEach((b, i) => b.onclick = () => {
   const before = segTabs.findIndex(x => x.classList.contains('on'));
   segTabs.forEach(x => x.classList.toggle('on', x === b));
-  const acc = $('account'); acc.style.minHeight = acc.offsetHeight + 'px';   // la page ne raccourcit pas pendant l'échange
   for (const sec of ['secFriends', 'secGroups', 'secFlames']) $(sec).hidden = sec !== b.dataset.sec;
   syncNav();
+  if (i === before) return;
   const sec = $(b.dataset.sec), dir = i > before ? 1 : -1;
   const gap = sec.getBoundingClientRect().top - $('seg').getBoundingClientRect().bottom - 12;
   if (gap < 0) scrollBy(0, gap);      // revient au début de la nouvelle rubrique
-  // juste assez haute pour que le titre et la capsule restent exactement à leur place
-  acc.style.minHeight = Math.max(0, innerHeight - acc.getBoundingClientRect().top - parseFloat(getComputedStyle(document.body).paddingBottom)) + 'px';
-  if (i === before || segQuiet) return;
   if (!calm()) sec.animate?.([{ transform: `translateX(${46 * dir}px) scale(.98)`, opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' });
 });
 setInterval(() => { if (user && fs && !document.hidden) paintRooms(); }, 60000);
@@ -3660,14 +3290,14 @@ function carCard(id){
 }
 let carRoom = null, carView = null;
 function openCar(id){ carRoom = id; document.getElementById('cview').hidden = false; document.documentElement.classList.add('petting'); document.getElementById('cscroll').scrollTop = 0; document.getElementById('cbody').dataset.key = ''; paintCar(); carView?.reset(); }
-function closeCar(){ carRoom = null; document.getElementById('cview').hidden = true; document.documentElement.classList.remove('petting'); carView?.stop(); }
+function closeCar(){ carRoom = null; document.getElementById('cview').hidden = true; document.documentElement.classList.remove('petting'); carView?.stop(); window.car3dShow?.(''); }
 function paintCar(){
   const id = carRoom; if (!id) return;
   const r = roomCar(id), st = r.st, $c = x => document.getElementById(x);
   const key = JSON.stringify([id, r.brand, r.k, r.frozen, st]); if ($c('cbody').dataset.key === key) return; $c('cbody').dataset.key = key;
   $c('ctitle').textContent = carName(r); $c('csub').textContent = roomName(id) + (r.model ? ' · niveau ' + (r.k + 1) + '/' + r.line.length : '');
   carView ||= P.three.view3d($c('cbig'), { interactive: true });
-  const shown = (r.model?.name || 'velo') + r.brand;
+  const shown = (r.model?.name || 'velo') + r.brand; window.car3dLast = r.model ? BRANDS[r.brand]?.[0] + '|' + r.model.name : ''; window.car3dShow?.(window.car3dLast);
   if (carView) { if ($c('cbig').dataset.car !== shown) { $c('cbig').dataset.car = shown; carView.set(carModel(r.model)); $c('cstagebox').classList.remove('swap'); void $c('cstagebox').offsetWidth; $c('cstagebox').classList.add('swap'); } else carView.draw(); carView.start(); }
   const body = $c('cbody'); body.textContent = '';
   const block = (title, ...nodes) => { body.append(el('h3', '', title), ...nodes); };
@@ -4172,14 +3802,11 @@ function ncSave(patch){ nc = ncMerge(nc, patch); ncPending = ncMerge(ncPending, 
 function ncAdopt(remote){
   if (!user) return;
   const first = !ncReady || Object.keys(ncPending).length;
-  const was = JSON.stringify(prefs());
   nc = ncMerge(remote || {}, ncPending); ncReady = true;
   // ancien « Tout marquer comme lu », gardé sur ce téléphone
   if (nc.seen == null) { try { const old = +localStorage.getItem('pompesNotifsLues_' + user.uid); if (old) nc.seen = old; } catch {} }
   ncStore(); if (first) setTimeout(ncFlush);
-  paintNotifs(); paintMe();
-  // choix changés sur un autre appareil : on les renvoie au serveur push
-  if (JSON.stringify(prefs()) !== was) Promise.resolve(pushBusy).then(() => checkPush(true));
+  paintNotifs();
 }
 // une demande disparue (acceptée, refusée, annulée) pourra réapparaître plus tard
 function ncPrune(){
@@ -4410,41 +4037,10 @@ nq('nscroll').addEventListener('scroll', () => ncSnap(), { passive: true });
 function pushStart(u){
   if (!u) { ncHide(false); rows.clear(); heads.clear(); nq('nlist').textContent = ''; nq('bell').querySelector('b').hidden = true; notifs = []; ncReady = false; push = ''; ncForget(); }
   nq('bell').hidden = !u;
-  paintMe();
   if (!u) return;
   rows.clear(); heads.clear(); nq('nlist').textContent = ''; painted = false; ncLoad();
   checkPush(true); follow();
 }
-
-// ───── Menu profil : photo ou lettre, choix des notifications ─────
-const KINDS = [['msg', 'Messages'], ['voice', 'Messages vocaux'], ['cert', 'Pompes certifiées'], ['req', 'Demandes d\u2019ami'], ['acc', 'Demandes acceptées']];
-const prefs = () => Object.fromEntries(KINDS.map(([k]) => [k, nc?.prefs?.[k] !== false]));
-const offKey = () => 'pompesPushOff_' + user.uid;
-const pushOff = () => { try { return !!localStorage.getItem(offKey()); } catch { return false; } };
-for (const [k, label] of KINDS) {
-  const b = el('button', 'pmrow'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'switch'); b.append(el('span', '', label), el('i'));
-  b.onclick = async () => { ncSave({ prefs: { [k]: !prefs()[k] } }); paintMe(); await pushBusy; checkPush(true); };
-  $('pmkinds').append(b);
-}
-$('pmall').onclick = async () => {
-  if (push === 'on') { try { localStorage.setItem(offKey(), '1'); } catch {} }
-  else { try { localStorage.removeItem(offKey()); } catch {} if (supported() && Notification.permission !== 'granted') return enablePush(); }
-  await pushBusy; await checkPush(true); paintMe();
-};
-function paintMe(){
-  const d = profile || {};
-  for (const box of [$('mebtn'), $('pmhead').firstElementChild]) { box.textContent = ''; box.append(avatar(user ? d : {})); }
-  $('pmhead').querySelector('b').textContent = user ? d.name || 'Mon profil' : 'Pas connecté';
-  $('pmhead').querySelector('small').textContent = user ? user.email || '' : 'Connecte-toi dans l\u2019onglet Amis.';
-  const all = $('pmall'); all.setAttribute('aria-checked', !!user && push === 'on');
-  all.disabled = !user || push === 'unsupported' || push === 'denied';
-  $('pmnote').textContent = !user ? '' : push === 'unsupported' ? 'Ouvre l\u2019appli depuis l\u2019icône de l\u2019écran d\u2019accueil pour les activer.' : push === 'denied' ? 'Bloquées par l\u2019iPhone : Réglages › Notifications › Pompes 2027.' : push === 'error' || push === 'lost' ? 'Activation incomplète : touche l\u2019interrupteur pour réessayer.' : '';
-  for (const b of $('pmkinds').children) { b.setAttribute('aria-checked', !!user && prefs()[b.dataset.k]); b.disabled = !user; }
-  $('pmkinds').classList.toggle('dim', !user || push !== 'on');
-  let ack = false; try { ack = localStorage.getItem('pompesPushPrefs') === '1'; } catch {}
-  $('pmsrv').textContent = user && !ack ? 'Ces choix sont enregistrés, mais ne filtreront les alertes qu\u2019après la mise à jour du serveur.' : '';
-}
-const ackPrefs = out => { if (out?.prefs) try { localStorage.setItem('pompesPushPrefs', '1'); } catch {} return out; };
 
 // ───── Notifications push : l'état affiché vient toujours d'iOS et de l'abonnement réel, jamais d'une simple préférence ─────
 async function callPush(data){
@@ -4460,15 +4056,14 @@ const pushKey = () => 'pompesPush_' + user.uid;
 const pushSaved = () => { try { return JSON.parse(localStorage.getItem(pushKey()) || 'null'); } catch { return null; } };
 const supported = () => PUSH.startsWith('https') && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 function paintPush(){
-  const box = nq('npush'); box.textContent = ''; paintMe();
+  const box = nq('npush'); box.textContent = '';
   if (!push) return;
   if (push === 'on') return box.append(el('p', 'nok', 'Notifications activées'));
   const card = el('div', 'ncard');
-  const say2 = (text, label) => { card.append(el('p', '', text)); if (label) { const b = el('button', '', label); b.type = 'button'; b.id = 'non'; b.onclick = push === 'off' ? () => $('pmall').click() : enablePush; card.append(b); } box.append(card); };
+  const say2 = (text, label) => { card.append(el('p', '', text)); if (label) { const b = el('button', '', label); b.type = 'button'; b.id = 'non'; b.onclick = enablePush; card.append(b); } box.append(card); };
   if (push === 'unsupported') say2('Pour recevoir les notifications, ouvrez l\u2019application depuis son icône sur l\u2019écran d\u2019accueil (iOS 16.4 ou plus).');
   else if (push === 'ask') say2('Soyez averti dès qu\u2019un ami vous écrit ou vous envoie des pompes certifiées.', 'Activer les notifications');
   else if (push === 'denied') say2('Les notifications sont désactivées. Pour les rétablir : Réglages de l\u2019iPhone › Notifications › Pompes 2027.');
-  else if (push === 'off') say2('Les notifications sont coupées sur ce téléphone.', 'Les réactiver');
   else if (push === 'lost') say2('L\u2019abonnement de cet appareil a expiré.', 'Réactiver les notifications');
   else say2('L\u2019enregistrement de cet appareil n\u2019a pas abouti. Vérifiez la connexion.' + (pushWhy ? ' (Détail : ' + pushWhy + ')' : ''), 'Réessayer');
 }
@@ -4480,10 +4075,6 @@ function checkPush(register = false){
   const uid = user.uid;
   return pushBusy = (async () => {
     if (!supported()) return setPush('unsupported');
-    if (pushOff()) {                       // coupées depuis le menu : on retire l'abonnement de ce téléphone
-      try { const reg = await navigator.serviceWorker.getRegistration(); await (await reg?.pushManager.getSubscription())?.unsubscribe(); localStorage.removeItem(pushKey()); } catch {}
-      return setPush('off');
-    }
     if (Notification.permission === 'denied') return setPush('denied');
     if (Notification.permission !== 'granted') return setPush('ask');
     const saved = pushSaved();
@@ -4500,8 +4091,8 @@ function checkPush(register = false){
         return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
       };
       if (!sub) { try { sub = await create(); } catch (e) { if (e?.name === 'NotAllowedError') return setPush('lost'); throw e; } }
-      let { statuses } = ackPrefs(await callPush({ sub: sub.toJSON(), prefs: prefs() }));
-      if (statuses?.[0] === 404 || statuses?.[0] === 410) { await sub.unsubscribe(); sub = await create(); ({ statuses } = ackPrefs(await callPush({ sub: sub.toJSON(), prefs: prefs() }))); }
+      let { statuses } = await callPush({ sub: sub.toJSON() });
+      if (statuses?.[0] === 404 || statuses?.[0] === 410) { await sub.unsubscribe(); sub = await create(); ({ statuses } = await callPush({ sub: sub.toJSON() })); }
       if (statuses?.[0] >= 300) throw new Error('refus ' + statuses[0]);
       if (user?.uid !== uid) return;
       try { localStorage.setItem(pushKey(), JSON.stringify({ endpoint: sub.endpoint, at: Date.now() })); } catch {}
