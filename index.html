@@ -384,6 +384,18 @@ html body .gqty input:not([readonly]){background:var(--off)}
 .gchips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
 .gchips button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:var(--off);color:var(--ink)}
 .gchips button.on{background:var(--ink);color:var(--bg)}
+.gadd{display:block;margin:10px auto 0;min-height:44px;padding:0 16px;border:0;background:none;color:var(--mute);font-size:14px}
+#gmore{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end}
+#gmore[hidden]{display:none}
+.gveil{position:absolute;inset:0;background:#0005;animation:gfade .25s}
+#gmore section{position:relative;display:flex;flex-direction:column;width:calc(100% - 16px);max-width:460px;max-height:75%;margin:0 auto calc(env(safe-area-inset-bottom) + 8px);padding:16px 12px 12px;text-align:center;border-radius:32px;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line),0 20px 50px -20px #0008;animation:gup .38s cubic-bezier(.32,.72,0,1)}
+#gmlist{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 3px 4px}
+.gmrow{width:100%;min-height:58px;border:0;color:var(--ink);text-align:left}
+.gmrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gmore .gmain{flex:none}
+@keyframes gup{from{transform:translateY(40px);opacity:0}}
+@keyframes gfade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#gmore section,.gveil{animation:none}}
 .gdone{width:96px;height:96px;margin:26px auto 0;display:grid;place-items:center;border-radius:50%;background:var(--ok);color:#fff;font-size:54px;animation:pop .5s cubic-bezier(.3,1.5,.6,1)}
 #msgs .bubble.cert{min-width:232px;max-width:86%;padding:12px 14px;border:1px solid var(--edge);border-radius:28px;background:linear-gradient(135deg,color-mix(in srgb,#7fd4ff 22%,var(--card)),color-mix(in srgb,#ff8fd8 14%,var(--card)) 55%,color-mix(in srgb,#5bd99a 24%,var(--card)));color:var(--ink);box-shadow:inset 0 1px 1px #fff9,0 10px 26px -14px #0007;font-weight:400}
 .chead{display:flex;align-items:center;gap:8px}
@@ -634,6 +646,9 @@ html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(
   <header><button type="button" class="round" id="gclose" aria-label="Retour">‹</button><b>Envoyer mes pompes</b><span class="round" style="visibility:hidden"></span></header>
   <div id="gscroll"><div id="glist"></div></div>
   <div id="gfoot"></div>
+  <div id="gmore" hidden><div class="gveil"></div>
+    <section aria-label="Choisir un autre ami"><b>Tous mes amis</b><div id="gmlist"></div><button type="button" class="gmain">OK</button></section>
+  </div>
 </div>
 <p id="amsg" role="status"></p>
 <button type="button" id="bell" aria-label="Notifications" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b></button>
@@ -3341,7 +3356,27 @@ function proofDay(id){
   return days.length ? Math.max(...days) : 0;
 }
 const eligibleFriends = () => !user ? [] : [...new Set(links.map(l => l.members.find(m => m !== user.uid)))].filter(id => !blocked.some(b => b.uid === id) && proofDay(id));
-const eligibleGroups = () => groups.map(g => 'g:' + g.id);
+const startedGroup = id => { const who = new Map(); for (const m of lastMsg.get(id)?.marks || []) { if (!who.has(m.day)) who.set(m.day, new Set()); who.get(m.day).add(m.uid); } return [...who.values()].some(s => s.size >= 2 && s.has(user.uid)); };
+const eligibleGroups = () => !user ? [] : groups.map(g => 'g:' + g.id).filter(startedGroup);
+const allFriends = () => !user ? [] : [...new Set(links.map(l => l.members.find(m => m !== user.uid)))].filter(id => !blocked.some(b => b.uid === id));
+const noFlame = id => !isGroup(id) && !proofDay(id);
+
+// ── panneau « Choisir un autre ami » ──
+function closeMore(){ gq('gmore').hidden = true; }
+function paintMore(){
+  const box = gq('gmlist'), ok = eligibleFriends(); box.textContent = '';
+  if (!allFriends().length) box.append(el('p', 'hint', 'Pas encore d’ami à ajouter.'));
+  for (const id of allFriends()) {
+    const on = give.sel.has(id), b = btn('grow gmrow' + (on ? ' on' : ''), '', () => {
+      if (on) { give.sel.delete(id); give.extra.delete(id); }
+      else { give.sel.add(id); if (!ok.includes(id)) give.extra.add(id); if (give.custom) give.qty[id] = 0; }
+      const y = box.scrollTop; resplit(); paintGive(); paintMore(); box.scrollTop = y;
+    });
+    b.setAttribute('aria-pressed', on);
+    b.append(el('i', 'gtick', on ? '✓' : ''), roomFace(id), el('b', '', roomName(id)), el('span', 'hint', ok.includes(id) ? '🔥' : ''));
+    box.append(b);
+  }
+}
 
 // ── envoi d'une part : tout ou rien ──
 async function sendPart(sid, id, n, lot){
@@ -3366,7 +3401,7 @@ async function runPlan(){
   for (const p of plan.parts) {
     if (p.done) continue;
     try { await sendPart(plan.sid, p.room, p.n, p.lot); p.done = true; lsSet(planKey(), plan); paintGive(); }
-    catch (e) { error = e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.' : e?.code === 'permission-denied' ? 'Envoi refusé par la base. Les nouvelles règles Firebase sont-elles publiées ?' : 'Connexion interrompue. Rien ne sera envoyé deux fois.'; break; }
+    catch (e) { error = e?.code === 'permission-denied' && noFlame(p.room) ? 'La base refuse l’envoi à ' + roomName(p.room) + ' (pas encore de flamme). Abandonne cette part pour redistribuer ces pompes.' : e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.' : e?.code === 'permission-denied' ? 'Envoi refusé par la base. Les nouvelles règles Firebase sont-elles publiées ?' : 'Connexion interrompue. Rien ne sera envoyé deux fois.'; break; }
   }
   giving = false;
   if (!error) { lsSet(planKey(), null); if (give) { give.step = 'done'; give.sent = plan.parts; } }
@@ -3379,10 +3414,10 @@ function openGive(sid, room){
   if (!user) return say('Connecte-toi dans « Amis » pour envoyer tes pompes.');
   if (!sid) return;
   const plan = lsGet(planKey(), null);
-  give = { sid: plan?.sid || sid, step: plan ? 'retry' : 'pick', sel: new Set(), qty: {}, custom: false, preset: room, error: plan ? 'Cet envoi n’est pas terminé.' : '' };
+  give = { sid: plan?.sid || sid, step: plan ? 'retry' : 'pick', sel: new Set(), extra: new Set(), qty: {}, custom: false, preset: room, error: plan ? 'Cet envoi n’est pas terminé.' : '' };
   gq('give').hidden = false; document.documentElement.classList.add('giving'); gq('gscroll').scrollTop = 0; registerPending(); paintGive(); fitGive();
 }
-function closeGive(){ if (!gq('give')) return; give = null; gq('give').hidden = true; document.documentElement.classList.remove('giving'); }
+function closeGive(){ if (!gq('give')) return; closeMore(); give = null; gq('give').hidden = true; document.documentElement.classList.remove('giving'); }
 function fitGive(){ const v = window.visualViewport, box = gq('give'); if (!v || box.hidden) return; box.style.height = v.height + 'px'; box.style.top = v.offsetTop + 'px'; }
 window.visualViewport?.addEventListener('resize', fitGive); window.visualViewport?.addEventListener('scroll', fitGive);
 const current_ = () => ledger.find(c => c.id === give.sid) || (user && lsGet(pendKey(), []).filter(s => s.id === give.sid).map(s => ({ ...s, sent: 0, ms: s.ms || Date.now() }))[0]);
@@ -3457,7 +3492,7 @@ function paintGive(){
     body.append(sum, el('p', left ? 'warn' : 'hint', left ? 'Il restera ' + fmtN(left) + ' pompes, à envoyer plus tard.' : 'Toutes les pompes sont distribuées.'), el('p', 'hint', 'Un envoi confirmé est définitif.'));
     const go = action('CONFIRMER L’ENVOI', () => {
       if (giving || lsGet(planKey(), null)) return; go.disabled = true;
-      const lot = newId('e'); lsSet(planKey(), { sid: c.id, parts: parts.map(k => ({ room: k, n: give.qty[k], lot, done: false })) });
+      const lot = newId('e'); lsSet(planKey(), { sid: c.id, parts: [...parts].sort((a, b) => noFlame(a) - noFlame(b)).map(k => ({ room: k, n: give.qty[k], lot, done: false })) });
       lsSet('pompesTour', turn() + 1); give.step = 'retry'; give.error = ''; registerPending(); Promise.resolve(registering).then(runPlan);
     });
     foot.append(go, btn('gsoft', 'Modifier', () => { give.step = 'pick'; paintGive(); })); return;
@@ -3467,11 +3502,15 @@ function paintGive(){
   if (others.length > 1) { const chips = el('div', 'gchips'); for (const o of others) chips.append(btn(o.id === c.id ? 'on' : '', new Date(o.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + restOf(o), () => { give.sid = o.id; give.custom = false; give.qty = {}; resplit(); paintGive(); })); body.append(chips); }
   if (friendsOk.length) body.append(btn('gall', 'ENVOYER À TOUS MES AMIS ÉLIGIBLES', () => { give.custom = false; give.sel = new Set(friendsOk); resplit(); give.step = 'check'; paintGive(); }));
   const mode = btn('gsoft', '', () => { give.custom = !give.custom; if (!give.custom) resplit(); paintGive(); }); mode.id = 'gmode'; body.append(mode);
-  body.append(el('h3', '', 'AMIS AVEC UNE FLAMME'), ...(friendsOk.length ? friendsOk.map(personRow) : [el('p', 'hint', 'Aucun ami éligible : il faut avoir commencé une flamme ensemble (chacun un message le même jour).')]));
-  if (groupsOk.length) body.append(el('h3', '', 'GROUPES'), ...groupsOk.map(personRow));
+  const known = allFriends(), extras = [...give.extra].filter(id => known.includes(id) && !friendsOk.includes(id));
+  const rows = [...friendsOk, ...groupsOk, ...extras];
+  for (const id of [...give.sel]) if (!rows.includes(id)) { give.sel.delete(id); delete give.qty[id]; resplit(); }
+  body.append(el('h3', '', 'DESTINATAIRES'), ...(rows.length ? rows.map(personRow) : [el('p', 'hint', 'Aucune flamme commencée pour l’instant. Tu peux quand même choisir un ami.')]));
+  body.append(btn('gadd', '+ Choisir un autre ami', () => { document.activeElement?.blur(); paintMore(); gq('gmore').hidden = false; }));
   const sum = el('p'); sum.id = 'gsum'; sum.setAttribute('role', 'status'); const who = el('small'); who.id = 'gpeople';
   foot.append(sum, who, action('', null)); paintTotals();
 }
+for (const b of document.querySelectorAll('#gmore .gveil, #gmore .gmain')) b.onclick = closeMore;
 gq('gclose').onclick = () => { if (give?.step === 'check') { give.step = 'pick'; return paintGive(); } closeGive(); };
 
 // ── médailles : classement des membres d'une discussion sur les pompes certifiées qu'ils y ont envoyées ──
