@@ -77,6 +77,7 @@ html body .caps.lifted button.hot{color:var(--ink);scale:1.1}
 .lens::after{opacity:calc(var(--g) * .85);padding:1.5px;background:conic-gradient(from calc(200deg + var(--hue,0deg)),#6fd6ff,#b59bff,#ff8fd0,#ffd27a,#8ff0c0,#6fd6ff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 @media (prefers-reduced-transparency:reduce){.caps{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}.lens i{background:var(--off)}.caps.glass .lens{z-index:0}}
 html.sliding{overflow-x:hidden}
+#moi,#amis{touch-action:pan-y pinch-zoom}   /* le vertical défile, l'horizontal change de rubrique */
 html.sliding main{pointer-events:none;will-change:transform,opacity,filter}
 html body .d.liquid{position:relative;z-index:4;transition:none;border-color:transparent;background:color-mix(in srgb,var(--off) 38%,transparent);-webkit-backdrop-filter:blur(3px) saturate(190%) brightness(1.08);backdrop-filter:blur(3px) saturate(190%) brightness(1.08);box-shadow:inset 0 2px 5px #ffffffb0,inset 0 -5px 10px -3px #ffffff55,inset 3px 0 7px -3px #7fd4ff90,inset -3px 0 7px -3px #ff8fd890,0 14px 26px -10px #0007,0 0 16px -3px #8ab8ff66}
 html body .d.ok.liquid{background:color-mix(in srgb,var(--okbg) 52%,transparent)}
@@ -2324,7 +2325,7 @@ $('tabAmis').onclick = () => show('amis');
   const blocked = el => {
     if (root.classList.contains('chatting') || !$('view').hidden) return true;
     if (el !== document.body && el !== root && !el.closest('#moi,#amis')) return true;   // fenêtres ouvertes par-dessus
-    if (el.closest('input,textarea,select,button,a,label,canvas,.caps,[role=dialog]')) return true;
+    if (el.closest('input,textarea,select,canvas,.caps,[role=dialog]')) return true;
     for (; el && el !== document.body; el = el.parentElement)          // bande qui défile déjà de côté
       if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     return false;
@@ -2347,7 +2348,7 @@ $('tabAmis').onclick = () => show('amis');
   const start = () => {
     document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
     g.y = scrollY; g.ghost = snapshot(g.y); root.classList.add('sliding');
-    goTo(g.from + g.s); scrollTo(0, 0); g.into = $(current); g.p = 0; paint(0);
+    goTo(g.from - g.s); scrollTo(0, 0); g.into = $(current); g.p = 0; paint(0);
   };
   const finish = ok => {
     const a = g; if (!a?.ghost) { g = null; return; }
@@ -2369,28 +2370,29 @@ $('tabAmis').onclick = () => show('amis');
     g = null;
     if (e.touches.length !== 1 || settle || blocked(e.target)) return;
     const t = e.touches[0];
-    g = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, day: !!e.target.closest('.d') };
+    g = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, cell: e.target.closest('.d') };
   }, { capture: true, passive: true });
   addEventListener('touchmove', e => {
     if (!g || busy) return;
     const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
     g.v = (t.clientX - g.x) / Math.max(e.timeStamp - g.t, 8); g.x = t.clientX; g.t = e.timeStamp;
     if (!g.ghost) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) * 1.6 > Math.abs(dx)) { g = null; return; }   // défilement vertical
-      if (Math.abs(dx) < 18) return;                        // petit mouvement : rien
-      const s = Math.sign(dx), from = page(), last = $('account').hidden ? 1 : 3;
-      if (Math.abs(dx) < Math.abs(dy) * 1.6 || (g.day && e.timeStamp - g.t0 > 260) || from + s < 0 || from + s > last) { g = null; return; }
+      if (Math.hypot(dx, dy) < 10) return;                  // petit mouvement : on attend
+      const s = Math.sign(dx), from = page(), to = from - s, last = $('account').hidden ? 1 : 3;
+      // vertical, défilement déjà lancé, jour maintenu appuyé ou bout de la série : pas de changement
+      if (Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable || g.cell?.classList.contains('liquid') || to < 0 || to > last) { g = null; return; }
       g.s = s; g.from = from; start();
     }
     if (e.cancelable) e.preventDefault();
     e.stopPropagation();
-    g.p = Math.max(0, Math.min(1, (dx * g.s - 18) / (innerWidth * .85))); paint(g.p);
+    g.d = dx * g.s; g.flat = Math.abs(dx) > Math.abs(dy);
+    g.p = Math.max(0, Math.min(1, (g.d - 10) / (innerWidth * .85))); paint(g.p);
   }, { capture: true, passive: false });
   const up = e => {
     if (!g || busy || !e.isTrusted) return;
     if (!g.ghost) { g = null; return; }
     const v = e.timeStamp - g.t > 100 ? 0 : g.v * g.s;
-    finish(e.type === 'touchend' && v > -.2 && (g.p > .32 || (v > .5 && g.p > .08)));
+    finish(e.type === 'touchend' && v > -.2 && g.flat && (g.d >= 50 || (v > .3 && g.d >= 24)));
   };
   addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
 }
