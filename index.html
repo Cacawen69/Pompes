@@ -427,6 +427,25 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 <header><h1 id="day">Jour 1</h1><span class="date" id="date"></span></header>
 <p id="save" role="status">Chargement…</p>
 <p id="trial" hidden></p>
+<style>
+/* ── Activité du jour : le total, et la part certifiée qu'il contient ── */
+html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;padding:6px;margin-bottom:12px}
+.daily>div{container-type:inline-size;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:12px 14px 10px;border-radius:24px}
+.daily .dcert{background:linear-gradient(150deg,color-mix(in srgb,var(--ok) 15%,transparent),color-mix(in srgb,#7fd4ff 12%,transparent) 55%,color-mix(in srgb,#ff8fd8 9%,transparent));box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
+.daily h3{display:flex;align-items:center;gap:6px;margin:0;font:600 11px/1.25 system-ui,sans-serif;letter-spacing:.05em;color:var(--mute)}
+.daily h3 svg{flex:none;width:17px;height:17px}
+.daily .dcert h3{color:var(--ok)}
+.daily strong{display:block;margin:6px 0 2px;font:700 min(68px,calc(160cqi / var(--len,3)))/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.daily .dcert strong{font-size:min(52px,calc(160cqi / var(--len,3)));color:var(--ok)}
+.daily strong.bump{animation:bump .5s cubic-bezier(.3,1.6,.6,1)}
+@keyframes bump{40%{transform:scale(1.08)}}
+.daily small{display:block;font-size:12px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.daily strong.bump{animation:none}}
+</style>
+<section class="card daily" aria-label="Activité du jour">
+  <div><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 9-12h-6z"/></svg><span>POMPES AUJOURD’HUI</span></h3><strong id="dtotal">0</strong><small>au total</small></div>
+  <div class="dcert"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg><span>POMPES CERTIFIÉES</span></h3><strong id="dcert">0</strong><small>comprises dans le total</small></div>
+</section>
 <section class="card today" aria-live="polite">
   <div class="big"><span id="done">0</span><small>/<span id="goal">1</span></small></div>
   <div class="bar"><i id="daybar"></i></div>
@@ -679,10 +698,30 @@ function paintCells(list, total, day){
 }
 const cells = buildCalendar($('days'));
 
+// ── compteurs du jour : mêmes saisies que le suivi ; les séances filmées ont un identifiant « c… » ──
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let shownDay = '';
+function showCount(node, value){
+  const from = +(node.dataset.v || 0), first = node.dataset.v === undefined;
+  if (from === value && !first) return;
+  node.dataset.v = value; node.style.setProperty('--len', Math.max(3, fmt(value).length)); cancelAnimationFrame(node.raf); clearTimeout(node.end);
+  const done = () => { cancelAnimationFrame(node.raf); node.textContent = fmt(value); };
+  if (first || calm.matches || document.hidden) return done();
+  const t0 = performance.now(), step = now => { const k = Math.min(1, (now - t0) / 600); node.textContent = fmt(Math.round(from + (value - from) * (1 - (1 - k) ** 3))); if (k < 1) node.raf = requestAnimationFrame(step); };
+  node.raf = requestAnimationFrame(step); node.end = setTimeout(done, 700);
+  node.classList.remove('bump'); void node.offsetWidth; node.classList.add('bump');
+}
+function paintDaily(list, today){
+  const mine = list.filter(([, e]) => e.d === today), all = sum(mine), cert = sum(mine.filter(([id]) => id[0] === 'c'));
+  shownDay = today;
+  showCount($('dtotal'), all); showCount($('dcert'), cert);
+}
+
 function render(){
   const today = iso(), day = dayNumber(today);
   const list = counted(entries, today), total = sum(list);
   const done = doneFor(total, day), ok = validated(total);
+  paintDaily(list, today);
   $('day').textContent = 'Jour ' + day;
   $('date').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('trial').hidden = today >= START;
@@ -915,6 +954,7 @@ window.claude?.hot?.snapshot(() => ({ reps: $('reps').value }));
 window.claude?.hot?.ready?.(d => { if (d?.reps) $('reps').value = d.reps; });
 render();
 connect();
+setInterval(() => { if (iso() !== shownDay) render(); }, 5000);   // minuit : les compteurs du jour repartent de zéro
 // Passerelle pour la rubrique Amis
 window.pompes = {
   iso, dayNumber, validated, doneFor, MAX, START, buildCalendar, paintCells,
