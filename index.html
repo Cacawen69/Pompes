@@ -2286,14 +2286,14 @@ addEventListener('scroll', () => {
 // Onglets : glissement horizontal entre les deux espaces
 // Onglets : glissement horizontal entre les deux espaces
 let current = 'moi', settle = null;
-function show(tab){
+function show(tab, instant){
   const changed = tab !== current;
   if (!changed) { syncNav(); if (tab === 'amis') closeFriend(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
   settle?.();   // termine tout de suite un glissement en cours
   const out = $(current), into = $(tab), y = scrollY, box = out.getBoundingClientRect(), dir = tab === 'amis' ? 1 : -1;
   current = tab; syncNav();
   if (tab === 'amis') { closeFriend(); watchFriends(); }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !out.animate) { out.hidden = true; into.hidden = false; scrollTo(0, 0); return; }
+  if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches || !out.animate) { out.hidden = true; into.hidden = false; scrollTo(0, 0); return; }
   const root = document.documentElement; root.classList.add('sliding');
   // l'écran qui part reste figé là où il était, limité à la hauteur visible
   Object.assign(out.style, { position: 'fixed', top: '0', left: box.left + 'px', width: box.width + 'px', height: '100vh', overflow: 'hidden', margin: '0', boxSizing: 'border-box' });
@@ -2308,6 +2308,86 @@ function show(tab){
 
 $('tabMoi').onclick = () => show('moi');
 $('tabAmis').onclick = () => show('amis');
+
+// ───── Glissement au doigt : Moi ↔ Amis ↔ Groupes ↔ Flammes, avec un léger effet de cube ─────
+{
+  let g = null, busy = false;
+  const root = document.documentElement;
+  const page = () => current === 'moi' ? 0 : Math.max(0, segTabs.findIndex(b => b.classList.contains('on'))) + 1;
+  const goTo = i => { if (!i) return show('moi', true); show('amis', true); if (!$('account').hidden) segTabs[i - 1].click(); };
+  const blocked = el => {
+    if (root.classList.contains('chatting') || !$('view').hidden) return true;
+    if (el !== document.body && el !== root && !el.closest('#moi,#amis')) return true;   // fenêtres ouvertes par-dessus
+    if (el.closest('input,textarea,select,button,a,label,canvas,.caps,[role=dialog]')) return true;
+    for (; el && el !== document.body; el = el.parentElement)          // bande qui défile déjà de côté
+      if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    return false;
+  };
+  // photo de l'écran quitté : elle pivote pendant que la vraie page suivante arrive
+  const snapshot = y => {
+    const src = $(current), box = src.getBoundingClientRect(), ghost = document.createElement('div'), copy = src.cloneNode(true);
+    const from = src.querySelectorAll('canvas');
+    copy.querySelectorAll('canvas').forEach((c, i) => { try { c.getContext('2d').drawImage(from[i], 0, 0); } catch {} });
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1';
+    Object.assign(copy.style, { position: 'absolute', top: box.top + 'px', left: box.left + 'px', width: box.width + 'px', margin: '0', boxSizing: 'border-box' });
+    ghost.append(copy); document.body.append(ghost); return ghost;
+  };
+  const paint = p => {
+    const s = g.s, w = innerWidth, mid = innerHeight / 2 + 'px';
+    Object.assign(g.ghost.style, { transformOrigin: (s > 0 ? '0 ' : '100% ') + mid, transform: `perspective(1400px) translate3d(${s * p * w}px,0,0) rotateY(${s * p * 24}deg)`, opacity: 1 - .55 * p });
+    Object.assign(g.into.style, { transformOrigin: (s > 0 ? '100% ' : '0 ') + mid, transform: `perspective(1400px) translate3d(${-s * (1 - p) * w}px,0,0) rotateY(${-s * (1 - p) * 24}deg)`, opacity: .35 + .65 * p });
+  };
+  const start = () => {
+    document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
+    g.y = scrollY; g.ghost = snapshot(g.y); root.classList.add('sliding');
+    goTo(g.from + g.s); scrollTo(0, 0); g.into = $(current); g.p = 0; paint(0);
+  };
+  const finish = ok => {
+    const a = g; if (!a?.ghost) { g = null; return; }
+    busy = true; const from = a.p, to = ok ? 1 : 0, t0 = performance.now(), time = 180 + 220 * Math.abs(to - from);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / time);
+      paint(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) return requestAnimationFrame(step);
+      a.ghost.remove(); a.into.style.transform = a.into.style.opacity = a.into.style.transformOrigin = '';
+      root.classList.remove('sliding');
+      if (ok) navigator.vibrate?.(8); else { goTo(a.from); scrollTo(0, a.y); }
+      g = null; busy = false;
+    };
+    requestAnimationFrame(step);
+  };
+  addEventListener('touchstart', e => {
+    if (busy) return;
+    if (g?.ghost) return finish(false);                    // second doigt : on annule
+    g = null;
+    if (e.touches.length !== 1 || settle || blocked(e.target)) return;
+    const t = e.touches[0];
+    g = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, t0: e.timeStamp, v: 0, day: !!e.target.closest('.d') };
+  }, { capture: true, passive: true });
+  addEventListener('touchmove', e => {
+    if (!g || busy) return;
+    const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+    g.v = (t.clientX - g.x) / Math.max(e.timeStamp - g.t, 8); g.x = t.clientX; g.t = e.timeStamp;
+    if (!g.ghost) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) * 1.6 > Math.abs(dx)) { g = null; return; }   // défilement vertical
+      if (Math.abs(dx) < 18) return;                        // petit mouvement : rien
+      const s = Math.sign(dx), from = page(), last = $('account').hidden ? 1 : 3;
+      if (Math.abs(dx) < Math.abs(dy) * 1.6 || (g.day && e.timeStamp - g.t0 > 260) || from + s < 0 || from + s > last) { g = null; return; }
+      g.s = s; g.from = from; start();
+    }
+    if (e.cancelable) e.preventDefault();
+    e.stopPropagation();
+    g.p = Math.max(0, Math.min(1, (dx * g.s - 18) / (innerWidth * .85))); paint(g.p);
+  }, { capture: true, passive: false });
+  const up = e => {
+    if (!g || busy || !e.isTrusted) return;
+    if (!g.ghost) { g = null; return; }
+    const v = e.timeStamp - g.t > 100 ? 0 : g.v * g.s;
+    finish(e.type === 'touchend' && v > -.2 && (g.p > .32 || (v > .5 && g.p > .08)));
+  };
+  addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
+}
 
 // Invitation reçue par lien
 const fromLink = new URLSearchParams(location.search).get('ami');
