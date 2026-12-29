@@ -381,10 +381,10 @@ html body .gqty input:not([readonly]){background:var(--off)}
 .chead{display:flex;align-items:center;gap:8px}
 .chead div b,.chead div span{display:block}
 .chead div span{font-size:12px;opacity:.7}
-.cbig{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;margin:8px 0 2px}
-.cbig span{grid-row:span 2;font-size:34px}
-.cbig strong{font:700 34px/1 var(--num)}
-.cbig em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em}
+.cbig{margin:10px 0 2px}
+.cbig strong{font:700 36px/1 var(--num);font-variant-numeric:tabular-nums}
+.cbig em{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em}
+.cnum{display:flex;align-items:center;gap:9px}
 html body #cbanner .cprog{flex:1;min-width:0}
 .cprog b{font-size:14px}
 .cprog small{font-size:12px;line-height:1.35}
@@ -393,9 +393,14 @@ html body #cbanner .cprog{flex:1;min-width:0}
 #cbanner.reached{animation:reach .9s cubic-bezier(.3,1.5,.6,1)}
 @keyframes reach{40%{transform:scale(1.04);box-shadow:0 0 0 3px var(--ok),0 0 26px var(--ok)}}
 .gtier{font:700 26px var(--num)}
-.medal{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;vertical-align:-3px;border-radius:50%;font-style:normal;font-size:12px;line-height:1;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line);animation:pop .4s cubic-bezier(.3,1.5,.6,1)}
+/* médaille : ruban discret, disque métal poli sous un reflet de verre */
+.medal{--a:#fff3b8;--b:#f2c14e;--c:#b07d14;--t:#6b4700;position:relative;isolation:isolate;flex:none;display:inline-grid;place-items:center;width:17px;height:17px;margin:5px 0 0 6px;vertical-align:-2px;border-radius:50%;font:800 10px/1 var(--num);font-style:normal;letter-spacing:0;color:var(--t);text-shadow:0 1px 0 #fff8;background:radial-gradient(circle at 32% 26%,var(--a),var(--b) 52%,var(--c));box-shadow:inset 0 0 0 1px #fff7,inset 0 -1px 2px #0003,0 0 0 .5px var(--c),0 2px 5px -1px #0005;animation:pop .4s cubic-bezier(.3,1.5,.6,1)}
+.medal::before{content:'';position:absolute;z-index:-1;left:3.5px;bottom:calc(100% - 4px);width:10px;height:9px;background:linear-gradient(90deg,#3d7bd9 0 50%,#2a5fb8 50%);clip-path:polygon(0 0,38% 0,50% 45%,62% 0,100% 0,72% 100%,28% 100%)}
+.medal.r2{--a:#fff;--b:#cfd6de;--c:#848f9c;--t:#3c4550}
+.medal.r3{--a:#ffe0c2;--b:#d9925a;--c:#93562a;--t:#532a0e}
+.cnum .medal{width:24px;height:24px;margin:7px 0 0;font-size:13px}
+.cnum .medal::before{left:5px;width:14px;height:12px;bottom:calc(100% - 5px)}
 html body .chead div .medal,html body .row .medal{opacity:1}
-.chead div b .medal{display:inline-grid;font-size:12px;opacity:1}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -3372,7 +3377,7 @@ gq('gclose').onclick = () => { if (give?.step === 'check') { give.step = 'pick';
 
 // ── médailles : classement des membres d'une discussion sur les pompes certifiées qu'ils y ont envoyées ──
 // Une part = un document, compté une fois. Deux places à deux, trois en groupe ; les ex æquo partagent la médaille.
-const MEDALS = [['🥇', 'Première place'], ['🥈', 'Deuxième place'], ['🥉', 'Troisième place']];
+const MEDALS = ['Médaille d’or, 1re place', 'Médaille d’argent, 2e place', 'Médaille de bronze, 3e place'];
 function ranking(certs, members, places){
   const by = new Map(members.map(u => [u, 0]));
   for (const c of certs) if (by.has(c.uid)) by.set(c.uid, by.get(c.uid) + c.n);
@@ -3388,7 +3393,8 @@ function paintMedals(root, id){
     const m = won.get(node.dataset.who); let tag = node.querySelector(':scope > .medal');
     if (!m) { tag?.remove(); continue; }
     if (!tag) { tag = el('i', 'medal'); tag.setAttribute('role', 'img'); node.append(tag); }
-    if (tag.textContent !== MEDALS[m.rank][0]) { tag.textContent = MEDALS[m.rank][0]; tag.setAttribute('aria-label', MEDALS[m.rank][1]); tag.title = MEDALS[m.rank][1] + ' · ' + m.n + ' pompes certifiées envoyées ici'; }
+    const cls = 'medal r' + (m.rank + 1); if (tag.className !== cls) { tag.className = cls; tag.textContent = m.rank + 1; tag.setAttribute('aria-label', MEDALS[m.rank]); }
+    tag.title = MEDALS[m.rank] + ' · ' + m.n + ' pompes certifiées envoyées ici';
   }
 }
 
@@ -3396,9 +3402,10 @@ function paintMedals(root, id){
 function certCard(bubble, c){
   const id = chatWith, mineSent = c.uid === user.uid, data = mineSent ? profile : friends.get(c.uid)?.data;
   const name = mineSent ? 'Toi' : data?.name || groupOf(id)?.names?.[c.uid] || 'Membre', time = bubble.querySelector('small');
-  const head = el('div', 'chead'), who = el('div'); const label = el('b', '', name); label.dataset.who = c.uid; who.append(label, el('span', '', 'Certification · séance du ' + new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
+  const head = el('div', 'chead'), who = el('div'); who.append(el('b', '', name), el('span', '', 'Certification · séance du ' + new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
   head.append(avatar(data || { name }), who);
-  const big = el('div', 'cbig'); big.append(el('span', '', '🏅'), el('strong', '', fmtN(c.n)), el('em', '', c.n > 1 ? 'POMPES CERTIFIÉES' : 'POMPE CERTIFIÉE'));
+  const big = el('div', 'cbig'); const num = el('div', 'cnum'); num.dataset.who = c.uid; num.append(el('strong', '', fmtN(c.n)));
+  big.append(num, el('em', '', c.n > 1 ? 'POMPES CERTIFIÉES' : 'POMPE CERTIFIÉE'));
   bubble.textContent = ''; bubble.append(head, big); if (time) bubble.append(time); bubble.dataset.card = '1';
 }
 // ───── Notifications dans l'application : calculées depuis les messages et demandes ─────
