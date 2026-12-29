@@ -605,6 +605,25 @@ html:is([data-palette=hiver],[data-palette=noel]) #snow{display:block}
 @keyframes fall{to{transform:translate3d(var(--dx),calc(100vh + 40px),0) rotate(220deg)}}
 html[data-palette=noel] #snow::before{content:'';position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:7px;background:radial-gradient(circle,#ff4d5e 2.5px,#0000 3.5px) 0 0/48px 7px,radial-gradient(circle,#ffd36b 2.5px,#0000 3.5px) 16px 0/48px 7px,radial-gradient(circle,#5be08a 2.5px,#0000 3.5px) 32px 0/48px 7px}
 @media (prefers-reduced-motion:reduce){#snow b{display:none}}
+#camload{position:absolute;top:50%;left:50%;translate:-50% -50%;display:flex;gap:9px;align-items:center;padding:11px 18px;border-radius:99px;background:#0008;color:#fff;font:600 15px system-ui;white-space:nowrap}
+#camload[hidden]{display:none}
+#camload i{width:15px;height:15px;border-radius:50%;border:2px solid #fff4;border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+html[data-palette=noel] #snow::before{content:none}
+#garland{position:absolute;left:0;top:max(-7px,calc(env(safe-area-inset-top) - 11px));width:100%;height:22px;overflow:visible;display:none;filter:drop-shadow(0 2px 2px #0007)}
+html[data-palette=noel] #garland{display:block}
+#garland .l{animation:glow 4.5s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.65}}
+html:is([data-palette=hiver],[data-palette=noel]) #snow b{animation-name:fall,sway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:normal,alternate;box-shadow:0 0 3px #cfe8ff99}
+html:is([data-palette=hiver],[data-palette=noel]) #snow b.f{box-shadow:none}
+@keyframes sway{from{translate:-9px}to{translate:14px}}
+:where(html:is([data-palette=hiver],[data-palette=noel]) :is(.card,.bubble,.round,.chip,.caps):not(#tabs,#seg)){position:relative}
+html:is([data-palette=hiver],[data-palette=noel]) :is(.card,.bubble,.round,.chip,.caps)::before{content:'';position:absolute;pointer-events:none;z-index:2;left:var(--nx,0);top:var(--ny,0);width:var(--nw,0);height:var(--nh,0);background:var(--neige,none) 0 0/100% 100% no-repeat}
+#snow i{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(circle,#fff 45%,#dcecffcc 65%,#fff0);will-change:transform}
+html[data-palette=hiver] #snow i{box-shadow:0 0 2px #5b8fc688}
+html:has(#cam:not([hidden])) #snow{display:none}
+@media (prefers-reduced-motion:reduce){#garland .l,#camload i{animation:none}}
+
 </style>
 </head>
 <body>
@@ -800,8 +819,8 @@ html body #certme:active{transform:scale(.97)}
 </div>
 <div id="cam" hidden role="dialog" aria-label="Pompes certifiées">
   <header><button type="button" class="round" id="camclose" aria-label="Fermer">×</button><b>POMPES CERTIFIÉES</b><span class="round" style="visibility:hidden"></span></header>
-  <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Activer la caméra</button></div>
-  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
+  <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camerr" role="alert"></p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Réessayer</button></div>
+  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="camload" role="status"><i></i>Préparation…</div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
     <div class="row"><button type="button" class="big2" id="camend">Terminer</button></div></div>
   <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend">ENVOYER MES POMPES CERTIFIÉES</button><button type="button" class="big2 ghost" id="camstats">Voir mes statistiques</button><button type="button" class="big2" id="camok">Terminé</button></div>
 </div>
@@ -991,7 +1010,28 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
   { const snow = document.createElement('div'); snow.id = 'snow'; snow.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 34; i++) { const f = document.createElement('b'), big = i % 4 === 0, size = big ? 9 + i % 7 : 2 + i % 4, time = 9 + (i * 7) % 11;
       if (big) f.className = 'f'; f.style.cssText = `left:${(i * 29.7) % 100}%;width:${size}px;height:${size}px;opacity:${big ? .65 : .5};animation-duration:${time}s;animation-delay:-${(i * 3.3) % time}s;--dx:${(i % 2 ? 1 : -1) * (12 + i % 30)}px`; snow.append(f); }
-    document.body.append(snow); }
+    document.body.append(snow);
+    // Guirlande dessinée une fois : aiguilles en trois profondeurs, neige, petites lumières
+    const draw = () => {
+      const w = innerWidth; let seed = 7; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const y = x => 5 + 5 * Math.sin(Math.PI * ((x % 130) / 130));
+      const d = ['', '', '', ''];
+      for (let x = -4; x < w + 4; x += 3.2) for (let k = 0; k < 4; k++) {
+        const a = (k % 2 ? 1 : -1) * (.35 + r() * 1.1), len = 5 + r() * 6, px = x + r() * 3, py = y(x) + r() * 3 - 1.5;
+        d[k < 2 ? 0 : k - 1] += `M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.cos(a) * len).toFixed(1)} ${(Math.sin(a) * len * .8).toFixed(1)}`;
+        if (k === 0 && r() > .72) d[3] += `M${px.toFixed(1)} ${(py - 3).toFixed(1)}h${(1 + r() * 3).toFixed(1)}`;
+      }
+      let deco = '';
+      for (let x = 22, i = 0; x < w; x += 46, i++) { const cy = (y(x) + 4).toFixed(1);
+        deco += `<g class="l" style="animation-delay:-${i * 1.3 % 5}s"><circle cx="${x}" cy="${cy}" r="7" fill="url(#halo)"/><ellipse cx="${x}" cy="${cy}" rx="2" ry="2.8" fill="#ffe7ad"/></g>`;
+        if (i % 3 === 1) deco += `<circle cx="${x + 23}" cy="${(y(x + 23) + 4).toFixed(1)}" r="3.6" fill="url(#ball)"/>`; }
+      const p = (i, c, s) => `<path d="${d[i]}" stroke="${c}" stroke-width="${s}" stroke-linecap="round" fill="none"/>`;
+      let g = document.getElementById('garland');
+      if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.id = 'garland'; snow.append(g); }
+      g.innerHTML = '<defs><radialGradient id="halo"><stop stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient><radialGradient id="ball" cx=".35" cy=".3"><stop stop-color="#ffb3ae"/><stop offset=".4" stop-color="#c4283a"/><stop offset="1" stop-color="#5c0d18"/></radialGradient></defs>'
+        + p(0, '#0e3823', 2) + p(1, '#1f6240', 1.3) + p(2, '#4c9368', .8) + p(3, '#f1f8ff', 1.8) + deco;
+    };
+    let lastW = innerWidth; draw(); addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; draw(); } }); }
   dark.addEventListener?.('change', paint); paint();
   if (!q('mebtn').firstChild) q('mebtn').innerHTML = '<span class="ava">?</span>';
 }
@@ -4113,38 +4153,40 @@ async function loadDetector(){
 function openCam(room){
   Object.assign(cam, { room, started: false, readySince: null, run: false, spent: 0, counter: repCounter(), result: null, last: -1 });
   cq('cam').hidden = false; document.documentElement.classList.add('petting');
-  cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true; cq('camdenied').hidden = true; cq('camgo').hidden = false;
+  cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true; cq('camdenied').hidden = true;
   cq('camwhere').textContent = room ? 'Pour : ' + roomName(room) : 'Pour ton suivi personnel';
-  camAuto();
+  startCam();
 }
 function stopCam(){
-  cancelAnimationFrame(cam.raf); cam.run = false; cam.stream?.getTracks().forEach(t => t.stop()); cam.stream = null; cq('camvideo').srcObject = null;
+  cam.run_id = (cam.run_id || 0) + 1; cancelAnimationFrame(cam.raf); cam.run = false; cam.stream?.getTracks().forEach(t => t.stop()); cam.stream = null; cq('camvideo').srcObject = null;
 }
 function closeCam(){ stopCam(); cq('cam').hidden = true; document.documentElement.classList.remove('petting'); }
-// Autorisation déjà accordée : la séance démarre sans étape intermédiaire
-async function camAuto(){
-  let state = 'prompt';
-  try { state = (await navigator.permissions?.query({ name: 'camera' }))?.state || 'prompt'; } catch {}
-  if (state === 'denied') return camRefused();
-  if (state === 'granted' || localStorage.getItem('pompesCamOk')) startCam();
-}
-function camRefused(){
-  cam.stream?.getTracks().forEach(t => t.stop()); cq('camdenied').hidden = false; cq('camgo').hidden = true; cq('camintro').hidden = false; cq('camlive').hidden = true;
+// Un seul appui : la caméra est demandée directement dans le geste de l'utilisateur
+function camPanel(msg, denied){
+  stopCam(); cq('camlive').hidden = true; cq('camintro').hidden = false;
+  cq('camdenied').hidden = !denied; cq('camerr').textContent = msg || ''; cq('camgo').textContent = 'Réessayer';
 }
 async function startCam(){
-  const btn = cq('camgo'); btn.disabled = true; btn.textContent = 'Chargement…';
+  stopCam(); const run = cam.run_id = (cam.run_id || 0) + 1, stale = () => run !== cam.run_id;
+  cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camload').hidden = false; cq('camready').hidden = true; cq('knees').hidden = true;
+  cq('camnum').textContent = ''; cq('camwhy').textContent = 'Téléphone au sol, sur ton côté, à environ 2 m.'; cq('camend').disabled = true;
+  cq('camdraw').width = cq('camdraw').width;
   try {
-    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-    try { localStorage.setItem('pompesCamOk', '1'); } catch {}
-    const video = cq('camvideo'); video.srcObject = cam.stream; await video.play().catch(() => {});
-    cam.detector ||= await loadDetector();
-    cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camnum').textContent = '0'; resume(); loop();
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    if (stale()) return stream.getTracks().forEach(t => t.stop());
+    cam.stream = stream;
+    const video = cq('camvideo'); video.srcObject = stream; await video.play().catch(() => {});
+    const detector = cam.detector || await loadDetector();
+    cam.detector = detector;
+    if (stale()) return;
+    cq('camload').hidden = true; cq('camend').disabled = false; cq('camnum').textContent = '0'; resume(); loop();
   } catch (e) {
-    stopCam();
-    if (e?.name === 'NotAllowedError' || e?.name === 'NotFoundError') camRefused();
-    else say('La détection n’a pas pu démarrer. Vérifie ta connexion.');
+    if (stale()) return;
+    if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') camPanel('', true);
+    else if (e?.name === 'NotFoundError') camPanel('Aucune caméra trouvée sur cet appareil.');
+    else if (e?.name === 'NotReadableError') camPanel('La caméra est utilisée par une autre application.');
+    else camPanel('La détection n’a pas pu démarrer. Vérifie ta connexion.');
   }
-  btn.disabled = false; btn.textContent = 'Activer la caméra';
 }
 function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.restart(); }
 function pause(){ if (!cam.run) return; cam.run = false; cam.spent += performance.now() - cam.start; cq('knees').hidden = true; }
@@ -4171,7 +4213,7 @@ function loop(){
 function finishCam(){
   pause(); const n = Math.min(200, cam.counter.count), dur = Math.max(n, Math.round(cam.spent / 1000)), now = new Date();
   stopCam(); cq('camlive').hidden = true;
-  if (!n) { cq('camintro').hidden = false; return say('Aucune pompe complète détectée.'); }
+  if (!n) { camPanel(); return say('Aucune pompe complète détectée.'); }
   cam.result = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n, dur };
   P.add(cam.result.id, n);                                   // une seule fois dans le suivi personnel
   cq('camdone').hidden = false; cq('camcount').textContent = n;
@@ -5080,6 +5122,82 @@ function voiceBubble(m){
   vNodes.set(m.id, wrap);
   return wrap;
 }
+</script>
+<script>
+// Neige qui se pose : des flocons tombent sur les bulles et la couche se forme là où ils atterrissent
+(() => {
+const N = 48, SEL = '.card,.bubble,.round,.chip,.caps', root = document.documentElement, piles = new Map(), flakes = [];
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let targets = [], raf = 0, prev = 0, scan = 0, spawn = 0;
+const on = () => /^(hiver|noel)$/.test(root.dataset.palette) && !document.hidden && document.getElementById('cam').hidden;
+const radius = (el, w, h) => { const v = getComputedStyle(el).borderTopLeftRadius, r = parseFloat(v) || 0; return Math.min(v.includes('%') ? r * w / 100 : r, w / 2, h / 2); };
+// contour supérieur de la bulle, coins arrondis compris
+const edge = (x, w, R) => { const d = x < R ? R - x : x > w - R ? x - (w - R) : 0; return d ? R - Math.sqrt(Math.max(0, R * R - d * d)) : 0; };
+function collect(){
+  const seen = {};
+  targets = [];
+  for (const el of document.querySelectorAll(SEL)) {
+    const kind = el.className.replace(/ ?(on|fresh|bdot|pop|stuck|lifted)\b/g, ''), key = el.id || kind + (seen[kind] = (seen[kind] || 0) + 1);
+    const b = el.getBoundingClientRect();
+    if (b.width < 30 || b.top < 30 || b.top > innerHeight - 20) continue;
+    if (!el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + 5))) continue;   // bulle cachée par un autre écran
+    let p = piles.get(key); if (!p) piles.set(key, p = { h: new Float32Array(N), dirty: true });
+    if (p.el !== el || p.w !== el.offsetWidth) Object.assign(p, { el, w: el.offsetWidth, R: radius(el, el.offsetWidth, el.offsetHeight), dirty: true });
+    targets.push(p);
+  }
+}
+function land(p, f, size){
+  const c = f * (N - 1), spread = 1.2 + size / 2;
+  for (let i = 0; i < N; i++) {
+    const g = Math.exp(-(((i - c) / spread) ** 2)); if (g < .05) continue;
+    const x = i / (N - 1) * p.w, room = p.R ? Math.max(0, 1 - edge(x, p.w, p.R) / (p.R * .75)) : 1;
+    const max = (4 + 1.3 * Math.sin(i * .55 + p.w) + .7 * Math.sin(i * 1.7)) * room * Math.min(1, x / 8, (p.w - x) / 8);
+    p.h[i] = Math.min(max, p.h[i] + g * size * .24 * (1 - p.h[i] / 9));
+  }
+  p.dirty = true;
+}
+function paint(p){
+  const { el, w, R, h } = p, top = 8, H = Math.ceil(R + top + 3), over = [], under = [];
+  for (let i = 0; i < N; i++) {
+    const x = i / (N - 1) * w, y = top + edge(x, w, R), t = (h[Math.max(0, i - 1)] + 2 * h[i] + h[Math.min(N - 1, i + 1)]) / 4;
+    over.push(x.toFixed(1) + ' ' + (y - t).toFixed(1)); under.unshift(x.toFixed(1) + ' ' + (y + Math.min(1.6, t * .45)).toFixed(1));
+  }
+  const d = 'M' + over.join('L') + 'L' + under.join('L') + 'Z', light = root.dataset.theme !== 'dark';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${H}" preserveAspectRatio="none"><linearGradient id="g" x1="0" y1="0" x2="0" y2="${top + 3}" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="${light ? '#d4e6fb' : '#c4dcf7'}"/></linearGradient><path d="${d}" transform="translate(0 1.6)" fill="#24476e" opacity="${light ? .2 : .35}"/><path d="${d}" fill="url(#g)" opacity=".94"/></svg>`;
+  const set = (k, v) => el.style.setProperty(k, v);
+  set('--nx', -el.clientLeft + 'px'); set('--ny', -(top + el.clientTop) + 'px'); set('--nw', w + 'px'); set('--nh', H + 'px');
+  set('--neige', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  p.dirty = false; p.at = performance.now(); p.theme = root.dataset.theme;
+}
+function drop(){
+  if (!targets.length || flakes.length > 26) return;
+  const p = targets[Math.random() * targets.length | 0], f = .03 + Math.random() * .94, size = 2.5 + Math.random() * 3;
+  const el = document.createElement('i'); el.style.width = el.style.height = size + 'px';
+  document.getElementById('snow').append(el);
+  const top = p.el.getBoundingClientRect().top;
+  flakes.push({ p, f, size, el, y: Math.max(-10, top - 140 - Math.random() * 220), v: 42 + size * 9, t: Math.random() * 7 });
+}
+function tick(now){
+  raf = 0; if (!on()) return clear();
+  const dt = Math.min(.05, (now - (prev || now)) / 1000); prev = now;
+  if (now > scan) { scan = now + 900; collect(); }
+  if (!calm.matches && now > spawn) { spawn = now + 170; drop(); }
+  for (let i = flakes.length - 1; i >= 0; i--) {
+    const k = flakes[i], b = k.p.el.getBoundingClientRect(); k.y += k.v * dt; k.t += dt;
+    const fx = k.f * b.width, ground = b.top + edge(fx, b.width, k.p.R) - k.p.h[Math.round(k.f * (N - 1))];
+    const gap = ground - k.y, x = b.left + fx + Math.sin(k.t * 1.7) * 11 * Math.max(0, Math.min(1, gap / 120));   // le vent s'apaise en arrivant
+    if (gap <= k.size / 2 || !b.width) { if (b.width && gap > -14) land(k.p, k.f, k.size); k.el.remove(); flakes.splice(i, 1); }
+    else k.el.style.transform = `translate3d(${x - k.size / 2}px,${k.y - k.size / 2}px,0)`;
+  }
+  for (const p of targets) if ((p.dirty && now - (p.at || 0) > 280) || p.theme !== root.dataset.theme) paint(p);
+  raf = requestAnimationFrame(tick);
+}
+function clear(){ for (const k of flakes) k.el.remove(); flakes.length = 0; prev = 0; }
+function wake(){ if (!raf && on()) raf = requestAnimationFrame(tick); }
+new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['data-palette', 'class'] });
+document.addEventListener('visibilitychange', wake); wake();
+window.__neige = piles;
+})();
 </script>
 </body>
 </html>
