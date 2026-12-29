@@ -656,6 +656,10 @@ html body #pm #pmskins button:active{scale:.93}
 html body #crop button{flex:1;height:50px;margin:0;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
 html body #crop button.ok{background:#0a84ff;color:#fff}
 </style>
+<style>
+html body #chat #composer:not([hidden]){display:flex;align-items:flex-end;gap:8px}
+html body #chat #composer #certbtn{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--glass);box-shadow:inset 0 1px 0 var(--edge);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+</style>
 </head>
 <body>
 <main id="moi">
@@ -820,7 +824,7 @@ html body #certme:active{transform:scale(.97)}
   <div id="chead"><button type="button" id="cback" aria-label="Retour">‹</button><div id="cwho"></div><span class="flame" id="cflame"></span><button type="button" id="cinfo" aria-label="Flamme et membres">ⓘ</button></div>
   <div id="msgs" aria-live="polite"></div>
   <div id="cbanner"></div>
-  <form id="composer"><div class="cfield"><textarea rows="1" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"></textarea><button type="button" id="micbtn" aria-label="Message vocal"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button type="submit" id="sendbtn" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button type="button" id="certbtn" aria-label="Pompes certifiées"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19" cy="7.5" r="2"/><path d="M3 17l13.5-6M16 11.5V19M3 19h18"/></svg></button></div></form>
+  <form id="composer"><button type="button" id="certbtn" aria-label="Pompes certifiées"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19" cy="7.5" r="2"/><path d="M3 17l13.5-6M16 11.5V19M3 19h18"/></svg></button><div class="cfield"><textarea rows="1" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"></textarea><button type="button" id="micbtn" aria-label="Message vocal"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button type="submit" id="sendbtn" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
   <div id="recbar" hidden>
     <div id="recrec" hidden><button type="button" class="round" id="reccancel" aria-label="Annuler">🗑</button><span id="rectime">0:00</span><div class="wave" id="recwave"></div><button type="button" class="round on" id="recstop" aria-label="Arrêter">■</button></div>
     <div id="recprev" hidden><button type="button" class="round on" id="recplay" aria-label="Écouter">▶</button><div class="wave" id="prevwave"></div><span id="prevtime">0:00</span><button type="button" class="round" id="recdel" aria-label="Supprimer">🗑</button><button type="button" class="round on" id="recsend" aria-label="Envoyer le vocal">↑</button></div>
@@ -3847,7 +3851,7 @@ const meter = (value, max) => { const bar = el('div', 'bar'), i = el('i'); i.sty
 
 
 // ───── personnages flammes (SVG en volume, animés) ─────
-const LOOKS = [['Flamme éteinte'],['Flamme simple'],['Flamme de bronze'],['Flamme d’argent'],['Flamme d’or']];
+const LOOKS = [['Braise'],['Flamme simple'],['Flamme de bronze'],['Flamme d’argent'],['Flamme d’or']];
 //   clair, moyen, sombre, cœur, liseré, corps
 const ART=[['#8a7a78','#453638','#170f13','#ff7a2e','#b9a7a4','M100 82C112 100 122 100 132 96C130 112 168 132 168 170C168 204 138 218 100 218C60 218 32 204 32 170C32 142 56 124 66 120C68 130 74 132 80 132C76 112 86 98 100 82Z'],
 ['#ffd45a','#ff6a14','#a81604','#fff3a0','#ffb02e','M112 20C104 52 130 62 148 88C154 78 154 68 152 62C178 92 180 122 176 148C172 192 140 218 100 218C54 218 24 188 24 146C24 112 46 94 56 74C58 90 64 98 74 102C68 68 86 40 112 20Z'],
