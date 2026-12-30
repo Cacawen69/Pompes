@@ -356,6 +356,27 @@ html.petting{overflow:hidden}
 @keyframes shake{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 #camlive .row button{flex:1;margin-top:0}
 #camcount{font:700 110px/1 var(--num);color:#5bd99a}
+/* ── Compagnon harcelé : tout est bloqué ── */
+html.punished,html.punished body{overflow:hidden}
+html.punished body>:not(#punish,#cam,#velo,script,style){visibility:hidden!important;pointer-events:none!important}
+#punish{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 22px);color:#fff;text-align:center;font-family:system-ui;background:radial-gradient(120% 80% at 50% 25%,#e5231b,#8d0b08 60%,#3d0302);animation:pun-alarm 1.1s ease-in-out infinite alternate;overflow-y:auto}
+#punish[hidden]{display:none}
+.pun-in{margin:auto 0;width:100%;max-width:400px}
+#pun-face{font-size:92px;line-height:1.1;animation:bawl .13s linear infinite alternate}
+#punish h2{margin:10px 0 0;font-size:34px;font-weight:900;line-height:1.1}
+#pun-shout{margin:18px 0 0;font-size:23px;font-weight:900;line-height:1.25;text-wrap:balance}
+#pun-text{margin:16px 0 0;font-size:16px;line-height:1.45;color:#ffe3e1;text-wrap:balance}
+#pun-progress{margin-top:28px}#pun-progress[hidden]{display:none}
+#pun-n{display:block;font:800 46px/1 var(--num,system-ui);font-variant-numeric:tabular-nums}
+#pun-progress div{height:8px;margin-top:12px;border-radius:99px;background:#ffffff30;overflow:hidden}
+#pun-bar{display:block;height:100%;background:#fff;border-radius:99px;transition:width .4s}
+html body #pun-go{flex:none;width:100%;max-width:400px;min-height:60px;margin-top:22px;border:0;border-radius:99px;background:#fff;color:#8d0b08;font:800 18px system-ui;box-shadow:0 14px 34px -12px #000a;transition:scale .15s}
+html body #pun-go:active{scale:.97}
+#punish.warn{background:radial-gradient(120% 80% at 50% 25%,#4a1210,#170807 70%);animation:none}#punish.warn #pun-face{animation:none}
+@keyframes pun-alarm{to{filter:brightness(1.22)}}
+@media (prefers-reduced-motion:reduce){#punish,#pun-face{animation:none}}
+html.punished #cam#cam{z-index:2001}
+html.punished #velo{z-index:2002}
 #velo{position:fixed;inset:0;z-index:14;display:flex;align-items:center;justify-content:center;padding:26px;background:#0b0f0c55;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #velo[hidden]{display:none}
 #velo>div{max-width:340px;max-height:100%;overflow:auto;text-align:center;padding:28px 22px;border-radius:40px;background:color-mix(in srgb,var(--card) 74%,transparent);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff8,inset 3px 0 8px -4px #7fd4ff90,inset -3px 0 8px -4px #ff8fd890,0 24px 60px -20px #0008;-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);animation:pop .45s cubic-bezier(.3,1.5,.6,1)}
@@ -918,6 +939,50 @@ html body #certme:active{transform:scale(.97)}
     <div class="row"><button type="button" class="big2" id="camend">Terminer</button></div></div>
   <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend">ENVOYER MES POMPES CERTIFIÉES</button><button type="button" class="big2" id="camok">Terminer</button></div>
 </div>
+<div id="punish" hidden role="alertdialog" aria-modal="true" aria-labelledby="pun-title" aria-describedby="pun-text">
+  <div class="pun-in">
+    <div id="pun-face" aria-hidden="true">🤬</div>
+    <h2 id="pun-title"></h2>
+    <p id="pun-shout"></p>
+    <p id="pun-text"></p>
+    <div id="pun-progress"><b id="pun-n"></b><div><i id="pun-bar"></i></div></div>
+  </div>
+  <button type="button" id="pun-go"></button>
+</div>
+<script>
+window.punition = (() => {
+  const KEY = 'pompesPunition', GOAL = 30, $ = id => document.getElementById(id);
+  let state = null; try { state = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  const store = () => { try { state ? localStorage.setItem(KEY, JSON.stringify(state)) : localStorage.removeItem(KEY); } catch {} };
+  const lock = on => { document.documentElement.classList.toggle('punished', on); $('punish').hidden = !on; if (on) document.activeElement?.blur(); };
+  function paint() {
+    if (!state) return;
+    const warn = !!state.warn, full = state.done >= GOAL;
+    $('punish').classList.toggle('warn', warn);
+    $('pun-face').textContent = warn ? '😤' : '🤬';
+    $('pun-title').textContent = warn ? 'C’ÉTAIT UN AVERTISSEMENT' : '🚨 STOP ! 🚨';
+    $('pun-shout').textContent = warn ? 'NE RECOMMENCE PAS.' : 'TU AS BEAUCOUP TROP EMBÊTÉ TON COMPAGNON, ESPÈCE DE BOURREAU DU DIMANCHE !';
+    $('pun-text').textContent = warn ? 'Ton compagnon accepte tes excuses… pour cette fois. La prochaine fois, réfléchis avant de le harceler. 👀'
+      : full ? 'Tes 30 pompes sont faites. Valide-les pour être débloqué.'
+      : '30 fois ?! Mais t’as rien d’autre à faire, gros boulet ? C’est n’importe quoi ! Tu vas me faire 30 pompes pour te faire pardonner, et en silence.';
+    $('pun-progress').hidden = warn;
+    $('pun-n').textContent = state.done + ' / ' + GOAL;
+    $('pun-bar').style.width = state.done / GOAL * 100 + '%';
+    $('pun-go').textContent = warn ? 'Promis, je ne recommence pas' : full ? 'Valider mes 30 pompes' : state.done ? 'Continuer mes pompes (encore ' + (GOAL - state.done) + ')' : 'Faire mes pompes certifiées';
+  }
+  const api = {
+    GOAL, get: () => state,
+    save(change) { state = { ...state, ...change }; store(); paint(); },
+    end() { state = null; store(); lock(false); },
+    start() { if (state) return; state = { done: 0, dur: 0 }; store(); show(); }
+  };
+  function show() { paint(); lock(true); navigator.vibrate?.([200, 80, 200, 80, 400]); }
+  addEventListener('pet-abuse', () => { document.getElementById('pclose')?.click(); api.start(); });
+  addEventListener('storage', e => { if (e.key !== KEY) return; try { state = JSON.parse(e.newValue); } catch { state = null; } state ? (paint(), lock(true)) : lock(false); });
+  if (state) show();
+  return api;
+})();
+</script>
 <div id="velo" hidden role="alertdialog" aria-labelledby="velotitle"><div>
   <svg width="84" height="58" viewBox="0 0 84 58" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19" cy="39" r="14"/><circle cx="65" cy="39" r="14"/><path d="M19 39l13-22h24l9 22M32 17l11 22h-24M43 39l13-22-4-10h9M27 12h10"/><path d="M10 5l64 48" stroke="#ff453a" stroke-width="5"/></svg><strong id="velotitle">🚨 ALERTE COMPAGNON 🚨</strong>
   <p>Par respect pour le créateur de cette application, victime d’un vol de vélo, cette catégorie est actuellement indisponible.</p>
@@ -1117,6 +1182,7 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 .grr{position:fixed;z-index:9999;box-sizing:border-box;width:max-content;max-width:min(250px,calc(100vw - 20px));padding:10px 15px;border-radius:20px;background:#fff;color:#c4190c;border:2px solid #ff5a3c;font:800 15px/1.3 system-ui;text-align:center;box-shadow:0 10px 26px -10px #0009;pointer-events:none;animation:grr .35s cubic-bezier(.3,1.7,.6,1)}
 .grr::after{content:'';position:absolute;left:var(--tail);bottom:-8px;width:12px;height:12px;background:#fff;border:solid #ff5a3c;border-width:0 2px 2px 0;translate:-50% 0;rotate:45deg}
 .grr.below::after{bottom:auto;top:-8px;rotate:225deg}
+.grr.fury{background:#d7261a;border-color:#fff;color:#fff;font-size:17px}.grr.fury::after{background:#d7261a;border-color:#fff}
 .grr.sad{color:#1c5fa8;border-color:#69b8f5}.grr.sad::after{border-color:#69b8f5}
 .grr.sad span{display:block;font-size:38px;line-height:1.25;animation:bawl .22s linear infinite alternate}
 @keyframes bawl{from{translate:-4px 0;rotate:-4deg}to{translate:4px 2px;rotate:4deg}}
@@ -1127,7 +1193,10 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 .psay{left:50%;top:10px;translate:-50% 0;width:max-content;max-width:86%;padding:8px 16px 10px;border-radius:20px;background:#fff;border:2px solid #69b8f5;color:#14406b;font:800 15px/1.3 system-ui;text-align:center;box-shadow:0 10px 26px -10px #0009;animation:grr .35s cubic-bezier(.3,1.7,.6,1)}
 .psay span{display:block;font-size:36px;line-height:1.2}
 .psay.mad{border-color:#ff5a3c;color:#c4190c}.psay.mad span{animation:bawl .15s linear infinite alternate}
-.pcount{right:12px;bottom:12px;padding:6px 12px;border-radius:99px;background:#000a;color:#fff;font:800 15px system-ui}
+.pcount{left:0;right:0;bottom:22px;text-align:center;color:#fff;opacity:.5;font:600 13px system-ui;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #0008}
+#fpet .pcount{bottom:calc(env(safe-area-inset-bottom) + 18px)}
+.psay.quit{border-color:#ff5c7a;color:#a3123a}
+.psay.fury{background:#d7261a;border-color:#fff;color:#fff;font-size:17px}.psay.fury span{animation:bawl .09s linear infinite alternate}
 .psweat{left:62%;top:36%;font-size:34px;animation:psweat .7s ease-in forwards}
 @keyframes psweat{from{opacity:0;translate:0 -10px}30%{opacity:1}to{opacity:0;translate:10px 46px}}
 /* Braise à la place du « i » */
@@ -1838,6 +1907,7 @@ const part = (geo, anim, pivot = [0, 0, 0], extra = {}) => {
 // ── shaders ──
 const VS = `attribute vec3 p,n,col;attribute vec4 m;uniform mat3 A,V;uniform vec3 T,C,off;uniform vec4 cam,pk,arm;uniform float shell,len;varying vec3 vn,vp,vc,vo,on;varying vec4 vm;
 void main(){float fl=abs(m.w-1.)<.5?m.y*len:0.;vec3 q=p+n*fl*shell+vec3(0.,-.55,-.35)*fl*shell*shell;vec3 P=A*q+T,N=A*n;if(arm.x>0.&&abs(P.x)>arm.x&&P.y>arm.y&&P.y<arm.z)P=vec3(sign(P.x)*arm.x*.7,arm.w-.04,0.);
+if(pk.y<0.){P.y=pk.z+(P.y-pk.z)*(1.+pk.y*.7);P.xz*=1.-pk.y*.15;}
 if(pk.y>0.){float u=clamp((P.y-pk.z)/pk.w,0.,1.),d=pk.y*smoothstep(.02,.45,u)*(.4+.6*smoothstep(-.35,.25,P.z))*pk.w;P.x+=sign(P.x)*smoothstep(0.,.08,abs(P.x))*sin(3.14159*clamp(u/.45,0.,1.))*pk.y*pk.w*.25;P.y-=d;P.z+=d*.2;}
 if(pk.x!=0.){float c=cos(pk.x),s=sin(pk.x),y=P.y-pk.z;P=vec3(P.x,pk.z+y*c-P.z*s,y*s+P.z*c)+off;N=vec3(N.x,N.y*c-N.z*s,N.y*s+N.z*c);}
 vec3 w=V*(P-C);vn=V*N;vp=w-vec3(0.,0.,cam.x);vc=col;vm=m;vo=p;on=n;gl_Position=vec4(vp.x*cam.y/cam.z,vp.y*cam.y,-vp.z*1.02-0.2,-vp.z);}`;
@@ -2397,7 +2467,7 @@ function house(k) {
 const HEROES = { athlete: ['#e8473b', '#23263a'], mage: ['#4a2fa0', '#241650'], astronaute: ['#e9ebee', '#c9ced8'], robot: ['#aebfd0', '#3d5575'] };
 // ── athlète : de tout maigre à énorme et sec, torse nu ──
 function athlete(k) {
-  const g = k / 18, q = Math.pow(g, 1.35), skin = '#cf9268', body = new Geo(), det = new Geo(), pr = [];
+  const g = k / 18, q = Math.pow(g, 1.35), skin = '#cf9268', body = new Geo(), det = new Geo(), gear = new Geo(), limbs = new Geo(), pr = [], ar = [];
   const lp = (a, b) => a + (b - a) * q, S = (o = {}) => ({ mat: 18, k: .012 + .006 * (1 - g), ...o });
   const hip = .02, sh = .38, hr = .112, H = [0, sh + .09 + hr, 0];
   const w = lp(.074, .215), waist = lp(.055, .092), arm = lp(.0145, .094), leg = lp(.025, .11), shx = lp(.098, .29);
@@ -2416,11 +2486,13 @@ function athlete(k) {
     M([d * waist * .9, hip + .07, .01], [d * w * .84, sh - .1, -.01], lp(.01, .045), lp(.016, .058), { k: .03 });   // dorsaux
     M([d * .03, H[1] - hr * 1.1, -.02], [d * shx * .75, sh + lp(-.012, .012), -.01], lp(.012, .045), lp(.012, .034), { k: .025 });   // trapèzes
     const s0 = [d * shx, sh - .035, 0], el = [d * (shx + lp(.02, .11)), sh - .19, -.012], ha = [d * (shx + lp(.035, .135)), sh - .34, .045];
+    const n0 = pr.length;
     B(s0, [arm * lp(1.15, 1.75), arm * lp(1.15, 1.65), arm * lp(1.1, 1.6)]);
     M(s0, el, arm * .9, arm * .72); B([(s0[0] + el[0]) / 2, (s0[1] + el[1]) / 2, lp(.004, .032)], [arm * lp(.8, 1.05), arm * 1.45, arm * lp(.82, 1.18)]);
     B([(s0[0] + el[0]) / 2 + d * arm * .15, (s0[1] + el[1]) / 2 + .015, -lp(.006, .034)], [arm * .72, arm * 1.3, arm * .8]);
     M(el, ha, arm * lp(.78, .92), arm * .46);
     B(add(ha, [0, -.025, 0]), [.024 + .01 * g, .034, .022 + .006 * g]);
+    ar.push(...pr.splice(n0));
     const l0 = [d * lp(.048, .08), hip, 0], kn = [d * lp(.062, .105), -.17, .012], ft = [d * lp(.07, .12), -.36, 0];
     M(l0, kn, leg * 1.2, leg * .66); B([(l0[0] + kn[0]) / 2 + d * leg * .25, -.065, leg * .35], [leg * .85, .1, leg * .78]);
     M(kn, ft, leg * .66, leg * .38); B([kn[0] + d * .008, -.235, -leg * .2], [leg * .64, .065, leg * .68]);
@@ -2438,6 +2510,7 @@ function athlete(k) {
       if (k >= 13 && y < sh - .09 && y > sh - .24 && ax > .06) v.c = mul(v.c, 1 - .22 * g * smooth(.6, 1, Math.sin((y + ax * .7) * 170)));   // dentelés
       v.c = mix(v.c, rgb('#8e4a38'), smooth(.011, .005, Math.hypot(ax - w * .58, y - sh + .082)) * front); }
   } });
+  limbs.sculpt(ar, { res: 96, paint: v => { v.c = mul(v.c, .93 + .1 * noise(v.p[0] * 60, v.p[1] * 60, v.p[2] * 60)); } });
   for (const d of [-1, 1]) { const e = [d * hr * .34, H[1] + hr * .03, hr * .76]; det.eye(e, hr * .12, '#5a3a22', [d * .08, -.02, 1]);
     det.tube([[d * hr * .12, H[1] + hr * .24, hr * .94], [d * hr * .36, H[1] + hr * .31, hr * .93], [d * hr * .58, H[1] + hr * .25, hr * .8]], [hr * .035, hr * .05, hr * .012], '#2e1c12', { mat: 0, seg: 6 }); }
   det.tube([[-hr * .24, H[1] - hr * .48, hr * .84], [0, H[1] - hr * .5, hr * .9], [hr * .24, H[1] - hr * .48, hr * .84]], [hr * .02, hr * .05, hr * .02], '#99493f', { mat: 18, seg: 8 });
@@ -2445,15 +2518,15 @@ function athlete(k) {
   for (const d of [-1, 1]) { const x = d * lp(.07, .12), sc = k >= 5 ? '#f4f4f6' : '#444a66';
     det.sculpt([E([x, -.37, .012], [.046, .038, .055], sc), E([x, -.382, .06], [.044, .028, .05], sc, { k: .03 })], { res: 30 }); det.box([x, -.404, .032], [.09, .016, .15], '#202024', { mat: 7 });
     const wx = d * (shx + lp(.032, .131)), wy = sh - .3;
-    if (k >= 2) det.lathe([[-.018, arm * .58], [.018, arm * .6]], k >= 13 ? '#e8b429' : '#f4f4f6', { mat: k >= 13 ? 6 : 17, pos: [wx, wy, .032] });
-    if (k >= 7) { const hx = d * (shx + lp(.035, .135)), y = sh - .37, p = .03 + .03 * g; det.tube([[hx, y, -.06], [hx, y, .15]], .012, '#c4c9d2', { mat: 6 });
-      for (const z of [-.065, .155]) det.lathe([[-.028, 0], [-.026, p * .8], [0, p], [.026, p * .8], [.028, 0]], k >= 16 ? '#e8b429' : '#24262c', { mat: 6, axis: 'z', pos: [hx, y, z] }); }
-    if (k >= 14) det.tube([[d * (shx + .02), sh - .07, lp(.01, .09)], [d * (shx + .055), sh - .13, arm * 1.2], [d * (shx + .08), sh - .2, arm * .9], [d * (shx + .095), sh - .28, .04 + arm * .55]], [.0022, .003, .0025, .001], '#8a7a9a', { mat: 18, seg: 5 }); }
+    if (k >= 2) limbs.lathe([[-.018, arm * .58], [.018, arm * .6]], k >= 13 ? '#e8b429' : '#f4f4f6', { mat: k >= 13 ? 6 : 17, pos: [wx, wy, .032] });
+    if (k >= 7) { const hx = d * (shx + lp(.035, .135)), y = sh - .37, p = .03 + .03 * g; gear.tube([[hx, y, -.06], [hx, y, .15]], .012, '#c4c9d2', { mat: 6 });
+      for (const z of [-.065, .155]) gear.lathe([[-.028, 0], [-.026, p * .8], [0, p], [.026, p * .8], [.028, 0]], k >= 16 ? '#e8b429' : '#24262c', { mat: 6, axis: 'z', pos: [hx, y, z] }); }
+    if (k >= 14) limbs.tube([[d * (shx + .02), sh - .07, lp(.01, .09)], [d * (shx + .055), sh - .13, arm * 1.2], [d * (shx + .08), sh - .2, arm * .9], [d * (shx + .095), sh - .28, .04 + arm * .55]], [.0022, .003, .0025, .001], '#8a7a9a', { mat: 18, seg: 5 }); }
   if (k >= 6) det.tube([[-hr * .93, H[1] + hr * .42, 0], [0, H[1] + hr * .46, hr * .95], [hr * .93, H[1] + hr * .42, 0], [0, H[1] + hr * .36, -hr * .96], [-hr * .93, H[1] + hr * .42, 0]], hr * .085, k >= 12 ? '#d92d3a' : '#f6f6f8', { mat: 17, seg: 10, steps: 60 });
   if (k >= 10) det.lathe([[-.018, waist * 1.2], [.018, waist * 1.2]], k >= 17 ? '#e8b429' : '#3a2416', { mat: k >= 17 ? 6 : 0, pos: [0, hip + .045, 0], seg: 40 });
   if (k >= 12) { det.tube([[-.055, sh + .03, .045], [0, sh - .075, zf + .055], [.055, sh + .03, .045]], .005, '#e8b429', { mat: 6 }); det.ball([0, sh - .085, zf + .058], [.022, .022, .008], '#ffd24a', { mat: 6 }); }
   const extra = k >= 16 ? sparkle(k, .7, .35) : [];
-  return { rig: { sh, sx: shx, ax: shx * .82, lo: -.37, hi: sh + .06, r: arm * .95, col: skin }, p: [...P_([body, 'breathe', [0, -.4, 0]], det), ...extra], head: [0, H[1] + hr * 1.05, 0, hr * 1.4, H[1] + hr * .03, hr * .93, hr * .34] };
+  return { rig: { sh, sx: shx, ax: shx * .82, lo: 0, hi: sh + .06, r: arm * .95, col: skin }, p: [...P_([body, 'breathe', [0, -.4, 0]], det), ...P_([limbs, 'breathe', [0, -.4, 0]]).map(o => ({ ...o, arm: 1 })), ...P_(gear).map(o => ({ ...o, prop: 1 })), ...extra], head: [0, H[1] + hr * 1.05, 0, hr * 1.4, H[1] + hr * .03, hr * .93, hr * .34] };
 }
 // bras musclés des rigolos : de la nouille toute molle (palier 0) au bras énorme et sec (palier 18)
 function buff(g, x, y, k, col, det) {
@@ -2475,7 +2548,7 @@ function hero(id, k) {
   if (id === 'athlete') return athlete(k);
   const [c, c2] = HEROES[id], g = k / 18, bot = id === 'robot', astro = id === 'astronaute', mage = id === 'mage', skin = '#d9a07a', s = .7 + g * .34, q = Math.pow(g, 1.35), m = .62 + q * (bot ? 1.15 : .95);
   const hip = -.4 + .42 * s, sh = hip + .34 * s, hr = .125 * (1.14 - .14 * g), H = [0, sh + .07 + hr, 0], extra = [];
-  const body = new Geo(), det = new Geo(), F = (o = {}) => ({ mat: astro || mage ? 17 : bot ? 6 : 17, k: bot ? .008 : .03, ...o }), Sk = (o = {}) => ({ mat: 18, k: .025, ...o });
+  const body = new Geo(), det = new Geo(), gear = new Geo(), robeGeo = new Geo(), limbs = new Geo(), ar = [], F = (o = {}) => ({ mat: astro || mage ? 17 : bot ? 6 : 17, k: bot ? .008 : .03, ...o }), Sk = (o = {}) => ({ mat: 18, k: .025, ...o });
   const pr = [], trunk = bot ? null : 0;
   if (bot) { pr.push(X([0, sh - .1 * s, 0], [.14 * m, .13 * s, .095], c, F({ round: .05 })), X([0, hip + .03, 0], [.095, .055 * s, .075], c2, F({ round: .03 })), L([0, hip + .06, 0], [0, sh - .2 * s, 0], .05, .05, '#5b6470', F()), X(H, [hr * 1.05, hr * .9, hr * .9], c, F({ round: hr * .45 })), L([0, sh, 0], [0, H[1] - hr, 0], .038, .038, '#5b6470', F())); }
   else { pr.push(E([0, sh - .08 * s, 0], [.125 * m, .13 * s, .085], c, F()), L([0, hip + .06, 0], [0, sh - .12 * s, 0], .082, .1 * m, c, F({ k: .06 })), E([0, hip + .02, 0], [.1, .075 * s, .075], c2, F({ k: .025 })), L([0, sh - .01, 0], [0, H[1] - hr * .7, .005], .045, .042, skin, Sk()),
@@ -2485,19 +2558,22 @@ function hero(id, k) {
     const leg = [d * .062, hip, 0], knee = [d * .072, hip - .2 * s, .012], foot = [d * .078, -.36, 0], lc = astro ? c : c2, th = (bot ? .038 : astro ? .062 : .052) * m;
     pr.push(L(leg, knee, th * 1.15, th * .8, lc, F()), L(knee, foot, th * .85, th * .62, id === 'athlete' ? skin : lc, id === 'athlete' ? Sk() : F({ k: .02 })));
     if (bot) pr.push(E(knee, .052, '#59636f', F()));
+    const n0 = pr.length;
     const shoulder = [d * .135 * m, sh - .025, 0], elbow = [d * (.19 * m + .012), sh - .17 * s, -.005], hand = [d * (.21 * m + .022), sh - .31 * s, .035], at = (bot ? .032 : astro ? .048 : .037) * m;
     pr.push(E(shoulder, at * 1.3, id === 'athlete' ? skin : c, id === 'athlete' ? Sk() : F()), L(shoulder, elbow, at * 1.08, at * .84, id === 'athlete' ? skin : c, id === 'athlete' ? Sk() : F({ k: .018 })), L(elbow, hand, at * .9, at * .62, id === 'athlete' || mage ? (mage ? c : skin) : c, id === 'athlete' ? Sk({ k: .012 }) : F({ k: .015 })));
     if (bot) pr.push(E(elbow, .042, '#59636f', F()));
     const hc = astro ? '#9aa3b2' : bot ? '#59636f' : skin, hm = bot ? F() : Sk({ k: .01 });
     pr.push(E(add(hand, [0, -.03, 0]), [.028, .036, .022], hc, hm), L(add(hand, [-d * .018, -.018, .012]), add(hand, [-d * .033, -.052, .03]), .012, .009, hc, hm));
     for (let f = 0; f < 3; f++) pr.push(L(add(hand, [d * (f - 1) * .015, -.052, 0]), add(hand, [d * (f - 1) * .018, -.082 + Math.abs(f - 1) * .006, .018]), .01, .008, hc, { ...hm, k: .004 }));
+    ar.push(...pr.splice(n0));
   }
-  body.sculpt(pr, { res: 110, paint: v => { const [x, y, z] = v.p;
+  const skinPaint = v => { const [x, y, z] = v.p;
       if (id === 'athlete' && y > sh - .03 && Math.abs(x) > .055 && y < H[1] - hr && v.mat === 17) { v.c = rgb(skin); v.mat = 18; }
       if (id === 'athlete' && v.mat === 17 && y > hip + .05 && Math.abs(Math.abs(x) - .085 * m) < .008) v.c = rgb('#ffffff');
       if (astro && (Math.abs(y - hip - .07) < .012 || Math.abs(y - (hip - .2 * s)) < .01 || Math.abs(y - (sh - .17 * s)) < .009 && Math.abs(x) > .14)) v.c = rgb('#7d8798');
       if (bot) { if (Math.abs((y * 17) % 1) < .06 && Math.abs(x) < .14) v.c = mul(v.c, .7); }
-      else if (v.mat === 18) { v.c = mix(v.c, rgb('#c9705c'), .5 * smooth(hr * .42, .0, Math.hypot(Math.abs(x) - hr * .52, y - H[1] + hr * .34, z - H[2] - hr * .75))); v.c = mul(v.c, .96 + .08 * noise(x * 50, y * 50, z * 50)); } } });
+      else if (v.mat === 18) { v.c = mix(v.c, rgb('#c9705c'), .5 * smooth(hr * .42, .0, Math.hypot(Math.abs(x) - hr * .52, y - H[1] + hr * .34, z - H[2] - hr * .75))); v.c = mul(v.c, .96 + .08 * noise(x * 50, y * 50, z * 50)); } };
+  body.sculpt(pr, { res: 110, paint: skinPaint }); limbs.sculpt(ar, { res: 96, paint: skinPaint });
   // visage
   if (bot) { det.box([0, H[1] + hr * .06, H[2] + hr * .91], [hr * 1.55, hr * .66, .012], '#101a2a', { mat: 11 });
     const l = new Geo(); for (const d of [-1, 1]) l.ball([d * hr * .38, H[1] + hr * .08, H[2] + hr * .93], [hr * .17, hr * .2, .012], '#3fd9ff', { mat: 12 }); l.ball([0, H[1] + hr * 1.55, 0], .028, '#ff3355', { mat: 12 }); l.ball([0, sh - .08 * s, .1], [.026, .026, .012], '#3fd9ff', { mat: 12 }); extra.push(...P_(l));
@@ -2517,13 +2593,13 @@ function hero(id, k) {
   for (const d of [-1, 1]) { const x = d * .078, sc = bot ? c2 : astro ? '#c9ced8' : mage ? '#4b2e1c' : k >= 5 ? '#f4f4f6' : '#444a66';
     det.sculpt([E([x, -.37, .008], [.048, .038, .055], sc, { mat: bot ? 6 : 0 }), E([x, -.382, .055], [.046, .028, .05], sc, { mat: bot ? 6 : 0, k: .03 })], { res: 30 }); det.box([x, -.404, .028], [.092, .016, .15], '#2a2a2e', { mat: 7 });
     if (!bot && !mage) for (let i = 0; i < 3; i++) det.tube([[x - .02, -.338 - i * .007, .025 + i * .018], [x + .02, -.338 - i * .007, .025 + i * .018]], .003, k >= 5 ? '#e8473b' : '#fff', { seg: 4, steps: 3 }); }
-  if (mage) { const robe = (u, v) => { const an = u * TAU, r = .165 - .075 * v + Math.sin(an * 11) * .012 * (1 - v), y = -.34 + v * (hip + .12 + .34); return { p: [Math.sin(an) * r, y, Math.cos(an) * r * .8], c: v < .07 ? rgb('#d9a92c') : mul(rgb(c), .85 + .18 * Math.sin(an * 11)), ao: .72 + .28 * v }; }; det.grid(robe, 66, 14, 17);
+  if (mage) { const robe = (u, v) => { const an = u * TAU, r = .165 - .075 * v + Math.sin(an * 11) * .012 * (1 - v), y = -.34 + v * (hip + .12 + .34); return { p: [Math.sin(an) * r, y, Math.cos(an) * r * .8], c: v < .07 ? rgb('#d9a92c') : mul(rgb(c), .85 + .18 * Math.sin(an * 11)), ao: .72 + .28 * v }; }; robeGeo.grid(robe, 66, 14, 17);
     det.lathe([[H[1] + hr * .5, hr * 1.85], [H[1] + hr * .56, hr * 1.8], [H[1] + hr * .62, hr * 1.02]], c, { mat: 17, seg: 40 });
     const hh = .12 + q * .36; det.tube([[0, H[1] + hr * .58, 0], [0, H[1] + hr * .58 + hh * .45, -.01], [.02, H[1] + hr * .58 + hh * .8, -.04], [.09, H[1] + hr * .58 + hh, -.08]], [hr * 1.03, hr * .66, hr * .3, .006], c, { mat: 17, seg: 32 });
     det.lathe([[H[1] + hr * .62, hr * 1.04], [H[1] + hr * .82, hr * .93]], '#d9a92c', { mat: 6 }); flower(det, [0, H[1] + hr * .92, hr * .95], [0, 0, 1], .032, '#ffe27a');
     for (let i = 0; i < (k > 6 ? 90 : 0); i++) { const a2 = (rnd(i) - .5) * 1.7, y0 = H[1] - hr * (.5 + rnd(i + 3) * .25); det.blade([Math.sin(a2) * hr * .72, y0, H[2] + Math.cos(a2) * hr * .72], [Math.sin(a2) * .2, -1, .25], [0, 0, 1], hr * (.7 + g * .8) * (1 - Math.abs(a2) * .35), hr * .15, '#d8d8de', { mat: 0, shape: 'needle', tip: '#ffffff', curl: -.1, rows: 4, cols: 2 }); }
-    if (k > 4) { const x = .31 * m; det.tube([[x, -.4, .09], [x - .012, .0, .08], [x + .008, H[1] + .06, .07], [x - .03, H[1] + .14, .07]], [.015, .018, .016, .01], '#6b4526', { mat: 4, seg: 10 });
-      const o = new Geo(); o.ball([x + .012, H[1] + .11, .072], .018 + q * .07, '#43c8ff', { mat: 12, seg: 24 }); extra.push(...P_([o, 'float'])); for (let i = 0; i < 3; i++) { const an = i * 2.1; det.tube([[x, H[1] + .04, .07], [x + Math.sin(an) * .06, H[1] + .1, .07 + Math.cos(an) * .06], [x + Math.sin(an) * .03, H[1] + .17, .07 + Math.cos(an) * .03]], [.009, .007, .002], '#d9a92c', { mat: 6, seg: 6 }); } } }
+    if (k > 4) { const x = .31 * m; gear.tube([[x, -.4, .09], [x - .012, .0, .08], [x + .008, H[1] + .06, .07], [x - .03, H[1] + .14, .07]], [.015, .018, .016, .01], '#6b4526', { mat: 4, seg: 10 });
+      const o = new Geo(); o.ball([x + .012, H[1] + .11, .072], .018 + q * .07, '#43c8ff', { mat: 12, seg: 24 }); extra.push(...P_([o, 'float']).map(p => ({ ...p, prop: 1 }))); for (let i = 0; i < 3; i++) { const an = i * 2.1; gear.tube([[x, H[1] + .04, .07], [x + Math.sin(an) * .06, H[1] + .1, .07 + Math.cos(an) * .06], [x + Math.sin(an) * .03, H[1] + .17, .07 + Math.cos(an) * .03]], [.009, .007, .002], '#d9a92c', { mat: 6, seg: 6 }); } } }
   if (astro) { const hr2 = hr * 1.42, visor = new Geo(); det.ball([0, H[1], -.012], [hr2, hr2 * .98, hr2 * .94], '#eef0f3', { mat: 6, seg: 36 });
     visor.grid((u, v) => { const a2 = (u - .5) * 2.0, b = (v - .5) * 1.45, n = [Math.sin(a2) * Math.cos(b), Math.sin(b), Math.cos(a2) * Math.cos(b)]; return { p: [n[0] * hr2 * 1.025, H[1] + n[1] * hr2, -.012 + n[2] * hr2 * .97], n, c: rgb('#8a5a14'), ao: 1 }; }, 30, 24, 11);
     const rim = []; for (let i = 0; i <= 28; i++) { const an = i / 28 * TAU, a2 = Math.cos(an) * 1.02, b = Math.sin(an) * .74; rim.push([Math.sin(a2) * Math.cos(b) * hr2 * 1.03, H[1] + Math.sin(b) * hr2 * 1.005, -.012 + Math.cos(a2) * Math.cos(b) * hr2 * .975]); } det.tube(rim, .012, '#b9c0cc', { mat: 6, seg: 8, steps: 84 }); extra.push(...P_(visor));
@@ -2532,23 +2608,24 @@ function hero(id, k) {
     det.box([0, sh - .11 * s, .092], [.11, .075, .022], '#c3c9d2', { mat: 6 }); for (let i = 0; i < 3; i++) det.ball([-.028 + i * .028, sh - .11 * s, .108], .01, ['#e8473b', '#2ecc71', '#2f7be0'][i], { mat: 6, seg: 10 }); det.box([.125 * m, sh - .07, .06], [.035, .024, .006], '#2f57c9', { mat: 17 }); }
   if (id === 'athlete') { det.tube([[-hr * .93, H[1] + hr * .42, 0], [0, H[1] + hr * .46, hr * .95], [hr * .93, H[1] + hr * .42, 0], [0, H[1] + hr * .34, -hr * .96], [-hr * .93, H[1] + hr * .42, 0]], hr * .085, '#f6f6f8', { mat: 17, seg: 10, steps: 60 });
     for (const d of [-1, 1]) det.lathe([[0, .028], [.012, .033], [.04, .032], [.052, .027]], '#f6f6f8', { mat: 17, pos: [d * (.21 * m + .02), sh - .3 * s, .028] });
-    if (k >= 6) { const x = .23 * m + .022, y = sh - .34 * s; det.tube([[x, y, -.03], [x, y, .12]], .012, '#aab0ba', { mat: 6 }); for (const z of [-.04, .13]) det.lathe([[-.028, 0], [-.026, .04], [0, .05], [.026, .04], [.028, 0]], '#26282e', { mat: 6, axis: 'z', pos: [x, y, z] }); } }
+    if (k >= 6) { const x = .23 * m + .022, y = sh - .34 * s; gear.tube([[x, y, -.03], [x, y, .12]], .012, '#aab0ba', { mat: 6 }); for (const z of [-.04, .13]) gear.lathe([[-.028, 0], [-.026, .04], [0, .05], [.026, .04], [.028, 0]], '#26282e', { mat: 6, axis: 'z', pos: [x, y, z] }); } }
   if (k >= 10) { const cape = new Geo(), col = k >= 15 ? '#c98e1c' : '#b30f26'; cape.grid((u, v) => { const x = (u - .5) * (.24 + .3 * v) * Math.max(.85, m * .8), y = sh - .01 - v * (sh + .31), fold = Math.sin(u * 17) * .022 * v; return { p: [x, y, -.11 - v * .1 - fold - (astro ? .09 : 0)], c: mul(rgb(col), .82 + .25 * Math.sin(u * 17 + 1) * v), ao: .7 + .3 * v }; }, 30, 20, 17);
-    for (const d of [-1, 1]) cape.ball([d * .11, sh - .005, -.02], .018, '#e8b429', { mat: 6, seg: 10 }); extra.push(...P_([cape, 'sway', [0, sh, -.1]])); }
+    for (const d of [-1, 1]) cape.ball([d * .11, sh - .005, -.02], .018, '#e8b429', { mat: 6, seg: 10 }); extra.push(...P_([cape, 'sway', [0, sh, -.1]]).map(o => ({ ...o, prop: 1 }))); }
   if (k >= 13) { det.lathe([[hip + .045, .086 * m], [hip + .085, .08 * m]], '#d9a92c', { mat: 6, seg: 36 }); det.box([0, hip + .065, .1], [.048, .04, .016], '#ffe08a', { mat: 6 }); }
   if (bot && k >= 6) for (const d of [-1, 1]) { det.ball([d * .16 * m, sh + .005, 0], [.025 + .05 * q, .02 + .04 * q, .03 + .045 * q], k >= 15 ? '#e8b429' : c2, { mat: 6 });
     if (k >= 12) { det.tube([[d * .13 * m, sh + .03, -.08], [d * .15 * m, sh + .1 + .1 * q, -.1]], .018 + .022 * q, '#59636f', { mat: 6 }); det.ball([d * .15 * m, sh + .1 + .1 * q, -.1], .016 + .018 * q, '#3fd9ff', { mat: 12 }); } }
   if (astro && k >= 8) for (const d of [-1, 1]) { const x = d * (.1 + .04 * q); det.tube([[x, sh - .22, -.2], [x, sh + .02 + .08 * q, -.2]], .022 + .025 * q, '#9aa3b2', { mat: 6 });
     if (k >= 13) { const fl = new Geo(); fl.tube([[x, sh - .23, -.2], [x, sh - .31 - .1 * q, -.21], [x, sh - .38 - .2 * q, -.22]], [.025 + .02 * q, .018, .001], '#ff9a1c', { mat: 12 }); extra.push(...P_([fl, 'float'])); } }
-  if (mage && k >= 9) { const o = new Geo(); for (let i = 0; i < k - 6; i++) { const an = i / (k - 6) * TAU; o.ball([Math.sin(an) * .44, sh - .05 + .08 * Math.sin(i * 2.4), Math.cos(an) * .34], [.012, .022 + .016 * q, .012], k >= 15 ? '#ffd35a' : '#8fdcff', { mat: 12, seg: 8 }); } extra.push(...P_([o, 'float'])); }
+  if (mage && k >= 9) { const o = new Geo(); for (let i = 0; i < k - 6; i++) { const an = i / (k - 6) * TAU; o.ball([Math.sin(an) * .44, sh - .05 + .08 * Math.sin(i * 2.4), Math.cos(an) * .34], [.012, .022 + .016 * q, .012], k >= 15 ? '#ffd35a' : '#8fdcff', { mat: 12, seg: 8 }); } extra.push(...P_([o, 'float']).map(p => ({ ...p, fixed: true }))); }
   if (k >= 16) extra.push(...sparkle(k, .7, .35));
-  return { rig: { sh, sx: .135 * m, ax: .13 * m, lo: -.36, hi: sh + .07, r: (astro ? .048 : .037) * m, col: mage || !bot && !astro ? c : bot ? '#8fa0b4' : c, hand: astro ? '#9aa3b2' : bot ? '#59636f' : skin }, p: [...P_([body, 'breathe', [0, -.4, 0]], det), ...extra], head: [0, H[1] + (mage ? hr * 1.6 + .2 : astro ? hr * 1.45 : hr * 1.05), 0, astro ? hr * 1.7 : hr * 1.4, H[1] + hr * .03, H[2] + hr * (astro ? 1.38 : .93), hr * .34] };
+  return { rig: { sh, sx: .135 * m, ax: .13 * m, lo: hip - .06, hi: sh + .07, r: (astro ? .048 : .037) * m, col: mage || !bot && !astro ? c : bot ? '#8fa0b4' : c, hand: astro ? '#9aa3b2' : bot ? '#59636f' : skin }, p: [...P_([body, 'breathe', [0, -.4, 0]], det), ...P_([limbs, 'breathe', [0, -.4, 0]]).map(o => ({ ...o, arm: 1 })), ...P_(robeGeo).map(o => ({ ...o, noarm: 1 })), ...P_(gear).map(o => ({ ...o, prop: 1 })), ...extra], head: [0, H[1] + (mage ? hr * 1.6 + .2 : astro ? hr * 1.45 : hr * 1.05), 0, astro ? hr * 1.7 : hr * 1.4, H[1] + hr * .03, H[2] + hr * (astro ? 1.38 : .93), hr * .34] };
 }
 
 // ── rigolos ──
 function fun(id, k) {
   const g = k / 18, main = new Geo(), det = new Geo(), extra = []; let head, rig; const armR = .016 + .078 * Math.pow(g, 1.35);
-  const rigAt = (sh, x, ax, col) => ({ sh, sx: x, ax, lo: sh - .25, hi: sh + .5, r: armR, col, hand: '#f4f4f4' });
+  const gear = new Geo(), limbs = new Geo(), blob = id === 'patate' ? { tilt: .95 } : { tilt: .28, lift: .12 };
+  const rigAt = (sh, x, ax, col) => ({ sh, sx: x, ax, lo: sh - .25, hi: sh + .5, r: armR, col, hand: '#f4f4f4', ...blob });
   const face = (y, z, sx, er) => { for (const d of [-1, 1]) { det.eye([d * sx, y, z], er, '#5a3418', [d * .12, 0, 1]); det.tube([[d * (sx - er), y + er * 1.25, z + er * .55], [d * sx, y + er * 1.6, z + er * .7], [d * (sx + er), y + er * 1.2, z + er * .45]], er * .17, '#2a1a10', { seg: 6 }); } };
   const smile = (y, z, w) => det.tube([[-w, y + w * .25, z - .012], [0, y - w * .2, z + .006], [w, y + w * .25, z - .012]], [.006, .012, .006], '#321509', { seg: 8 });
   const limb = (pts, r, col = '#5a3a24') => det.tube(pts, r, col, { mat: 18, seg: 10 });
@@ -2560,7 +2637,7 @@ function fun(id, k) {
       pr.push(E([0, y + .05, 0], [R * .7, .1 * s, R * .7], col, { mat: gold ? 6 : 0, k: .03 })); y += .15 * s; a2 += 1.1; }
     pr.push(L([0, y - .02, 0], [.05 * s, y + .11 * s, .01], .09 * s, .04 * s, col, { mat: gold ? 6 : 0, k: .05 }), L([.05 * s, y + .11 * s, .01], [.13 * s, y + .14 * s, .02], .04 * s, .008, col, { mat: gold ? 6 : 0, k: .02 }));
     main.sculpt(pr, { res: 92, paint: v => { const t = noise(v.p[0] * 20, v.p[1] * 20, v.p[2] * 20), u = noise(v.p[0] * 70, v.p[1] * 70, v.p[2] * 70); v.c = mul(v.c, .78 + .3 * t + .18 * u); } });
-    rig = rigAt(-.02, .3 * s, .33 * s, '#8a5630'); const fz = (.268 * .72 + .112) * s, fy = -.27 + .17 * s; buff(det, .3 * s, -.09, k, '#8a5630', det);
+    rig = rigAt(-.02, .3 * s, .33 * s, '#8a5630'); const fz = (.268 * .72 + .112) * s, fy = -.27 + .17 * s; buff(limbs, .3 * s, -.09, k, '#8a5630', limbs);
     face(fy + .02, fz - .022, .082 * s, .052 * s); smile(fy - .1 * s, fz + .018, .055 * s);
     head = [0, y + .14 * s, 0, .25, fy + .02, fz + .02, .082 * s];
     if (k > 8) { const fly = new Geo(); for (let i = 0; i < 3; i++) { const p = [Math.sin(i * 2.2) * .48, .1 + i * .13, Math.cos(i * 2.2) * .4]; fly.ball(p, [.016, .014, .022], '#222a2a', { mat: 6, seg: 10 }); for (const d of [-1, 1]) fly.blade(add(p, [0, .012, 0]), [d, .5, -.3], [0, 1, 0], .036, .02, '#cfe2ee', { mat: 11, shape: 'petal', rows: 3 }); } extra.push(...P_([fly, 'float'])); } }
@@ -2570,14 +2647,14 @@ function fun(id, k) {
     face(.27, fz - .02, .085 * s, .05 * s); smile(.15, fz + .035 * s, .07 * s);
     for (const d of [-1, 1]) { limb([[d * .11, -.1, .02], [d * .125, -.24, .035], [d * .12, -.37, .01]], [.026 + .028 * g, .02 + .018 * g, .018 + .008 * g]); sneaker(d * .12, .01);
     }
-    for (const [d, hand] of buff(det, .23 * s, .15, k, '#6b4228', det)) {
-      if (k > 7) { det.tube([add(hand, [0, 0, -.12]), add(hand, [0, 0, .12])], .012, '#aab0ba', { mat: 6 }); for (const z of [-.13, .13]) for (const [off, rr] of [[0, .045 + g * g * .075], [z > 0 ? .032 : -.032, .032 + g * g * .06]]) det.lathe([[-.015, 0], [-.014, rr * .9], [0, rr], [.014, rr * .9], [.015, 0]], '#25272e', { mat: 6, axis: 'z', pos: [hand[0], hand[1], hand[2] + z + off] }); } }
+    for (const [d, hand] of buff(limbs, .23 * s, .15, k, '#6b4228', limbs)) {
+      if (k > 7) { gear.tube([add(hand, [0, 0, -.12]), add(hand, [0, 0, .12])], .012, '#aab0ba', { mat: 6 }); for (const z of [-.13, .13]) for (const [off, rr] of [[0, .045 + g * g * .075], [z > 0 ? .032 : -.032, .032 + g * g * .06]]) gear.lathe([[-.015, 0], [-.014, rr * .9], [0, rr], [.014, rr * .9], [.015, 0]], '#25272e', { mat: 6, axis: 'z', pos: [hand[0], hand[1], hand[2] + z + off] }); } }
     if (k > 4) { const y = .18 + .25 * s, r = .235 * s; det.tube([[0, y, r], [r, y, 0], [0, y, -r], [-r, y, 0], [0, y, r]], .03 * s, '#d8362f', { mat: 17, seg: 12, steps: 64 }); det.tube([[0, y + .002, r * 1.04], [r * .5, y + .002, r * .9]], .012, '#f6f6f6', { mat: 17 }); }
     head = [0, .18 + .4 * s, 0, .26, .27, fz + .03, .085 * s]; }
   else { const s = .74 + g * .28, col = k >= 17 ? '#d6a21f' : k >= 9 ? '#b8222b' : '#b9c0ca', fz = .2 * s; rig = rigAt(.06, .41 * s, .405 * s, '#d9a07a');
     main.sculpt([X([0, .06, 0], [.37 * s, .25 * s, .19 * s], col, { round: .12 * s, mat: 6 }), X([0, .06 + .25 * s, 0], [.3 * s, .02, .035], '#000000', { cut: true, k: .012, round: .012 })].concat(k > 10 ? [X([0, .06 + .25 * s, -.095 * s], [.3 * s, .02, .035], '#000000', { cut: true, k: .012, round: .012 }), X([0, .06 + .25 * s, .095 * s], [.3 * s, .02, .035], '#000000', { cut: true, k: .012, round: .012 })] : []), { res: 100 });
     det.box([0, -.215 * s + .02, 0], [.8 * s, .05, .42 * s], '#1e2026', { mat: 7 }); for (const x of [-1, 1]) for (const z of [-1, 1]) det.lathe([[-.3 * s + .005, .03], [-.21 * s, .04]], '#15171b', { mat: 7, pos: [x * .3 * s, 0, z * .15 * s] });
-    buff(det, .42 * s, .02, k, '#d9a07a', det);
+    buff(limbs, .42 * s, .02, k, '#d9a07a', limbs);
     face(.11, fz - .025, .11 * s, .052 * s); smile(-.02, fz + .004, .09 * s);
     det.box([.375 * s, .07, 0], [.016, .2 * s, .05], '#15171b', { mat: 7 }); det.sculpt([X([.405 * s, .13, 0], [.035, .028, .055], '#1e2026', { round: .02 })], { res: 26 });
     det.lathe([[0, .04], [.02, .042], [.03, .032], [.032, 0]].map(([h, r]) => [.19 * s + h, r]), '#d5d8de', { mat: 6, axis: 'z', pos: [-.22 * s, -.05, 0] }); for (let i = 0; i < 3; i++) det.ball([.2 * s + i * .04, -.09, fz + .002], .011, ['#2ecc71', '#ffb020', '#ff4d4d'][i], { mat: 6, seg: 10 });
@@ -2586,7 +2663,7 @@ function fun(id, k) {
     extra.push(...P_([bread, 'float']));
     head = [0, .06 + .25 * s + (k ? .27 : .03), 0, .3, .11, fz + .03, .11 * s]; }
   if (k >= 14) extra.push(...sparkle(k - 6, .8, .3));
-  return { rig, p: [...P_([main, 'breathe', [0, -.3, 0]], det), ...extra], head };
+  return { rig, p: [...P_([main, 'breathe', [0, -.3, 0]]).map(o => ({ ...o, noarm: 1 })), ...P_(det), ...P_(limbs).map(o => ({ ...o, arm: 1 })), ...P_(gear).map(o => ({ ...o, prop: 1 })), ...extra], head };
 }
 
 // ── avions (sans logo) ──  [nom, longueur, rayon, envergure, moteurs, type]
@@ -2781,8 +2858,20 @@ function model(c, k, dressed = true) {
   if (OLD_SKINS[c.skin]) c.skin = OLD_SKINS[c.skin];
   const m = sculpted(c, k);
   const p = dressed && ['animal', 'creature', 'perso', 'humour'].includes(c.cat) ? [...m.p, ...decor(m.p, k).map(o => ({ ...o, fixed: true }))] : m.p;
-  const out = dressed && c.acc && m.head ? [...p, ...wear(c.acc, m.head)] : [...p]; out.rig = m.rig; return out;
+  const out = dressed && c.acc && m.head ? [...p, ...wear(c.acc, m.head)] : [...p]; out.rig = m.rig; out.rigid = c.cat === 'maison' || c.cat === 'avion'; out.insult = INSULTS[c.sp]; out.head = m.head; out.tongue = TONGUE[c.sp] || (c.cat === 'animal' || c.cat === 'creature' ? [1.5, .02] : c.cat === 'perso' || c.cat === 'humour' ? [1.55, 0] : null); return out;
 }
+
+// ── la réplique de chacun au 15e tapotement d’affilée ──
+const INSULTS = {
+  athlete: 'JE VAIS TE DÉFONCER LA GUEULE, ESPÈCE DE CREVETTE !', mage: 'Je vais te changer en crapaud, sombre abruti !', astronaute: 'Je vais t’envoyer dans l’espace sans casque, ducon !', robot: 'ERREUR 404 : ton cerveau est introuvable, boulet.',
+  crotte: 'JE VAIS TE CHIER DESSUS !', patate: 'Je vais te réduire en purée, gros naze !', toast: 'Je vais te griller la tronche, tête de pain !',
+  chat: 'Je vais pisser dans tes chaussures, abruti !', chien: 'Je vais te bouffer le mollet, andouille !', renard: 'T’es aussi futé qu’une poule morte, toi !', lapin: 'Je vais te ronger ton chargeur, crétin !', panda: 'Je vais m’asseoir sur ta tête, gros lourd !', ours: 'Je vais t’arracher la tronche, microbe !', lion: 'Je vais te croquer les fesses, minable !', tigre: 'Je vais te mettre la raclée du siècle, pignouf !', loup: 'Je vais te bouffer tout cru, sale mouton !',
+  dauphin: 'Je vais te noyer dans la pataugeoire, banane !', oiseau: 'Je vais te chier sur la tête, tocard !', dragon: 'Je vais te cramer le cul !', phenix: 'Moi je renais de mes cendres. Toi, je vais juste t’y réduire, abruti !', pieuvre: 'Huit bras, huit baffes. Ramène ta sale tronche !',
+  maison: 'Dégage de chez moi, boulet !', chene: 'Je vais te coller une branche dans la tronche !', cerisier: 'Mes noyaux dans ta face, andouille !', sapin: 'Je vais t’enfoncer mes épines, tu sais où !', palmier: 'Une noix de coco sur ton crâne vide, ça va sonner creux !', cactus: 'Viens me faire un câlin, je vais te transformer en passoire, crétin !', airbus: 'Je vais te larguer à 10 000 mètres sans parachute, ducon !'
+};
+
+// où sort la langue : [descente sous les yeux (en écarts d'yeux), avancée devant les yeux]
+const TONGUE = { athlete: [1.45, -.005], astronaute: [1.5, .01], robot: [1.5, .01], crotte: [1.55, .025], patate: [1.7, .04], toast: [1.25, .025], oiseau: [1.1, .05], phenix: [1.1, .05], pieuvre: null, dauphin: null };
 
 // ── moteur 3D (WebGL, sans bibliothèque) ──
 const CUSTOM = {};   // formes ajoutées (carrosseries)
@@ -2814,10 +2903,10 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     buffers = {}; meshes = new Map(); shadow = null; if (st) st.armBuf = null;
   };
   init();
-  st = { pu: { q: 0, u: 0, b: 0, done: 0, total: 0, run: false, streak: 0, at: 0 }, rig: null, yaw: .55, pitch: .22, zoom: 1, vy: 0, vx: 0, auto: false, parts: [], c: [0,0,0], r: 1, floor: -.45, raf: 0, held: false, shells: 34, res: 3, slow: 0, prev: 0, zt: null, drawn: 0 };
-  const moving = () => st.held || st.pu.q > 0 || st.pu.run || st.pu.b > 0 || st.auto || st.zt !== null || Math.abs(st.vy) > .002 || Math.abs(st.vx) > .002;
+  st = { pu: { q: 0, u: 0, b: 0, done: 0, total: 0, run: false, streak: 0, at: 0, quit: false, flex: 0 }, rig: null, yaw: .55, pitch: interactive ? .42 : .22, zoom: 1, vy: 0, vx: 0, auto: false, parts: [], c: [0,0,0], r: 1, floor: -.45, raf: 0, held: false, shells: 34, res: 3, slow: 0, prev: 0, zt: null, drawn: 0 };
+  const moving = () => st.held || st.pu.q > 0 || st.pu.run || st.pu.b > 0 || (st.pu.quit && st.pu.flex < 1) || st.auto || st.zt !== null || Math.abs(st.vy) > .002 || Math.abs(st.vx) > .002;
   const set = parts => {
-    st.rig = parts.rig || null; st.parts = parts.map(o => ({ ...o, R: rot(o.r), rgb: [1, 3, 5].map(i => parseInt(o.c.slice(i, i + 2), 16) / 255) }));
+    st.rig = parts.rig || null; st.rigid = parts.rigid; st.insult = parts.insult; st.head = parts.head; st.tongue = parts.tongue; st.parts = parts.map(o => ({ ...o, R: rot(o.r), rgb: [1, 3, 5].map(i => parseInt(o.c.slice(i, i + 2), 16) / 255) }));
     const used = new Set(st.parts.map(o => o.geo)); for (const [geo, b] of meshes) if (!used.has(geo) && geo !== shadow) { gl.deleteBuffer(b); meshes.delete(geo); }
     const lo = [9, 9, 9], hi = [-9, -9, -9];
     for (const o of st.parts) { if (o.spin) continue; if (o.box) { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], o.box[0][i]); hi[i] = Math.max(hi[i], o.box[1][i]); } continue; } const ext = o.s === 'box' || o.s === 'cyl' || o.s === 'cone' ? [.5, .5, .5] : [1, 1, 1]; if (o.s === 'cyl' || o.s === 'cone') ext[0] = ext[2] = 1;
@@ -2846,18 +2935,43 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     gl.useProgram(prog2); gl.uniform4f(U2.cam, ...cam); gl.uniformMatrix3fv(U2.V, false, V); gl.uniform3fv(U2.C, st.c); gl.uniform1f(U2.time, anim || 0); gl.uniform1f(U2.len, 1);
     const shells = interactive ? Math.min(st.shells, moving() ? 14 : 30) : 28;
     const u = st.pu, rig = st.rig, H = Math.max(.3, st.c[1] * 2 - st.floor * 2), d = Math.sin(Math.PI * u.u) ** 2, b = u.b * u.b * (3 - 2 * u.b);
-    const th = rig ? b * (1.05 + .31 * d) : 0, off = [0, H * .16 * b, -H * .42 * b], on = rig && u.b > .35;
-    gl.uniform4f(U2.pk, th, rig ? 0 : .22 * d, st.floor, H); gl.uniform3fv(U2.off, off);
-    gl.uniform4f(U2.arm, on ? rig.ax : 0, on ? rig.lo : 0, on ? rig.hi : 0, on ? rig.sh : 0);
-    const pk = [th, rig ? 0 : .22 * d, st.floor, H], am = on ? [rig.ax, rig.lo, rig.hi, rig.sh] : [0, 0, 0, 0];
-    for (const o of list) { gl.uniform4fv(U2.pk, o.fixed ? [0, 0, 0, 1] : pk); gl.uniform4fv(U2.arm, o.fixed ? [0, 0, 0, 0] : am); const [A, T] = move(o, anim), n = mesh2(o.geo); gl.uniformMatrix3fv(U2.A, false, A); gl.uniform3fv(U2.T, T); gl.uniform1f(U2.shell, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
+    const tilt = rig?.tilt ?? 1.05, lift = rig?.lift, th = rig ? b * (tilt + (lift ? .1 : .31) * d) : 0, off = lift ? [0, b * lift * (1 - .8 * d), 0] : [0, H * .16 * b, -H * .42 * b], on = rig && u.b > .35;
+    // muscles : ils gonflent au fil des 20 touches, le temps du jeu seulement
+    const grow = Math.min(1, u.streak / 20), flex = SC.smooth(0, 1, u.flex || 0), arms = rig && (on || u.quit || u.streak >= 5);
+    const squash = rig ? 0 : (st.rigid ? -.2 : .22) * d;
+    gl.uniform4f(U2.pk, th, squash, st.floor, H); gl.uniform3fv(U2.off, off);
+    gl.uniform4f(U2.arm, 0, 0, 0, 0);
+    const pk = [th, squash, st.floor, H], am = [0, 0, 0, 0];
+    for (const o of list) { if (o.prop && (u.b > .2 || u.quit) || o.arm && arms) continue;   // haltères, bâton, cape : posés le temps des pompes
+      gl.uniform4fv(U2.pk, o.fixed ? [0, 0, 0, 1] : pk); gl.uniform4fv(U2.arm, o.fixed || o.noarm ? [0, 0, 0, 0] : am); const [A, T] = move(o, anim), n = mesh2(o.geo); gl.uniformMatrix3fv(U2.A, false, A); gl.uniform3fv(U2.T, T); gl.uniform1f(U2.shell, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
       if (o.fur) for (let s = 1; s <= shells; s++) { gl.uniform1f(U2.shell, s / shells); gl.drawArrays(gl.TRIANGLES, 0, o.fur); } }
     gl.uniform4f(U2.pk, 0, 0, 0, 1); gl.uniform4f(U2.arm, 0, 0, 0, 0);
-    if (on) { const g = new SC.Geo(), h = rig.sh - st.floor, L = h * Math.cos(1.05) + .02;
-      for (const sd of [-1, 1]) { const S = [sd * rig.sx, st.floor + h * Math.cos(th) + off[1], h * Math.sin(th) + off[2]], P = [sd * (rig.sx + .05), st.floor + .025, h * Math.sin(1.05) - H * .42 + .04];
-        const D = Math.hypot(S[0] - P[0], S[1] - P[1], S[2] - P[2]), bend = Math.sqrt(Math.max(0, L * L - D * D)) / 2, E = [(S[0] + P[0]) / 2 + sd * bend * .8, (S[1] + P[1]) / 2, (S[2] + P[2]) / 2 - bend * .6], r = rig.r;
-        g.tube([S, SC.mix(S, E, .5), E, SC.mix(E, P, .45), P], [r * 1.15, r * (1.05 + .25 * d), r * .72, r * .82, r * .5], rig.col, { mat: 18, seg: 12, steps: 24 });
-        g.ball(S, r * 1.25, rig.col, { mat: 18, seg: 12 }); g.ball([P[0], P[1], P[2] + r * .3], [r * .8, r * .45, r * 1.05], rig.hand || rig.col, { mat: 18, seg: 12 }); }
+    const lick = u.quit && st.tongue && st.head;
+    if (arms || lick) { const g = new SC.Geo();
+      if (arms) { const h = rig.sh - st.floor, L = h * Math.cos(1.05) + .02, ramp = SC.smooth(.35, 1, u.b), U = Math.max(.12, h * .3), skin = rig.col;
+        const big = Math.min(1, grow * .75 + flex * .45), pump = 1 + .05 * Math.sin(performance.now() / 110) * flex;
+        for (const sd of [-1, 1]) { const r = rig.r, hr = Math.max(.024, r * .95) * (1 + .35 * big), along = (a, x, y, z) => [a[0] + sd * x, a[1] + y, a[2] + z];
+          const S = [sd * rig.sx, st.floor + h * Math.cos(th) + off[1], h * Math.sin(th) + off[2]];
+          const ground = lift ? [sd * (rig.sx + .11), st.floor + hr * .6, S[2] + .08] : [sd * (rig.sx + .05), st.floor + hr * .6, h * Math.sin(tilt) - H * .42 + .04];
+          const Eh = along(S, U * .4, -U * .85, 0), Ph = along(Eh, U * .15, -U * .8, .05);   // bras le long du corps
+          const D = Math.hypot(S[0] - ground[0], S[1] - ground[1], S[2] - ground[2]), len = lift ? Math.hypot(.11, h * Math.cos(tilt) + lift) + .02 : L, bend = Math.min(h * .45, Math.sqrt(Math.max(0, len * len - D * D)) / 2);
+          const Ed = [(S[0] + ground[0]) / 2 + sd * bend * .8, Math.max(st.floor + r, (S[1] + ground[1]) / 2), (S[2] + ground[2]) / 2 - bend * .6];
+          let E = SC.mix(Eh, Ed, ramp), P = SC.mix(Ph, ground, ramp);
+          if (flex) { const Ef = along(S, U * 1.2, U * .02, .02); E = SC.mix(E, Ef, flex); P = SC.mix(P, along(Ef, -U * .12, U * 1.05, .04), flex); }
+          const R = (r + (Math.max(r * 1.45, U * .38) - r) * big) * pump, o = { mat: 18, seg: 18 };
+          const up = SC.mix([0, -ramp * .2, 1], [0, 1, .15], flex), at = (a, b, t, k = 0) => { const p = SC.mix(a, b, t); return [p[0] + up[0] * R * k, p[1] + up[1] * R * k, p[2] + up[2] * R * k]; };
+          // un seul galbe continu par segment : pic du biceps, taille fine au coude, avant-bras renflé
+          g.tube([S, at(S, E, .22, .05 * big), at(S, E, .52, .3 * big), at(S, E, .76, .1 * big), E], [r * 1.1 + R * .1, r + (R * .68 - r * .7) * big, r + (R * 1.08 - r * .8) * big, r * .8 + (R * .66 - r * .6) * big, r * .7 + R * .06 * big], skin, { ...o, steps: 40 });
+          g.tube([E, at(E, P, .26), at(E, P, .55), at(E, P, .82), P], [r * .7 + R * .06 * big, r * .85 + R * .34 * big, r * .7 + R * .14 * big, r * .52 + R * .02 * big, r * .48], skin, { ...o, steps: 32 });
+          g.ball(S, [r * 1.2 + (R * .82 - r * .7) * big, r * 1.15 + (R * .74 - r * .7) * big, r * 1.15 + (R * .8 - r * .7) * big], skin, o);   // épaule ronde, détachée du bras
+          if (big > .45) { const dark = SC.mul(SC.rgb(skin), .72), light = SC.mul(SC.rgb(skin), 1.18), face = (p, k) => [p[0], p[1], p[2] + R * k], w = R / .1;
+            g.tube([face(at(S, E, .2), .78), face(at(S, E, .48, -.12), 1.02), face(at(S, E, .84), .55)], [.001 * w, .0042 * w, .001 * w], dark, { mat: 18, seg: 6, steps: 24 });   // sillon biceps / triceps
+            g.tube([at(S, E, .18, .8), at(S, E, .4, 1.3), at(S, E, .6, 1.34), at(S, E, .9, .62)], [.0015 * w, .0045 * w, .0035 * w, .001 * w], light, { mat: 18, seg: 6, steps: 24 }); }   // veine
+          g.ball(P, [hr, hr * (.65 + .35 * flex), hr * 1.1], rig.hand || skin, o);
+          if (flex > .5) g.ball(along(P, -hr * .55, -hr * .1, hr * .7), hr * .45, rig.hand || skin, o); } }   // pouce du poing fermé
+      if (lick) { const [, , , , ey, fz, ex] = st.head, [drop, ahead] = st.tongue, y = ey - ex * drop, z = fz + ahead, w = ex * .5, wag = Math.sin(performance.now() / 170) * w * .25 * (flex < 1 ? 1 : 0);
+        g.ball([0, y, z - w * .25], [w * 1.25, w * .7, w * .5], '#2a070c', { mat: 18, seg: 16 });
+        g.tube([[0, y - w * .15, z - w * .2], [wag * .4, y - w * .55, z + w * .75], [wag, y - w * 1.6, z + w * 1.05], [wag, y - w * 2.2, z + w * .9]], [w * .62, w * .8, w * .7, w * .2], '#ff5c7a', { mat: 18, seg: 14, steps: 24 }); }
       const data = new Float32Array(g.v), buf = st.armBuf ||= gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
       [[0, 3, 0], [1, 3, 12], [2, 3, 24], [3, 4, 36]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, SC.ST * 4, o); });
       gl.uniform1f(U2.shell, 0); gl.uniformMatrix3fv(U2.A, false, I3); gl.uniform3fv(U2.T, [0, 0, 0]); gl.drawArrays(gl.TRIANGLES, 0, data.length / SC.ST); }
@@ -2888,20 +3002,30 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
   const box = () => { const p = canvas.parentElement; if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; return p; };
   const note = (cls, text, ms) => { const p = box(), n = document.createElement('div'); n.className = cls; n.textContent = text; p.querySelector('.' + cls)?.remove(); p.append(n); if (ms) setTimeout(() => n.remove(), ms); return n; };
   const clearNotes = () => canvas.parentElement?.querySelectorAll('.psay,.pcount,.psweat').forEach(n => n.remove());
-  const say = (face, text, cls) => { const n = note('psay', text, 4200), f = document.createElement('span'); f.textContent = face; n.prepend(f); n.classList.add(cls); };
-  const tap = () => { const u = st.pu, now = performance.now(); u.streak = now - u.at < 4000 ? u.streak + 1 : 1; u.at = now; u.q++; u.total++; navigator.vibrate?.(8);
-    if (u.streak === 5) say('😅💦', 'C’est bon, ça suffit !', 'tired');
-    if (u.streak === 10) { say('😡', 'Oh, arrête de t’amuser avec moi ! Va faire tes pompes, toi !', 'mad'); u.streak = 0; u.angry = true; navigator.vibrate?.([40, 50, 40, 50, 90]); }
-    note('pcount', '💪 ' + u.done + ' / ' + u.total); };
+  const say = (face, text, cls, ms = 4200) => { const n = note('psay', text, ms), f = document.createElement('span'); f.textContent = face; n.prepend(f); n.classList.add(cls); };
+  // d’affilée = moins de 4 s entre deux touches (un tap par seconde compte aussi)
+  const taunt = () => { say('😛', 'J’arrête les pompes. Tu vas faire quoi ?', 'quit', 0); };
+  const tap = () => { const u = st.pu, now = performance.now(); u.hits = now - u.at < 4000 ? (u.hits || 0) + 1 : 1;
+    if (u.hits >= 30 && canvas.id === 'pbig') { u.hits = 0; dispatchEvent(new Event('pet-abuse')); return; }
+    if (u.quit) { u.at = now; navigator.vibrate?.(8); taunt(); return; } if (now - u.at >= 4000) { u.streak = 0; u.done = u.total = 0; u.angry = false; }
+    u.streak++; u.at = now; u.q++; u.total++; navigator.vibrate?.(8);
+    if (u.streak === 5) say('😮‍💨', 'Oh, j’en ai marre là… c’est bon !', 'tired');
+    if (u.streak === 10) { say('😡', 'Mais arrête de t’amuser avec moi ! Va les faire toi-même, tes pompes !', 'mad'); u.angry = true; navigator.vibrate?.([40, 50, 40, 50, 90]); }
+    if (u.streak === 15) { say('🤬', st.insult || 'Tu vas me lâcher, oui ?!', 'fury'); u.angry = 'fury'; navigator.vibrate?.([90, 40, 90, 40, 200]); }
+    if (u.streak === 20) { Object.assign(u, { quit: true, q: 0, run: false, u: 0, angry: false, streak: 20 }); st.free = false; canvas.style.translate = ''; canvas.parentElement?.querySelector('.pcount')?.remove(); taunt(); return; }
+    count(); };
+  const count = () => note('pcount', st.pu.done + ' / ' + st.pu.total);
   function push(dt) {
-    const u = st.pu; if (!u.q && !u.run && !u.b) return;
+    const u = st.pu;
+    if (u.quit) { u.b = Math.max(0, u.b - dt / .45); if (!u.b) u.flex = Math.min(1, u.flex + dt / .7); if (!st.held && !st.free) st.yaw += Math.atan2(Math.sin(.2 - st.yaw), Math.cos(.2 - st.yaw)) * Math.min(1, dt * 5); return; }
+    if (!u.q && !u.run && !u.b) return;
     const want = u.q > 0 || u.run; u.b = Math.max(0, Math.min(1, u.b + dt / (want ? .35 : -.45)));
-    if (!st.held) { const goal = st.rig ? 1.05 : .9, turn = Math.atan2(Math.sin(goal - st.yaw), Math.cos(goal - st.yaw)); if (want) st.yaw += turn * Math.min(1, dt * 6); }
+    if (!st.held && !st.free) { const goal = st.rig ? (st.rig.lift ? .4 : 1.05) : .9, turn = Math.atan2(Math.sin(goal - st.yaw), Math.cos(goal - st.yaw)); if (want) st.yaw += turn * Math.min(1, dt * 6); }
     if (!u.run && u.q > 0 && (!st.rig || u.b === 1)) { u.run = true; u.q--; u.u = 0; }
     if (u.run) { u.u += dt / (u.q > 3 ? .65 : .9); if (u.total >= 5 && u.u > .5 && u.u - dt < .5) note('psweat', '💧', 700);
-      if (u.u >= 1) { u.u = 0; u.run = false; u.done++; note('pcount', '💪 ' + u.done + ' / ' + u.total); navigator.vibrate?.(5);
-        if (!u.q) { u.done = u.total = 0; u.angry = false; setTimeout(() => { if (!u.q && !u.run) canvas.parentElement?.querySelector('.pcount')?.remove(); }, 1200); } } }
-    if (u.angry) canvas.style.translate = Math.sin(performance.now() / 28) * 3 + 'px'; else canvas.style.translate = '';
+      if (u.u >= 1) { u.u = 0; u.run = false; u.done++; count(); navigator.vibrate?.(5);
+        if (!u.q) setTimeout(() => { if (!u.quit && !u.q && !u.run && performance.now() - u.at >= 4000) { u.done = u.total = 0; u.angry = false; canvas.style.translate = ''; canvas.parentElement?.querySelector('.pcount')?.remove(); } }, 4100); } }
+    if (u.angry) canvas.style.translate = Math.sin(performance.now() / 28) * (u.angry === 'fury' ? 7 : 3) + 'px'; else canvas.style.translate = '';
   }
   const loop = t => {
     st.raf = requestAnimationFrame(loop);
@@ -2910,14 +3034,14 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     const k = st.prev ? Math.min(3, (t - st.prev) / 16.67) : 1;
     if (st.prev) st.slow = st.slow * .92 + (t - st.prev) * .08; st.prev = t;
     if (st.slow > 24 && (st.res > 1.5 || st.shells > 8)) { if (st.res > 1.5) st.res -= .5; else st.shells -= 2; st.slow = 16; }
-    if (!st.held) { st.yaw += (st.vy + (st.auto ? .006 : 0)) * k; st.pitch = Math.max(-.55, Math.min(1.25, st.pitch + st.vx * k)); st.vy *= .94 ** k; st.vx *= .9 ** k; }
+    if (!st.held) { st.yaw += (st.vy + (st.auto ? .006 : 0)) * k; st.pitch = Math.max(-.55, Math.min(1.55, st.pitch + st.vx * k)); st.vy *= .94 ** k; st.vx *= .9 ** k; }
     if (st.zt !== null) { st.zoom += (st.zt - st.zoom) * (1 - .8 ** k); if (Math.abs(st.zt - st.zoom) < .005) { st.zoom = st.zt; st.zt = null; } }
     push(Math.min(.05, k / 60));
     if (!moving() && t - st.drawn < 30) return; st.drawn = t; draw(t);
   };
   const api = { set, draw: () => draw(0), state: st,
-    start() { if (!st.raf && !still) st.raf = requestAnimationFrame(loop); }, stop() { cancelAnimationFrame(st.raf); st.raf = 0; st.prev = st.slow = 0; },
-    reset() { Object.assign(st, { yaw: .55, pitch: .22, zoom: 1, zt: null, vy: 0, vx: 0, held: false }); Object.assign(st.pu, { q: 0, u: 0, b: 0, done: 0, total: 0, run: false, streak: 0, angry: false }); canvas.style.translate = ''; clearNotes(); release?.(); draw(0); } };
+    start() { if (!st.raf && !still) st.raf = requestAnimationFrame(loop); }, stop() { cancelAnimationFrame(st.raf); st.raf = 0; st.prev = st.slow = 0; Object.assign(st.pu, { q: 0, u: 0, b: 0, done: 0, total: 0, run: false, streak: 0, hits: 0, angry: false, quit: false, flex: 0 }); canvas.style.translate = ''; clearNotes(); },
+    reset() { Object.assign(st, { yaw: .55, pitch: .42, zoom: 1, zt: null, vy: 0, vx: 0, held: false }); Object.assign(st.pu, { q: 0, u: 0, b: 0, done: 0, total: 0, run: false, streak: 0, angry: false, quit: false, flex: 0 }); st.free = false; canvas.style.translate = ''; clearNotes(); release?.(); draw(0); } };
   let release = null;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); api.stop(); api.lost = true; });
   canvas.addEventListener('webglcontextrestored', () => { init(); draw(0); if (api.lost) { api.lost = false; api.start(); } });
@@ -2931,7 +3055,7 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     canvas.addEventListener('pointerdown', e => { st.zt = null; canvas.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); st.held = true; st.vy = st.vx = 0; travel = 0; pinch = 0; });
     canvas.addEventListener('pointermove', e => {
       const prev = pts.get(e.pointerId); if (!prev) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 1) { const dx = (e.clientX - prev[0]) * .011, dy = (e.clientY - prev[1]) * .008; travel += Math.abs(dx) + Math.abs(dy); st.yaw += dx; st.pitch = Math.max(-.55, Math.min(1.25, st.pitch + dy)); st.vy = dx * .8; st.vx = dy * .6; st.last = performance.now(); }
+      if (pts.size === 1) { const dx = (e.clientX - prev[0]) * .011, dy = (e.clientY - prev[1]) * .008; travel += Math.abs(dx) + Math.abs(dy); if (travel >= .12) st.free = true; st.yaw += dx; st.pitch = Math.max(-.55, Math.min(1.55, st.pitch + dy)); st.vy = dx * .8; st.vx = dy * .6; st.last = performance.now(); }
       else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(st.zoom * d / pinch); pinch = d; travel = 9; st.vy = st.vx = 0; }
     });
     const up = e => { if (!pts.delete(e.pointerId)) return; pinch = 0; if (pts.size) return; st.held = false; if (performance.now() - (st.last || 0) > 90) st.vy = st.vx = 0;
@@ -4427,8 +4551,9 @@ void main(){
    if(A<.5&&S>1.5&&S<2.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.09,-.04),vec2(.41,.09))-.038));
    if(A<.5&&S>3.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.11,.04),vec2(.39,.04))-.028));
    col=mix(col,ink,c);
-   if(A>1.5){vec2 q=f-vec2(sin(T*23.)*.008,-.67);q.y+=sin(q.x*55.)*.009;float cr=length(q/vec2(1.,.85+.18*sin(T*11.)))-.15;col=mix(col,vec3(.12,.01,.03),aa(cr));col=mix(col,vec3(1.,.4,.45),aa(cr)*aa(length((q-vec2(0,-.1))/vec2(1.5,1))-.06));
-    float tx=abs(x-.28-.025*sin(f.y*13.)),in_=step(f.y,-.37)*smoothstep(-.95,-.78,f.y),fl=pow(.5+.5*sin(f.y*24.+T*9.),4.);
+   if(A>1.5){c=aa(min(seg(vec2(x,f.y),vec2(.36,-.13),vec2(.17,-.22)),seg(vec2(x,f.y),vec2(.36,-.31),vec2(.17,-.22)))-.032);col=mix(col,ink*.5,c);
+    vec2 q=f-vec2(sin(T*31.)*.014,-.6);q.y+=sin(q.x*48.+T*30.)*.01;float cr=length(q/vec2(1.12,1.05+.3*sin(T*14.)))-.19;col=mix(col,vec3(.12,.01,.03),aa(cr));col=mix(col,vec3(1.,.4,.45),aa(cr)*aa(length((q-vec2(0,-.1))/vec2(1.5,1))-.06));
+    float tx=abs(x-.29-.03*sin(f.y*13.+T*7.))-.025,in_=step(f.y,-.27)*smoothstep(-.95,-.78,f.y),fl=pow(.5+.5*sin(f.y*24.+T*9.),4.);
     col=mix(col,vec3(.55,.83,1.)+fl*.4,aa(tx-.075-.028*fl)*in_*.96);}
    else if(A>.5)col=mix(col,vec3(.09,.01,0),aa(abs(length(f-vec2(0,-.68))-.17)-.03)*step(-.6,f.y));
    else if(W>.5)col=mix(col,vec3(.08,.02,.01),aa(length((f-vec2(0,-.5))/vec2(1,1.25))-.085));
@@ -4475,30 +4600,48 @@ function shot(t,level=0,mood=''){
   const key=t+'|'+Math.min(24,level)+mood;
   if(!shots.has(key)){
     if(!stillCv){ stillCv=document.createElement('canvas'); stillCv.width=stillCv.height=720; still=rig(stillCv); }
-    if(still){ still(t,level,-.18,.04,1.3,mood==='sleep'?-1:mood==='wake'?1.3:mood==='angry'?.68:mood==='cry'?1.15:1,mood==='wake'?1:0,0,mood==='cry'?2:mood==='angry'?1:0); shots.set(key,stillCv.toDataURL()); }
+    if(still){ still(t,level,-.18,.04,1.3,mood==='sleep'?-1:mood==='wake'?1.3:mood==='angry'?.68:mood==='cry'?0:1,mood==='wake'?1:0,0,mood==='cry'?2:mood==='angry'?1:0); shots.set(key,stillCv.toDataURL()); }
     else shots.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flameSvgArt(t,level)));
   }
   return shots.get(key);
 }
 const flameArt=(t,level=0)=>'<img class="ff" alt="" draggable="false" src="'+shot(t,level)+'">';
-// réveils d'affilée (moins de 10 s entre deux) : 3e « tais-toi », 4e et 5e colère muette, 6e larmes
-const poked={n:0,at:0,until:0};
-function poke(){ const now=Date.now(); if(now<poked.until)return 'sob'; poked.n=now-poked.at<10000?poked.n+1:1; poked.at=now; if(poked.n<6)return poked.n<3?'wake':poked.n<4?'shout':'angry'; poked.n=0; poked.until=now+5200; return 'cry'; }
+// touches d'affilée (moins de 4 s entre deux) : 5e « tais-toi », 10e larmes, 15e insulte
+const poked={n:0,at:0,until:0,where:null};
+function poke(){ const now=Date.now(); if(now-poked.at>=4000||poked.where!==chatWith){ poked.n=0; poked.until=0; } poked.where=chatWith; poked.at=now; const n=++poked.n;
+  if(n>=15){ poked.n=0; poked.until=0; return 'fury'; }
+  if(n===10){ poked.until=now+4000; return 'cry'; }
+  if(now<poked.until)return 'sob';
+  return n<5?'wake':n===5?'shout':'angry'; }
+let crier=null;
+function hush(){ document.querySelectorAll('.tear').forEach(t=>t.remove()); try{crier?.disconnect();}catch{} crier=null; }
 function tears(anchor){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const r=anchor.getBoundingClientRect(), big=r.height>150, z=big?1:.45;
-  for(let i=0;i<60;i++){ const d=document.createElement('i'), side=i%2?1:-1; d.className='tear'; d.style.cssText=`left:${r.left+r.width/2+side*r.width*(big?.09:.16)}px;top:${r.top+r.height*.6}px;width:${17*z}px;height:${17*z}px`; document.body.append(d);
-    d.animate([{transform:'rotate(45deg) scale(.4)',translate:'0 0',opacity:0},{opacity:1,offset:.15},{transform:'rotate(45deg) scale(1)',translate:`${side*(25+i%7*14)*z}px ${(70+i%4*35)*z}px`,opacity:0}],{duration:950,delay:i*70,easing:'cubic-bezier(.4,0,.8,.6)',fill:'both'}).onfinish=()=>d.remove(); }
+  for(let i=0;i<240;i++){ const d=document.createElement('i'), side=i%2?1:-1, size=(10+i*7%15)*z, far=(30+i*37%120)*z; d.className='tear';
+    d.style.cssText=`left:${r.left+r.width/2+side*r.width*(big?.11:.17)-size/2}px;top:${r.top+r.height*.58}px;width:${size}px;height:${size}px`; document.body.append(d);
+    d.animate([{transform:'rotate(45deg) scale(.4)',translate:'0 0',opacity:0},{opacity:1,offset:.1},{translate:`${side*far*.6}px ${-(15+i*13%60)*z}px`,offset:.35},{transform:'rotate(45deg) scale(1)',translate:`${side*far}px ${(90+i*29%150)*z}px`,opacity:0}],{duration:850,delay:i*16,easing:'ease-in',fill:'both'}).onfinish=()=>d.remove(); }
 }
-function grumble(anchor,sad){
+let ac=null;
+function wail(){ try{ ac||=new (window.AudioContext||window.webkitAudioContext)(); ac.resume();
+  const out=ac.createGain(), band=ac.createBiquadFilter(), t=ac.currentTime; band.type='bandpass'; band.frequency.value=1150; band.Q.value=1.1; band.connect(out); out.gain.value=.16; out.connect(ac.destination); crier=out;
+  for(let i=0;i<6;i++){ const o=ac.createOscillator(), g=ac.createGain(), v=ac.createOscillator(), depth=ac.createGain(), at=t+i*.66; o.type='sawtooth'; v.frequency.value=8; depth.gain.value=22; v.connect(depth).connect(o.frequency);
+    o.frequency.setValueAtTime(430,at); o.frequency.linearRampToValueAtTime(690-i%2*60,at+.18); o.frequency.exponentialRampToValueAtTime(340,at+.58);
+    g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(1,at+.07); g.gain.setValueAtTime(1,at+.38); g.gain.linearRampToValueAtTime(0,at+.6);
+    o.connect(g).connect(band); o.start(at); v.start(at); o.stop(at+.62); v.stop(at+.62); }
+}catch{} }
+// grosse crise de larmes : sanglots, fontaines et cris, sans un mot
+function weep(el,box){ hush(); sob(el); tears(box); wail(); navigator.vibrate?.([120,60,120,60,120,60,200,80,200]); }
+function grumble(anchor,kind){
+  const fury=kind==='fury'; if(fury)hush();
   document.querySelector('.grr')?.remove();
-  const b=document.createElement('div'), r=anchor.getBoundingClientRect(); b.className=sad?'grr sad':'grr'; b.setAttribute('role','status'); b.textContent=sad?'Arrête de m’embêter… ça se fait pas':'Tais-toi, laisse-moi dormir ! 💢'; if(sad){ const e=document.createElement('span'); e.textContent='😭😭😭'; b.append(e); } document.body.append(b);
+  const b=document.createElement('div'), r=anchor.getBoundingClientRect(); b.className=fury?'grr fury':'grr'; b.setAttribute('role','status'); b.textContent=fury?'JE VAIS TE CRAMER LES SOURCILS, ESPÈCE D’ABRUTI ! 🤬':'Tais-toi, laisse-moi dormir ! 💢'; document.body.append(b);
   const w=b.offsetWidth, h=b.offsetHeight, x=Math.max(10,Math.min(innerWidth-w-10,r.left+r.width/2-w/2)), big=r.height>150, below=!big&&r.top<h+70;
   b.style.left=x+'px'; b.style.top=(big?r.top+8:below?r.bottom+10:r.top-h-10)+'px'; b.classList.toggle('below',below);
   b.style.setProperty('--tail',Math.max(18,Math.min(w-18,r.left+r.width/2-x))+'px');
-  navigator.vibrate?.([40,50,40,50,90]); setTimeout(()=>b.remove(),sad?5000:3400);
+  navigator.vibrate?.([40,50,40,50,90]); setTimeout(()=>b.remove(),3400);
 }
-const sob=el=>{ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate([{transform:'none'},{transform:'translateY(7px) scale(.93,.88)',offset:.3},{transform:'translateY(3px) scale(.95,.92)',offset:.5},{transform:'translateY(8px) scale(.92,.87)',offset:.7},{transform:'none'}],{duration:1300,iterations:4,easing:'ease-in-out'}); };
+const sob=el=>{ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate([{transform:'none'},{transform:'translateY(7px) scale(.93,.88)',offset:.3},{transform:'translateY(3px) scale(.95,.92)',offset:.5},{transform:'translateY(8px) scale(.92,.87) rotate(5deg)',offset:.7},{transform:'none'}],{duration:420,iterations:11,easing:'ease-in-out'}); };
 const shake=el=>{ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate([0,-9,9,-8,8,-5,5,0].map(x=>({transform:`translateX(${x}px) rotate(${x/3}deg)`})),{duration:650,iterations:2}); };
 function flame3d(box){
   const cv=document.createElement('canvas'), wait=document.createElement('span'); box.textContent=''; box.append(cv,wait);
@@ -4508,7 +4651,7 @@ function flame3d(box){
   requestAnimationFrame(()=>setTimeout(()=>{ draw=rig(cv); pending=false; wait.remove(); if(!draw)box.innerHTML=flameSvgArt(t,level); },30));
   let moveAt=0,t=0,level=0,yaw=0,pitch=.04,speed=0,raf=0,last=0,drag=null,moved=0,tapped=0,scale=1,slow=0,woke=-1e9,mad=-1e9,hurt=false;
   // dort par défaut ; au toucher : sursaut, yeux grands ouverts environ 3 s, puis il se rendort
-  const face=now=>{ if(now-mad<(hurt?5200:3600))return hurt?[1.15,0,2]:[.68,0,1]; const a=now-woke, soft=x=>x*x*(3-2*x); if(a>4400)return [-1,0];
+  const face=now=>{ if(now-mad<(hurt?5200:3600))return hurt?[0,0,2]:[.68,0,1]; const a=now-woke, soft=x=>x*x*(3-2*x); if(a>4400)return [-1,0];
     const open=a<140?1.35*soft(a/140):a<700?1.35:a<1000?1.35-.35*soft((a-700)/300):a<3100?((a-2000)%900>0&&(a-2000)%900<150&&a>2000?Math.abs((a-2000)%900-75)/75:1):1-soft((a-3100)/1300);
     return [Math.max(0,open),a<1200||t===0||t===4?1:0]; };
   const loop=now=>{ raf=requestAnimationFrame(loop); const dt=now-last; if((dt<32&&!drag&&now-woke>4500)||document.documentElement.matches('.sliding,.paging'))return; last=now;
@@ -4523,11 +4666,11 @@ function flame3d(box){
   cv.onpointerup=e=>{ if(!drag||e.pointerId!==drag[2])return; drag=null; if(e.timeStamp-moveAt>90)speed=0; if(moved>8)return; speed=0; const now=Date.now();
     if(now-tapped<320){ yaw=0; pitch=.04; } tapped=now; navigator.vibrate?.(8);
     const k=poke(); if(k==='sob')return; woke=performance.now(); document.querySelector('.grr')?.remove(); cv.getAnimations().forEach(a=>a.cancel());
-    if(k!=='wake'){ mad=woke; hurt=k==='cry'; if(hurt){ sob(cv); tears(box); grumble(box,true); } else { shake(cv); if(k==='shout')grumble(box); } return; }
+    if(k!=='wake'){ mad=woke; hurt=k==='cry'; if(hurt){ weep(cv,box); } else { shake(cv); if(k==='shout'||k==='fury')grumble(box,k); } return; }
     mad=-1e9; if(!matchMedia('(prefers-reduced-motion:reduce)').matches)cv.animate([{transform:'none'},{transform:'scale(1.12,.86)',offset:.1},{transform:'translateY(-30px) scale(.92,1.12)',offset:.32},{transform:'translateY(-24px) rotate(-4deg)',offset:.45},{transform:'translateY(0) scale(1.09,.9) rotate(3deg)',offset:.68},{transform:'translateY(-6px) scale(.98,1.03) rotate(-1deg)',offset:.84},{transform:'none'}],{duration:900,easing:'cubic-bezier(.3,.6,.3,1)'}); };
   cv.onpointercancel=cv.onlostpointercapture=e=>{ if(drag&&e.pointerId===drag[2])drag=null; };
   return { set(n,l=0){ if(n!==t){ yaw=0; speed=.22; } t=n; level=l; if(!draw&&!pending)box.innerHTML=flameSvgArt(n,l); },
-    start(){ if(!raf&&(draw||pending))raf=requestAnimationFrame(loop); }, stop(){ cancelAnimationFrame(raf); raf=0; woke=mad=-1e9; document.querySelector('.grr')?.remove(); } };
+    start(){ if(!raf&&(draw||pending))raf=requestAnimationFrame(loop); }, stop(){ hush(); cancelAnimationFrame(raf); raf=0; woke=mad=-1e9; poked.n=poked.until=0; document.querySelector('.grr')?.remove(); } };
 }
 // ── affichage ──
 function fireThumb(tier, level){
@@ -4542,8 +4685,8 @@ function sleeper(tier, level){
     document.querySelector('.grr')?.remove(); img.getAnimations().forEach(a => a.cancel());
     img.src = shot(tier, level, k === 'cry' ? 'cry' : k === 'wake' ? 'wake' : 'angry'); wrap.classList.remove('awake'); void wrap.offsetWidth;
     if (k === 'wake') wrap.classList.add('awake');
-    else if (k === 'cry') { sob(img); tears(wrap); grumble(wrap, true); }
-    else { shake(img); if (k === 'shout') grumble(wrap); }
+    else if (k === 'cry') { weep(img, wrap); }
+    else { shake(img); if (k === 'shout' || k === 'fury') grumble(wrap, k); }
     timer = setTimeout(() => { wrap.classList.remove('awake'); img.src = shot(tier, level, 'sleep'); }, k === 'cry' ? 5400 : 3700);
   };
   return wrap;
@@ -5283,7 +5426,8 @@ async function loadDetector(){
   const lib = await import(POSE + '/vision_bundle.mjs'), files = await lib.FilesetResolver.forVisionTasks(POSE + '/wasm');
   return lib.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1 });
 }
-function openCam(room){
+function openCam(room, punish = false){
+  cam.punish = punish;
   Object.assign(cam, { room, started: false, readySince: null, run: false, spent: 0, counter: repCounter(), t0: null, result: null, last: -1 });
   cq('cam').hidden = false; document.documentElement.classList.add('petting');
   cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true; cq('camdenied').hidden = true;
@@ -5313,7 +5457,7 @@ async function startCam(){
     const detector = cam.detector || await loadDetector();
     cam.detector = detector;
     if (stale()) return;
-    cq('camload').hidden = true; cq('camend').disabled = false; cq('camnum').textContent = '0'; resume(); loop();
+    cq('camload').hidden = true; cq('camend').disabled = false; cq('camnum').textContent = camShown(0); resume(); loop();
   } catch (e) {
     if (stale()) return;
     if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') camPanel('', true);
@@ -5349,14 +5493,35 @@ function loop(){
     else cam.readySince = null;
     const held = cam.readySince && now - cam.readySince > 600;
     if (held) { cam.started = true; cam.counter.go = true; cam.counter.count = 0; cam.counter.restart(); cam.t0 = null; cam.spent = 0; cq('camready').hidden = true; }
-    else { cq('camnum').textContent = ''; cq('camready').hidden = !s.ready; cq('camwhy').textContent = s.ready ? 'Restez en position.' : (s.issue || 'Mettez-vous en position de pompe, bras tendus.'); cq('knees').hidden = true; return; }
+    else { cq('camnum').textContent = cam.punish ? camShown(0) : ''; cq('camready').hidden = !s.ready; cq('camwhy').textContent = s.ready ? 'Restez en position.' : (s.issue || 'Mettez-vous en position de pompe, bras tendus.'); cq('knees').hidden = true; return; }
   }
   if (s.startAt == null) { if (!s.count) cam.t0 = null; }
   else cam.t0 ??= s.startAt;
   paintClock(now);
-  cq('camnum').textContent = s.count; cq('camwhy').textContent = s.why || (s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
+  cq('camnum').textContent = camShown(s.count); cq('camwhy').textContent = s.why || (s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
+  keepPunition();
 }
+// mode punition : le total repart de ce qui est déjà fait, et chaque pompe est enregistrée tout de suite
+const camShown = n => cam.punish ? Math.min(punition.GOAL, cam.base + n) + ' / ' + punition.GOAL : n;
+function keepPunition(){
+  const p = punition.get(); if (!cam.punish || !p) return;
+  const done = Math.min(punition.GOAL, cam.base + cam.counter.count), dur = cam.baseDur + Math.floor(chronoMs(performance.now()) / 1000);
+  if (done > p.done) punition.save({ done, dur });
+  if (done >= punition.GOAL) closeCam();
+}
+function validatePunition(){
+  const p = punition.get(), n = punition.GOAL, id = 'cpun' + Date.now().toString(36), dur = Math.max(n, p.dur || 0);
+  P.add(id, n, dur); register({ id, n, dur, day: flameDay(Date.now()), ms: Date.now() });   // comptées comme de vraies pompes certifiées
+  punition.save({ warn: true });
+}
+document.getElementById('pun-go').onclick = () => {
+  const p = punition.get(); if (!p) return punition.end();
+  if (p.warn) return punition.end();
+  if (p.done >= punition.GOAL) return validatePunition();
+  cam.base = p.done; cam.baseDur = p.dur || 0; openCam(null, true);
+};
 function finishCam(){
+  if (cam.punish) { keepPunition(); return closeCam(); }
   pause(); const n = Math.min(200, cam.counter.count), dur = Math.max(n, Math.floor(cam.spent / 1000)), now = new Date();
   stopCam(); cq('camlive').hidden = true;
   if (!n) { camPanel(); return say('Aucune pompe complète détectée.'); }
@@ -5999,7 +6164,7 @@ const ackPrefs = out => { if (out?.prefs) try { localStorage.setItem('pompesPush
   const PAGES = [['fpet', 'fpclose'], ['pm', 'pmclose'], ['ncenter', 'nclose'], ['give', 'gclose'], ['pick', 'pickback'], ['cview', 'cclose'], ['pview', 'pclose'], ['info', 'iback'], ['chat', 'cback'], ['view', 'back']];
   const shown = el => el && !el.closest('[hidden]');
   const skip = el => {
-    if (el.closest('input,textarea,select,canvas,video,#cbig,#composer,#recbar,dialog,#cam,#velo,#pop,#gmore')) return true;
+    if (el.closest('input,textarea,select,canvas,video,#cbig,#composer,#recbar,dialog,#punish,#cam,#velo,#pop,#gmore')) return true;
     if (el.closest('.nfront')?.style.transform) return true;      // ligne ouverte : elle se referme d’abord
     for (; el && el !== document.body; el = el.parentElement)     // bande horizontale : elle garde son geste
       if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
