@@ -970,7 +970,7 @@ window.punition = (() => {
     $('pun-progress').hidden = warn;
     $('pun-n').textContent = state.done + ' / ' + GOAL;
     $('pun-bar').style.width = state.done / GOAL * 100 + '%';
-    $('pun-go').textContent = warn ? 'Promis, je ne recommence pas' : full ? 'Valider mes 30 pompes' : state.done ? 'Continuer mes pompes (encore ' + (GOAL - state.done) + ')' : 'Faire mes pompes certifiées';
+    $('pun-go').textContent = warn ? 'Promis, je ne recommence pas' : full ? 'Valider mes 30 pompes' : state.done ? 'Continuer mes pompes (encore ' + (GOAL - state.done) + ')' : 'Faire mes 30 pompes';
   }
   const api = {
     GOAL, get: () => state,
@@ -1743,7 +1743,7 @@ window.pompes = {
   iso, dayNumber, validated, doneFor, MAX, START, buildCalendar, paintCells,
   entries: () => entries,
   total: () => sum(counted(entries, iso())),
-  add(id, n, dur){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now(), ...(dur ? { s: dur } : {}) }; save(); },
+  add(id, n, dur, kind){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now(), ...(dur ? { s: dur } : {}), ...(kind ? { k: kind } : {}) }; save(); },
   merge(remote){ const next = merge(entries, remote); if (JSON.stringify(next) !== JSON.stringify(entries)) { entries = next; writeLocal(); render(); } },
   replace(next){ entries = next; writeLocal(); render(); }
 };
@@ -3016,15 +3016,16 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
   const clearNotes = () => canvas.parentElement?.querySelectorAll('.psay,.pcount,.psweat').forEach(n => n.remove());
   const say = (face, text, cls, ms = 4200) => { const n = note('psay', text, ms), f = document.createElement('span'); f.textContent = face; n.prepend(f); n.classList.add(cls); };
   // d’affilée = moins de 4 s entre deux touches (un tap par seconde compte aussi)
-  const taunt = () => { say('😛', 'J’arrête les pompes. Tu vas faire quoi ?', 'quit', 0); };
-  const tap = () => { const u = st.pu, now = performance.now(); u.hits = now - u.at < 4000 ? (u.hits || 0) + 1 : 1;
-    if (u.hits >= 30 && canvas.id === 'pbig') { u.hits = 0; dispatchEvent(new Event('pet-abuse')); return; }
-    if (u.quit) { u.at = now; navigator.vibrate?.(8); taunt(); return; } if (now - u.at >= 4000) { u.streak = 0; u.done = u.total = 0; u.angry = false; }
+  const taunt = () => say('😛', 'Je fais pas les pompes, tu vas faire quoi ?', 'quit');
+  const tap = () => { const u = st.pu, now = performance.now();
+    if (window.punition?.get()) return;                          // punition en cours : plus aucun appui compté
+    if (now - u.at >= 4000) { u.streak = 0; u.done = u.total = 0; u.angry = false; }
     u.streak++; u.at = now; u.q++; u.total++; navigator.vibrate?.(8);
     if (u.streak === 5) say('😮‍💨', 'Oh, j’en ai marre là… c’est bon !', 'tired');
     if (u.streak === 10) { say('😡', 'Mais arrête de t’amuser avec moi ! Va les faire toi-même, tes pompes !', 'mad'); u.angry = true; navigator.vibrate?.([40, 50, 40, 50, 90]); }
     if (u.streak === 15) { say('🤬', st.insult || 'Tu vas me lâcher, oui ?!', 'fury'); u.angry = 'fury'; navigator.vibrate?.([90, 40, 90, 40, 200]); }
-    if (u.streak === 20) { Object.assign(u, { quit: true, q: 0, run: false, u: 0, angry: false, streak: 20 }); st.free = false; canvas.style.translate = ''; canvas.parentElement?.querySelector('.pcount')?.remove(); taunt(); return; }
+    if (u.streak === 20) taunt();                                // une seule fois : le compteur continue
+    if (u.streak >= 30 && canvas.id === 'pbig') { u.done = u.total = 30; count(); dispatchEvent(new Event('pet-abuse')); return; }
     count(); };
   const count = () => note('pcount', st.pu.done + ' / ' + st.pu.total);
   function push(dt) {
@@ -6405,8 +6406,8 @@ function keepPunition(){
   if (done >= punition.GOAL) closeCam();
 }
 function validatePunition(){
-  const p = punition.get(), n = punition.GOAL, id = 'cpun' + Date.now().toString(36), dur = Math.max(n, p.dur || 0);
-  P.add(id, n, dur); register({ id, n, dur, day: flameDay(Date.now()), ms: Date.now() });   // comptées comme de vraies pompes certifiées
+  const p = punition.get(), n = punition.GOAL, id = 'pun' + Date.now().toString(36), dur = Math.max(n, p.dur || 0);
+  P.add(id, n, dur, 'punition');   // suivi personnel uniquement : jamais dans le registre certs, donc jamais envoyable
   punition.save({ warn: true });
 }
 document.getElementById('pun-go').onclick = () => {
@@ -6449,6 +6450,8 @@ const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d;
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const pendKey = () => 'pompesRegistre_' + user.uid, planKey = () => 'pompesPlan_' + user.uid;
 const restOf = c => Math.max(0, c.n - c.sent);
+const isPun = id => /^c?pun/.test(id);   // pompes de punition : personnelles à vie
+function getPlan(){ const p = lsGet(planKey(), null); if (p && isPun(p.sid)) { lsSet(planKey(), null); return null; } return p; }
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // parts égales ; les unités en trop tournent d'un envoi à l'autre pour ne favoriser personne
@@ -6461,19 +6464,19 @@ function splitEven(total, keys, turn){
 
 // historique personnel : toujours avec le temps, même pour les séances réparties
 function paintHist(){
-  const all = new Map(Object.entries(window.pompes.entries()).filter(([id, e]) => id[0] === 'c' && e.n > 0).map(([id, e]) => [id, { n: e.n, dur: e.s, ms: e.t }]));
+  const all = new Map(Object.entries(window.pompes.entries()).filter(([id, e]) => (id[0] === 'c' || isPun(id)) && e.n > 0).map(([id, e]) => [id, { id, n: e.n, dur: e.s, ms: e.t }]));
   if (user) for (const c of ledger) all.set(c.id, c);
   const box = gq('histlist'), list = [...all.values()].sort((a, b) => b.ms - a.ms);
   box.textContent = '';
   if (!list.length) return box.append(el('p', 'foot', 'Ta première séance certifiée apparaîtra ici.'));
   for (const c of list) { const row = el('div', 'hrow');
-    row.append(el('b', '', fmtN(c.n) + (c.n > 1 ? ' pompes certifiées' : ' pompe certifiée') + (c.dur > 0 ? ' en ' + durText(c.dur) : '')), el('small', '', new Date(c.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + new Date(c.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
+    row.append(el('b', '', fmtN(c.n) + (isPun(c.id) ? ' pompes de punition (personnelles)' : c.n > 1 ? ' pompes certifiées' : ' pompe certifiée') + (c.dur > 0 ? ' en ' + durText(c.dur) : '')), el('small', '', new Date(c.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + new Date(c.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
     box.append(row); }
 }
 gq('histrow').addEventListener('click', paintHist);
 // enregistre la séance au serveur ; reste sur le téléphone tant que ce n'est pas confirmé
 function register(s){
-  if (!user) return;
+  if (!user || isPun(s.id)) return;
   lsSet(pendKey(), [...lsGet(pendKey(), []).filter(x => x.id !== s.id), s]);
   return registerPending();
 }
@@ -6482,6 +6485,7 @@ function registerPending(){
   if (!user || !fs) return;
   return registering ||= (async () => {
     for (const s of lsGet(pendKey(), [])) {
+      if (isPun(s.id)) { lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id)); continue; }
       try {
         const ref = fs.doc(db, 'certs', s.id);
         if (!(await fs.getDoc(ref).then(d => d.exists(), () => false))) await fs.setDoc(ref, { uid: user.uid, n: s.n, dur: s.dur, day: s.day, at: fs.serverTimestamp(), sent: 0 });
@@ -6496,7 +6500,7 @@ function ledgerStart(){
   ledgerStop?.(); ledgerStop = null; ledger = []; closeGive(); paintRest();
   if (!user) return;
   ledgerStop = fs.onSnapshot(fs.query(fs.collection(db, 'certs'), fs.where('uid', '==', user.uid)), snap => {
-    ledger = snap.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).filter(c => Number.isInteger(c.sent))
+    ledger = snap.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).filter(c => Number.isInteger(c.sent) && !isPun(c.id))
       .map(c => ({ id: c.id, n: c.n, sent: c.sent, dur: c.dur, day: c.day, ms: c.at?.toMillis ? c.at.toMillis() : +c.at || Date.now() })).sort((a, b) => b.ms - a.ms);
     paintRest(); if (give && !giving) paintGive();
   }, () => {});
@@ -6504,7 +6508,7 @@ function ledgerStart(){
 }
 addEventListener('online', () => registerPending());
 function paintRest(){
-  const total = ledger.reduce((t, c) => t + restOf(c), 0), plan = user && lsGet(planKey(), null);
+  const total = ledger.reduce((t, c) => t + restOf(c), 0), plan = user && getPlan();
   for (const b of document.querySelectorAll('.restbtn')) {
     b.hidden = !total && !plan;
     b.textContent = plan ? '⏳ Un envoi est à terminer' : '🏅 ' + fmtN(total) + ' pompe' + (total > 1 ? 's certifiées' : ' certifiée') + ' à envoyer';
@@ -6544,6 +6548,7 @@ function paintMore(){
 
 // ── envoi d'une part : tout ou rien ──
 async function sendPart(sid, id, n, lot){
+  if (isPun(sid)) throw new Error('punition');
   const [kind, rid] = pathOf(id), aid = sid + '-' + lot, today = flameDay(Date.now());
   const led = fs.doc(db, 'certs', sid), att = fs.doc(db, kind, rid, 'certs', aid), msg = fs.doc(db, kind, rid, 'messages', aid), mark = fs.doc(db, kind, rid, 'days', today + '_' + user.uid);
   const proof = isGroup(id) ? 0 : proofDay(id);
@@ -6560,7 +6565,7 @@ async function sendPart(sid, id, n, lot){
 }
 // le plan reste sur le téléphone jusqu'à la dernière part : une coupure ou une actualisation ne double rien
 async function runPlan(){
-  const plan = lsGet(planKey(), null); if (!plan || giving) return;
+  const plan = getPlan(); if (!plan || giving) return;
   giving = true; paintGive(); let error = '';
   for (const p of plan.parts) {
     if (p.done) continue;
@@ -6576,8 +6581,8 @@ async function runPlan(){
 // ── écran ──
 function openGive(sid, room){
   if (!user) return say('Connecte-toi dans « Amis » pour envoyer tes pompes.');
-  if (!sid) return;
-  const plan = lsGet(planKey(), null);
+  if (!sid || isPun(sid)) return;
+  const plan = getPlan();
   give = { sid: plan?.sid || sid, step: plan ? 'retry' : 'pick', sel: new Set(), extra: new Set(), seen: new Set(), lock: new Set(), qty: {}, preset: room, error: plan ? 'Cet envoi n’est pas terminé.' : '' };
   gq('give').hidden = false; document.documentElement.classList.add('giving'); gq('gscroll').scrollTop = 0; registerPending(); paintGive(); fitGive();
   gq('give').classList.add('enter'); setTimeout(() => gq('give').classList.remove('enter'), 800);
@@ -6642,7 +6647,7 @@ function paintTotals(){
 // un seul geste : le plan est écrit puis exécuté ; identifiants fixes, donc jamais deux fois
 function sendNow(){
   const c = current_();
-  if (!c || giving || lsGet(planKey(), null) || !spent() || spent() > restOf(c)) return;
+  if (!c || giving || getPlan() || !spent() || spent() > restOf(c)) return;
   document.activeElement?.blur();
   const lot = newId('e'), parts = [...give.sel].filter(k => give.qty[k] > 0).sort((a, b) => noFlame(a) - noFlame(b));
   lsSet(planKey(), { sid: c.id, parts: parts.map(k => ({ room: k, n: give.qty[k], lot: give.qty[k] < c.n ? lot + '-r' : lot, done: false })) });
@@ -6659,7 +6664,7 @@ function paintGive(){
   const c = current_(), body = gq('glist'), foot = gq('gfoot'); body.textContent = ''; foot.textContent = '';
   const action = (text, run, id = 'gmain') => { const b = btn('gmain', text, run); b.id = id; return b; };
   if (give.step === 'retry') {
-    const plan = lsGet(planKey(), null); if (!plan) { give.step = 'pick'; return paintGive(); }
+    const plan = getPlan(); if (!plan) { give.step = 'pick'; return paintGive(); }
     const busy = giving || give.sending;
     body.append(el('h2', '', busy ? 'Envoi en cours…' : 'Envoi à terminer'), el('p', 'warn', busy ? '' : give.error),
       ...plan.parts.map(p => { const r = el('div', 'gline'); r.append(el('b', '', roomName(p.room)), el('span', '', fmtN(p.n) + (p.done ? ' ✓' : ' · en attente'))); return r; }));
