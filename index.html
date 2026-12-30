@@ -982,7 +982,7 @@ window.punition = (() => {
     GOAL, get: () => state,
     save(change) { state = { ...state, ...change }; store(); paint(); },
     end() { state = null; store(); lock(false); },
-    start() { if (state) return; state = { done: 0, dur: 0 }; store(); show(); }
+    start() { if (state) return; state = { id: 'pun' + Date.now().toString(36), done: 0, dur: 0 }; store(); show(); }
   };
   function show() { paint(); lock(true); navigator.vibrate?.([200, 80, 200, 80, 400]); }
   addEventListener('pet-abuse', () => { document.getElementById('pclose')?.click(); api.start(); });
@@ -1431,6 +1431,8 @@ function counted(entries, today){
   return Object.entries(entries).filter(([, e]) => e.n > 0 && (today >= START ? e.d >= START : true));
 }
 const sum = list => list.reduce((s, [, e]) => s + e.n, 0);
+// certifiées : séances filmées (« c… ») et punition du compagnon (« pun… », jamais distribuable)
+const isCert = id => /^(c|pun)/.test(id);
 </script>
 
 <script>
@@ -1490,7 +1492,7 @@ function showCount(node, value){
   node.classList.remove('bump'); void node.offsetWidth; node.classList.add('bump');
 }
 function paintDaily(list, today){
-  const mine = list.filter(([, e]) => e.d === today), all = sum(mine), cert = sum(mine.filter(([id]) => id[0] === 'c'));
+  const mine = list.filter(([, e]) => e.d === today), all = sum(mine), cert = sum(mine.filter(([id]) => isCert(id)));
   shownDay = today;
   showCount($('dtotal'), all); showCount($('dcert'), cert);
 }
@@ -1745,7 +1747,7 @@ connect();
 setInterval(() => { if (iso() !== shownDay) render(); }, 5000);   // minuit : les compteurs du jour repartent de zéro
 // Passerelle pour la rubrique Amis
 window.pompes = {
-  iso, dayNumber, validated, doneFor, MAX, START, buildCalendar, paintCells,
+  iso, dayNumber, validated, doneFor, isCert, MAX, START, buildCalendar, paintCells,
   entries: () => entries,
   total: () => sum(counted(entries, iso())),
   add(id, n, dur, kind){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now(), ...(dur ? { s: dur } : {}), ...(kind ? { k: kind } : {}) }; save(); },
@@ -3677,7 +3679,7 @@ function watchFriends(){
 const same = (a, b) => JSON.stringify(Object.keys(a).sort().map(k => [k, a[k].n])) === JSON.stringify(Object.keys(b).sort().map(k => [k, b[k].n]));
 let sentExtra = '';
 function publishExtra(){
-  const today = P.iso(), cert = Math.min(P.MAX, Object.entries(P.entries()).reduce((t, [id, e]) => t + (id[0] === 'c' && e.n > 0 && (today < P.START || e.d >= P.START) ? e.n : 0), 0));
+  const today = P.iso(), cert = Math.min(P.MAX, Object.entries(P.entries()).reduce((t, [id, e]) => t + (P.isCert(id) && e.n > 0 && (today < P.START || e.d >= P.START) ? e.n : 0), 0));
   const c = P.pet.get(), pet = c.cat ? { cat: c.cat, sp: c.sp, skin: c.skin || '', acc: c.acc || '', name: c.name || '', f: P.three.flames() } : null;
   const extra = pet ? { cert, pet } : { cert }, key = JSON.stringify([user.uid, cert, pet]);
   // un seul essai par valeur : un refus de la base ne doit pas boucler
@@ -6741,8 +6743,9 @@ function keepPunition(){
   if (done >= punition.GOAL) closeCam();
 }
 function validatePunition(){
-  const p = punition.get(), n = punition.GOAL, id = 'pun' + Date.now().toString(36), dur = Math.max(n, p.dur || 0);
-  P.add(id, n, dur, 'punition');   // suivi personnel uniquement : jamais dans le registre certs, donc jamais envoyable
+  const p = punition.get(), n = punition.GOAL, id = p.id || 'pun' + Date.now().toString(36), dur = Math.max(n, p.dur || 0);
+  if (!p.id) punition.save({ id });   // identifiant fixe : une punition = un seul enregistrement
+  P.add(id, n, dur, 'punition');   // certifiées dans le suivi personnel : jamais dans le registre certs, donc jamais envoyable
   punition.save({ warn: true });
 }
 document.getElementById('pun-go').onclick = () => {
@@ -6807,7 +6810,7 @@ function histItems(){
   return [...all.values()].sort((a, b) => b.ms - a.ms);
 }
 function paintHist(){
-  const box = gq('histlist'), list = histItems(), isCert = c => c.id[0] === 'c' || isPun(c.id);
+  const box = gq('histlist'), list = histItems(), isCert = c => window.pompes.isCert(c.id);
   const groupsOf = { norm: list.filter(c => !isCert(c)), cert: list.filter(isCert) };
   box.textContent = '';
   const tabs = el('div', 'htabs'); tabs.setAttribute('role', 'tablist');
@@ -6823,8 +6826,8 @@ function paintHist(){
   for (const c of shown) {
     const when = new Date(c.ms), day = when.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }), time = when.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const row = el('div', 'hrow'), info = el('div'), del = btn('hdel', '', () => askErase(c));
-    info.append(el('b', '', fmtN(c.n) + (c.n > 1 ? ' pompes' : ' pompe') + (isPun(c.id) ? ' de punition' : '')),
-      el('small', '', day + ' à ' + time + (c.dur > 0 ? ' · ' + durText(c.dur) : '')));
+    info.append(el('b', '', fmtN(c.n) + (c.n > 1 ? ' pompes' : ' pompe') ),
+      el('small', '', (isPun(c.id) ? 'Punition du compagnon · ' : '') + day + ' à ' + time + (c.dur > 0 ? ' · ' + durText(c.dur) : '')));
     del.setAttribute('aria-label', 'Supprimer ' + fmtN(c.n) + (c.n > 1 ? ' pompes' : ' pompe') + ' du ' + day + ' à ' + time);
     del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
     row.append(el('i', 'hdot ' + (isCert(c) ? 'cert' : 'norm'), isCert(c) ? '✓' : '+'), info, del); rows.append(row);
