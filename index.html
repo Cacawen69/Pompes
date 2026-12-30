@@ -547,7 +547,8 @@ html body #chat .mx button.mxread{display:flex;align-items:center;gap:3px;backgr
 @media (prefers-reduced-motion:reduce){.rxbar,.rxsheet{animation:none}}
 #cstagebox #cbig{display:flex;justify-content:center;align-items:center;width:100%;height:320px;cursor:pointer;touch-action:manipulation}
 #cbig canvas,#cbig .ff{width:320px;height:320px;max-width:100%;object-fit:contain}
-#cbody .tiers{grid-template-columns:repeat(5,1fr);gap:4px}
+#cbody .tiers{grid-template-columns:repeat(4,1fr);gap:8px 4px}
+.t5{--f1:#fff;--f2:#5fe3ff;--f3:#2356c9}.t6{--f1:#fff27a;--f2:#ff4a0c;--f3:#8c0030}
 #cbody .tier .orb .ff{width:100%;height:100%}
 #cbody .tier.lock .orb{filter:grayscale(1);opacity:.45}
 #cbody .tier.lock .ff *{animation:none}
@@ -1248,6 +1249,9 @@ html body #chat button#cinfo{display:grid;place-items:center;background:color-mi
 .crank span{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
 #cbody#cbody .cgrace{background:linear-gradient(145deg,color-mix(in srgb,#5b8cff 16%,transparent),color-mix(in srgb,#a875ff 10%,transparent)),var(--glass)}
 .cgtop{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#cbody#cbody .cpips{display:flex;gap:12px;margin-top:10px}
+#cbody#cbody .cpips i{width:24px;height:24px;flex:none;border-radius:50%;background:color-mix(in srgb,#7d8bb0 22%,transparent);border:1.5px solid color-mix(in srgb,#8fa2d8 70%,transparent);box-shadow:inset 0 2px 4px #0005}
+#cbody#cbody .cpips i.on{background:radial-gradient(circle at 34% 28%,#fff 0 9%,#8fd0ff 32%,#4a6bff 72%,#6a3ee0);border-color:#fffc;box-shadow:inset 0 -3px 6px #1b1b7a66,0 0 12px #5b8cffaa}
 #cbody#cbody .cgrace h3{font:700 19px system-ui;margin:0 0 2px;letter-spacing:-.01em}
 .cpips{display:flex;gap:6px;margin-top:14px}.cpips i{width:30px;height:8px;border-radius:9px;background:color-mix(in srgb,var(--mute) 25%,transparent)}.cpips i.on{background:linear-gradient(90deg,#5b8cff,#a875ff)}
 .crun{text-align:right}.crun b{display:block;font:700 40px/1 var(--num)}.crun span{font:13px system-ui;color:var(--mute)}
@@ -4392,29 +4396,34 @@ segTabs.forEach((b, i) => b.onclick = () => {
 });
 setInterval(() => { if (user && fs && !document.hidden) paintRooms(); }, 60000);
 // ───── Flamme collective : une par discussion, elle n'avance qu'avec les pompes certifiées ─────
-const NEED = ['10 jours de suite avec au moins 1 pompe certifiée', 'Après le palier 1 : 10 jours de suite à 10 pompes', 'Après le palier 2 : 10 jours de suite à 50 pompes', 'Après le palier 3 : 10 jours de suite à 100 pompes'];
+const NEED = ['10 jours de suite avec au moins 1 pompe certifiée', 'Après le palier 1 : 10 jours de suite à 10 pompes', 'Après le palier 2 : 10 jours de suite à 50 pompes', 'Après le palier 3 : 10 jours de suite à 100 pompes', 'Après le palier 4 : 10 jours de suite à 300 pompes', 'Après le palier 5 : 3 jours de suite à 1 000 pompes'];
 // classement de chaque marque : du plus simple au plus prestigieux (gamme, sport, compétition, puis ancienneté)
 const unlockAt = k => k <= 12 ? 25 * k : k <= 26 ? 300 + 200 * (k - 12) : 3100 + 600 * (k - 26);
 const flameLevel = (total, size) => { let k = 0; while (k < size - 1 && unlockAt(k + 1) <= total) k++; return k; };
 const monthOf = d => new Date(d * 86400000 + 43200000).toISOString().slice(0, 7);
 // ── quatre paliers, jour par jour : chaque palier demande 10 jours de suite à son objectif ──
-const GOALS = [1, 1, 10, 50, 100];   // GOALS[p] = objectif quotidien du palier p (p = 0 : rien encore)
+const GOALS = [1, 1, 10, 50, 100, 300, 300];   // GOALS[p] = objectif quotidien du palier p (p = 0 : rien encore)
 function progression(days, today){
   let tier = 0, max = 0, streak = 0, under = 0, total = 0; const events = [], held = {};
+  let leg = 0;
   const end = days.size ? Math.max(today, ...days.keys()) : today;
   for (let d = days.size ? Math.min(...days.keys()) : today; d <= end; d++) {
     const n = days.get(d) || 0, closed = d < end; total += n;
     if (tier) {
       if (n >= GOALS[tier]) under = 0;
-      else if (closed && ++under >= 3) { under = 0; if (tier > 1) { tier--; streak = 0; events.push({ day: d, tier, down: true }); } }
+      else if (closed && ++under >= (tier >= 5 ? 4 : 3)) { under = 0; leg = 0; if (tier > 1) { tier--; streak = 0; events.push({ day: d, tier, down: true }); } }
     }
-    if (tier < 4) {
+    if (tier < 5) {
       if (n >= GOALS[tier + 1]) streak++; else if (closed) streak = 0;       // la journée en cours n'est pas encore perdue
       if (streak >= 10) { tier++; streak = 0; under = 0; max = Math.max(max, tier); events.push({ day: d, tier, down: false }); }
     }
+    if (tier === 5) {
+      if (n >= 1000) leg++; else if (closed) leg = 0;
+      if (leg >= 3) { tier = 6; leg = 0; under = 0; max = 6; events.push({ day: d, tier, down: false }); }
+    }
     for (let p = 1; p <= tier; p++) held[p] = total;                          // total au dernier jour où le palier était actif
   }
-  return { tier, max, streak, under, events, held, goal: GOALS[tier], next: tier < 4 ? GOALS[tier + 1] : null };
+  return { tier, max, streak, under, events, held, leg, goal: GOALS[tier], next: tier < 4 ? GOALS[tier + 1] : tier === 4 ? 300 : tier === 5 ? 1000 : null };
 }
 // certs : [{ uid, n, day }] ; today : numéro du jour
 function collective(certs, today){
@@ -4428,19 +4437,20 @@ function collective(certs, today){
     best = Math.max(best, series);
   }
   const p = progression(days, today);
-  return { total, by, series, best, used: graces[monthOf(today)] || 0, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4].map(t => p.tier >= t) };
+  return { total, by, series, best, used: graces[monthOf(today)] || 0, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4, 5, 6].map(t => p.tier >= t) };
 }
 function roomFire(id){
   const st = collective(lastMsg.get(id)?.certs || [], flameDay(Date.now()));
   return { st, level: flameLevel(st.total, 25) };
 }
-const palier = st => st.tier ? 'Palier ' + st.tier : 'Avant le palier 1';
+const tierName = t => 'Palier ' + t + (t === 5 ? ' · Diamant 💎' : t === 6 ? ' · Légendaire' : '');
+const palier = st => st.tier ? tierName(st.tier) : 'Avant le palier 1';
 const pompes = n => fmtN(n) + (n > 1 ? ' pompes' : ' pompe');
 const todayText = st => (st.today > st.goal ? pompes(st.today) : fmtN(st.today) + ' / ' + pompes(st.goal)) + ' aujourd’hui';
-const nextText = st => st.next ? 'Prochain : ' + LOOKS[st.tier + 1][0] + ' · ' + st.streak + '/10 jours à ' + pompes(st.next) : 'Palier maximum atteint';
+const nextText = st => st.tier === 5 ? 'Prochain : Légendaire · ' + st.leg + '/3 jours à 1 000 pompes' : st.next ? 'Prochain : ' + LOOKS[st.tier + 1][0] + ' · ' + st.streak + '/10 jours à ' + pompes(st.next) : 'Palier maximum atteint';
 function careText(st){
   if (st.today >= st.goal) return '✓ Objectif du jour validé';
-  if (st.tier > 1 && st.under === 2) return 'Dernier jour pour garder le palier ' + st.tier + ' : encore ' + pompes(st.goal - st.today);
+  if (st.tier > 1 && st.under === (st.tier >= 5 ? 3 : 2)) return 'Dernier jour pour garder le palier ' + st.tier + ' : encore ' + pompes(st.goal - st.today);
   const left = 'Encore ' + pompes(st.goal - st.today) + ' pour l’objectif du jour';
   return st.tier > 1 && st.under ? left + ' · ' + st.under + ' jour sous le seuil' : left;
 }
@@ -4448,13 +4458,15 @@ const meter = (value, max) => { const bar = el('div', 'bar'), i = el('i'); i.sty
 
 
 // ───── personnages flammes (SVG en volume, animés) ─────
-const LOOKS = [['Braise'],['Flamme simple'],['Flamme de bronze'],['Flamme d’argent'],['Flamme d’or']];
+const LOOKS = [['Braise'],['Flamme simple'],['Flamme de bronze'],['Flamme d’argent'],['Flamme d’or'],['Flamme de diamant'],['Flamme légendaire']];
 //   clair, moyen, sombre, cœur, liseré, corps
 const ART=[['#8a7a78','#453638','#170f13','#ff7a2e','#b9a7a4','M100 82C112 100 122 100 132 96C130 112 168 132 168 170C168 204 138 218 100 218C60 218 32 204 32 170C32 142 56 124 66 120C68 130 74 132 80 132C76 112 86 98 100 82Z'],
 ['#ffd45a','#ff6a14','#a81604','#fff3a0','#ffb02e','M112 20C104 52 130 62 148 88C154 78 154 68 152 62C178 92 180 122 176 148C172 192 140 218 100 218C54 218 24 188 24 146C24 112 46 94 56 74C58 90 64 98 74 102C68 68 86 40 112 20Z'],
 ['#ffd2a6','#c4723a','#4f230d','#ffc58a','#ffe0c0','M100 18C110 46 128 58 134 78C146 70 150 58 148 46C170 70 164 94 172 110C178 108 184 100 186 94C194 122 182 138 180 158C174 196 142 220 100 220C58 220 26 196 20 158C18 138 6 122 14 94C16 100 22 108 28 110C36 94 30 70 52 46C50 58 54 70 66 78C72 58 90 46 100 18Z'],
 ['#ffffff','#9fb8d8','#2e4368','#eaf6ff','#ffffff','M108 4C102 34 118 50 134 70L152 50C152 72 150 80 158 96C172 118 176 134 174 152C170 196 138 220 100 220C60 220 30 196 26 154C24 120 48 100 60 80L54 46C68 62 72 66 80 70C88 46 92 24 108 4Z'],
-['#fff6b8','#ffb514','#8a4300','#fffbe0','#fff0a0','M100 4C106 30 122 40 126 62C138 56 146 42 146 26C166 48 156 74 164 90C176 88 186 76 186 62C204 92 186 122 184 152C180 198 144 222 100 222C56 222 20 198 16 152C14 122 -4 92 14 62C14 76 24 88 36 90C44 74 34 48 54 26C54 42 62 56 74 62C78 40 94 30 100 4Z']];
+['#fff6b8','#ffb514','#8a4300','#fffbe0','#fff0a0','M100 4C106 30 122 40 126 62C138 56 146 42 146 26C166 48 156 74 164 90C176 88 186 76 186 62C204 92 186 122 184 152C180 198 144 222 100 222C56 222 20 198 16 152C14 122 -4 92 14 62C14 76 24 88 36 90C44 74 34 48 54 26C54 42 62 56 74 62C78 40 94 30 100 4Z'],
+['#ffffff','#5fe3ff','#2356c9','#f0ffff','#e6fdff','M100 6C108 46 136 52 140 84L166 60C160 96 188 122 180 162C172 200 140 218 100 218C60 218 28 200 20 162C12 122 40 96 34 60L60 84C64 52 92 46 100 6Z'],
+['#fff27a','#ff4a0c','#8c0030','#fffbe0','#ffd45a','M100 6C108 46 136 52 140 84L166 60C160 96 188 122 180 162C172 200 140 218 100 218C60 218 28 200 20 162C12 122 40 96 34 60L60 84C64 52 92 46 100 6Z']];
 let artN=0;
 function flameSvgArt(t, level = 0){
   const [hi,mid,lo,core,rim,d]=ART[t], u='f'+(++artN), k=(t?.9:.86)+.1*Math.min(1,level/24);
@@ -4500,10 +4512,12 @@ vec2 map(vec3 p){
  b=sm(b,cone(q,vec3(-.34,-.18,0),vec3(K1,.05),.3,.01),.14);
  b=sm(b,cone(q,vec3(.34,-.18,0),vec3(K2,-.05),.3,.01),.14);
  b=sm(b,cone(q,vec3(0,-.2,-.3),vec3(.1,K0.y*.6,-.5),.35,.01),.14);
+ if(S>4.5&&S<5.5){b=sm(b,cone(q,vec3(-0.42,-.35,0),vec3(-0.9,.3*1.,0),.24,.004),.03);b=sm(b,cone(q,vec3(-0.3,0,-.1),vec3(-0.42,.92*1.,-.1),.22,.004),.03);b=sm(b,cone(q,vec3(0.42,-.35,0),vec3(0.9,.3*1.,0),.24,.004),.03);b=sm(b,cone(q,vec3(0.3,0,-.1),vec3(0.42,.92*1.,-.1),.22,.004),.03);}
+ if(S>5.5){float w=sin(T*3.+p.y*3.)*.05;b=sm(b,cone(q,vec3(-0.36,-.45,.05),vec3(-0.86+w,.12*1.,.05),.3,.05),.1);b=sm(b,cone(q,vec3(-0.86+w,.12*1.,.05),vec3(-0.66-w,.66*1.,0),.06,.004),.04);b=sm(b,cone(q,vec3(-0.2,.1,.12),vec3(-0.46-w,1.08*1.,.05),.2,.004),.06);b=sm(b,cone(q,vec3(0.36,-.45,.05),vec3(0.86+w,.12*1.,.05),.3,.05),.1);b=sm(b,cone(q,vec3(0.86+w,.12*1.,.05),vec3(0.66-w,.66*1.,0),.06,.004),.04);b=sm(b,cone(q,vec3(0.2,.1,.12),vec3(0.46-w,1.08*1.,.05),.2,.004),.06);}
  vec2 r=vec2(b,1);
  if((S>.5||W>.5||A>.5)&&E>.15){vec3 e=vec3(abs(p.x)-.25,p.y+.22,p.z-.58);vec3 rad=vec3(.15,.19*E,.11);
-  if(!(S>3.5&&p.x>0.&&W<.5&&A<.5)){float d=(length(e/rad)-1.)*min(.11,rad.y);if(d<r.x)r=vec2(d,2);}}
- if(S>3.5){vec3 c=p-vec3(0,.17+p.x*.08,0);float h=.09+.15*pow(abs(cos(atan(c.x,c.z)*2.5)),5.);
+  if(!((S>3.5&&S<4.5)&&p.x>0.&&W<.5&&A<.5)){float d=(length(e/rad)-1.)*min(.11,rad.y);if(d<r.x)r=vec2(d,2);}}
+ if((S>3.5&&S<4.5)){vec3 c=p-vec3(0,.17+p.x*.08,0);float h=.09+.15*pow(abs(cos(atan(c.x,c.z)*2.5)),5.);
   float d=max(abs(length(c.xz)-.43)-.028,max(-c.y,c.y-h))*.7;if(d<r.x)r=vec2(d,3);
   float j=length(p-vec3(0,.23,.45))-.055;if(j<r.x)r=vec2(j,4);}
  else if(S>2.5){vec3 g=abs(p-vec3(0,.12,.53));float d=(g.x*1.3+g.y*.8+g.z-.13)*.55;if(d<r.x)r=vec2(d,4);}
@@ -4523,6 +4537,7 @@ void main(){
   vec3 n=normalize(k.xyy*map(p+k.xyy).x+k.yyx*map(p+k.yyx).x+k.yxy*map(p+k.yxy).x+k.xxx*map(p+k.xxx).x);
   vec3 v=-d,l=normalize(m*vec3(-.6,.7,.8));
   float dif=clamp(dot(n,l)*.55+.55,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),2.5),sp1=pow(max(dot(n,normalize(l+v)),0.),60.);
+  if(S>4.5&&S<5.5&&p.z<.42)n=normalize(floor(n*3.)+.5);
   float ao=clamp(.45+map(p+n*.12).x*4.6,0.,1.);
   float w=ns(p*vec3(3.5,2.2,3.5)-vec3(0,T*.9,0))*.65+ns(p*9.-vec3(0,T*1.6,0))*.35;
   float g=clamp((p.y+.9)*.55+(w-.5)*.9,0.,1.);
@@ -4534,16 +4549,18 @@ void main(){
   float metal=step(1.5,S);
   col+=metal*H*pow(.5+.5*sin(reflect(d,n).y*9.+w*2.),8.)*.28;
   col*=1.-D*.4*smoothstep(.5,.78,ns(p*6.-vec3(0,T*.5,0)));col+=D*vec3(1.,.5,.12)*smoothstep(.7,.9,ns(p*19.-vec3(0,T*1.4,0)))*(1.1+.6*sin(T*9.+w*30.));col*=.92;col+=H*fr*.55+vec3(1)*sp1*(S<.5?.15:.85);
+  if(S>4.5&&S<5.5){col+=vec3(.7,.95,1.)*(pow(.5+.5*sin(n.x*11.+n.y*7.+T*1.7),12.)*.5+fr*.35);}
+  if(S>5.5){col=mix(col,vec3(1.,.96,.65),smoothstep(.85,.1,length((p.xy-vec2(0,-.5))*vec2(1.3,1.)))*.55);a*=1.-.38*smoothstep(.55,1.35,p.y);}
   if(h.y==1.)col=A>1.5?col*vec3(.78,.84,1.04):mix(col,col*vec3(1.2,.38,.25)+vec3(.12,0,0),A*.8);
   if(h.y==1.&&p.z>.15){
    vec2 f=p.xy;vec3 ink=L*.35;float c=0.,x=abs(f.x);
    float bl=smoothstep(.13,0.,length(f-vec2(sign(f.x)*.45,-.43)));col=mix(col,vec3(1,.25,.3),bl*(S<.5?.25:.5));
-   if(A<.5&&((S<.5&&W<.5)||E<=.15||(S>3.5&&f.x>0.&&W<.5))){vec2 q=vec2(x-.25,f.y+(S>3.5&&E>=0.?.28:.2));c=max(c,aa(abs(length(q)-.11)-.018)*step(q.y*(S>3.5&&E>=0.?-1.:1.),0.));}
+   if(A<.5&&((S<.5&&W<.5)||E<=.15||((S>3.5&&S<4.5)&&f.x>0.&&W<.5))){vec2 q=vec2(x-.25,f.y+((S>3.5&&S<4.5)&&E>=0.?.28:.2));c=max(c,aa(abs(length(q)-.11)-.018)*step(q.y*((S>3.5&&S<4.5)&&E>=0.?-1.:1.),0.));}
    if(A>1.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.1,.12+.08*C),vec2(.42,-.01-.05*C))-.034-.014*C));
    else if(A>.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.07,-.08),vec2(.43,.1))-.05));
    else if(S>.5&&S<1.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.15,.05),vec2(.35,.04))-.022));
    if(A<.5&&S>1.5&&S<2.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.09,-.04),vec2(.41,.09))-.038));
-   if(A<.5&&S>3.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.11,.04),vec2(.39,.04))-.028));
+   if(A<.5&&(S>3.5&&S<4.5))c=max(c,aa(seg(vec2(x,f.y),vec2(.11,.04),vec2(.39,.04))-.028));
    col=mix(col,ink,c);
    if(A>1.5){vec2 w=(vec2(x,f.y)-vec2(.265,-.22))/(1.+.3*C)+vec2(.265,-.22);c=aa(min(seg(w,vec2(.36,-.13),vec2(.17,-.22)),seg(w,vec2(.36,-.31),vec2(.17,-.22)))-.032);col=mix(col,ink*.5,c);
     vec2 q=f-vec2(sin(T*31.)*.014*(1.+2.*C),-.6-.04*C);q.y+=sin(q.x*48.+T*30.)*.01;float cr=length(q/vec2(1.12,1.05+.3*sin(T*14.)))-.19*(1.+.65*C);col=mix(col,vec3(.12,.01,.03),aa(cr));col=mix(col,vec3(1.,.4,.45),aa(cr)*aa(length((q-vec2(0,-.1))/vec2(1.5,1))-.06));
@@ -4566,12 +4583,12 @@ void main(){
    col=mix(col,vec3(1),max(aa(length(e-vec2(-.045,.045))-.034),aa(length(e-vec2(.045,-.07))-.015)));
    if(A>1.5){col=mix(col,vec3(.6,.85,1.),aa(e.y+.085+.012*sin(e.x*40.+T*8.))*.85);col=mix(col,vec3(1),aa(length(e-vec2(.05,.03))-.026));}col+=sp1*.6;}
   if(h.y==3.)col=vec3(.95,.55,.04)*(.3+.7*dif)+pow(.5+.5*sin(reflect(d,n).y*8.),6.)*.4+sp1;
-  if(h.y==4.)col=(S>3.5?vec3(.9,.08,.2):vec3(.3,.75,1))*(.5+.7*dif)+fr*.5+sp1*1.5;
+  if(h.y==4.)col=((S>3.5&&S<4.5)?vec3(.9,.08,.2):vec3(.3,.75,1))*(.5+.7*dif)+fr*.5+sp1*1.5;
  }
  float gl=exp(-max(near,0.)*8.)*(S<.5?.18:.42)*smoothstep(1.22,.85,length(u));
  gl_FragColor=vec4(col*a+M*gl*(1.-a),a+gl*(1.-a));}`;
 //          langues (centre, gauche, droite)
-const TIPS=[[.06,.5,-.5,.15,.5,.1],[.16,1.04,-.62,.42,.64,.3],[0,1.02,-.74,.58,.74,.58],[.08,1.14,-.55,.72,.56,.5],[0,1.08,-.72,.74,.72,.74]];
+const TIPS=[[.06,.5,-.5,.15,.5,.1],[.16,1.04,-.62,.42,.64,.3],[0,1.02,-.74,.58,.74,.58],[.08,1.14,-.55,.72,.56,.5],[0,1.08,-.72,.74,.72,.74],[0,1.26,-.66,.8,.66,.8],[.04,1.42,-.86,.86,.86,.9]];
 const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
 function rig(cv){
   const gl=cv.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true}); if(!gl)return null;
@@ -4609,7 +4626,7 @@ const crise = (() => {
   const soft = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const VIEW = 1.9, VOLUME = 118, NRIP = 14, html = document.documentElement;
-  const POWER = [.6, .85, 1, 1.15, 1.35];   // Braise (discret) → or (spectaculaire)
+  const POWER = [.6, .85, 1, 1.15, 1.35, 1.5, 1.75];   // Braise (discret) → or (spectaculaire)
   let room = null, raf = 0, last = 0, S = null, G = null, ac = null;
 
   // ── rendu du compagnon : même silhouette et mêmes couleurs que l'original, avec jambes, visage expressif et extinction ──
@@ -4637,11 +4654,13 @@ vec2 map(vec3 p){
  b=sm(b,cone(q,vec3(-.34,-.18,0),vec3(K1*vec2(1.,k),.05),.3,.01+X*.04),.14);
  b=sm(b,cone(q,vec3(.34,-.18,0),vec3(K2*vec2(1.,k),-.05),.3,.01+X*.04),.14);
  b=sm(b,cone(q,vec3(0,-.2,-.3),vec3(.1,K0.y*.6*k,-.5),.35,.01),.14);
+ if(S>4.5&&S<5.5){b=sm(b,cone(q,vec3(-0.42,-.35,0),vec3(-0.9,.3*(1.-X*.45),0),.24,.004),.03);b=sm(b,cone(q,vec3(-0.3,0,-.1),vec3(-0.42,.92*(1.-X*.45),-.1),.22,.004),.03);b=sm(b,cone(q,vec3(0.42,-.35,0),vec3(0.9,.3*(1.-X*.45),0),.24,.004),.03);b=sm(b,cone(q,vec3(0.3,0,-.1),vec3(0.42,.92*(1.-X*.45),-.1),.22,.004),.03);}
+ if(S>5.5){float w=sin(T*3.+p.y*3.)*.05;b=sm(b,cone(q,vec3(-0.36,-.45,.05),vec3(-0.86+w,.12*(1.-X*.45),.05),.3,.05),.1);b=sm(b,cone(q,vec3(-0.86+w,.12*(1.-X*.45),.05),vec3(-0.66-w,.66*(1.-X*.45),0),.06,.004),.04);b=sm(b,cone(q,vec3(-0.2,.1,.12),vec3(-0.46-w,1.08*(1.-X*.45),.05),.2,.004),.06);b=sm(b,cone(q,vec3(0.36,-.45,.05),vec3(0.86+w,.12*(1.-X*.45),.05),.3,.05),.1);b=sm(b,cone(q,vec3(0.86+w,.12*(1.-X*.45),.05),vec3(0.66-w,.66*(1.-X*.45),0),.06,.004),.04);b=sm(b,cone(q,vec3(0.2,.1,.12),vec3(0.46-w,1.08*(1.-X*.45),.05),.2,.004),.06);}
  vec2 r=vec2(b,1);
  if(Grow>.01){float l=min(leg(p,vec3(-.27,-.82,.12),Kn0,Ft0),leg(p,vec3(.27,-.82,.12),Kn1,Ft1));if(l<r.x)r=vec2(l,5);}
  if(Eo>.12){vec3 e=vec3(abs(p.x)-.25,p.y+.22,p.z-.58);vec3 rad=vec3(.155,.19*Eo,.115);
   float d=(length(e/rad)-1.)*min(.115,rad.y);if(d<r.x)r=vec2(d,2);}
- if(S>3.5){vec3 c=p-vec3(0,.17+p.x*.08,0);float h=.09+.15*pow(abs(cos(atan(c.x,c.z)*2.5)),5.);
+ if((S>3.5&&S<4.5)){vec3 c=p-vec3(0,.17+p.x*.08,0);float h=.09+.15*pow(abs(cos(atan(c.x,c.z)*2.5)),5.);
   float d=max(abs(length(c.xz)-.43)-.028,max(-c.y,c.y-h))*.7;if(d<r.x)r=vec2(d,3);
   float j=length(p-vec3(0,.23,.45))-.055;if(j<r.x)r=vec2(j,4);}
  else if(S>2.5){vec3 g=abs(p-vec3(0,.12,.53));float d=(g.x*1.3+g.y*.8+g.z-.13)*.55;if(d<r.x)r=vec2(d,4);}
@@ -4661,6 +4680,7 @@ void main(){
   vec3 n=normalize(k.xyy*map(p+k.xyy).x+k.yyx*map(p+k.yyx).x+k.yxy*map(p+k.yxy).x+k.xxx*map(p+k.xxx).x);
   vec3 v=-d,l=normalize(Mx*vec3(-.6,.7,.8)),l2=normalize(Mx*vec3(.8,-.2,.3));
   float dif=clamp(dot(n,l)*.55+.55,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),2.5),sp1=pow(max(dot(n,normalize(l+v)),0.),60.);
+  if(S>4.5&&S<5.5&&p.z<.42)n=normalize(floor(n*3.)+.5);
   float ao=clamp(.45+map(p+n*.12).x*4.6,0.,1.);
   float w=ns(p*vec3(3.5,2.2,3.5)-vec3(0,T*.9*(1.-X),0))*.65+ns(p*9.-vec3(0,T*1.6*(1.-X),0))*.35;
   float g=clamp((p.y+.9)*.55+(w-.5)*.9,0.,1.);
@@ -4682,6 +4702,8 @@ void main(){
   col+=mix(vec3(.16,.34,.6)*(.25+.3*Wet),vec3(.09,.085,.085),out_)*clamp(dot(n,l2),0.,1.);
   col+=H*fr*.55*(1.-out_)+vec3(.62,.60,.58)*fr*out_*.3+vec3(1)*sp1*(S<.5?.15+.6*Wet:.85)*(1.-out_*.65);
   col+=vec3(.8,.92,1.)*pow(max(dot(n,normalize(l+v)),0.),22.)*Wet*(.3-.18*out_)*smoothstep(.35,.75,ns(p*11.));
+  if(S>4.5&&S<5.5){col+=vec3(.7,.95,1.)*(pow(.5+.5*sin(n.x*11.+n.y*7.+T*1.7),12.)*.5+fr*.35);}
+  if(S>5.5){col=mix(col,vec3(1.,.96,.65),smoothstep(.85,.1,length((p.xy-vec2(0,-.5))*vec2(1.3,1.)))*.55);a*=1.-.38*smoothstep(.55,1.35,p.y);}
   if(h.y==1.&&p.z>.12){
    vec2 f=p.xy;float x=abs(f.x),sx=sign(f.x);vec3 ink=mix(L*.3,vec3(.035,.02,.02),.5+.5*out_);
    col=mix(col,vec3(1,.22,.28),smoothstep(.15,0.,length(f-vec2(sx*.46,-.44)))*(.3+.35*Cry)*(1.-out_));
@@ -4725,7 +4747,7 @@ void main(){
    col=mix(col,L*.25,smoothstep(.016,0.,abs(e.y-lid*Eo)));
    col+=sp1*.6;}
   if(h.y==3.)col=mix(vec3(.95,.55,.04),vec3(.45,.34,.14),out_)*(.3+.7*dif)+pow(.5+.5*sin(reflect(d,n).y*8.),6.)*.4*(1.-out_*.6)+sp1;
-  if(h.y==4.)col=(S>3.5?vec3(.9,.08,.2):vec3(.3,.75,1))*(.5+.7*dif)*(1.-out_*.45)+fr*.5+sp1*1.5;
+  if(h.y==4.)col=((S>3.5&&S<4.5)?vec3(.9,.08,.2):vec3(.3,.75,1))*(.5+.7*dif)*(1.-out_*.45)+fr*.5+sp1*1.5;
  }
  float gl=exp(-max(near,0.)*8.)*(S<.5?.2:.45)*smoothstep(1.85,1.2,length(u))*(1.-X);
  gl_FragColor=vec4(col*a+M*gl*(1.-a),a+gl*(1.-a));}`;
@@ -4897,8 +4919,8 @@ void main(){
     S.W = W; S.H = H; S.top = top;
     S.R = Math.min(W * .2, H * .108, 100);
     S.cx = W / 2; S.cy = H * .385;
-    S.feet = S.cy + 1.52 * S.gs * S.R;
-    S.rest = H - 16 - 1.66 * S.gs * S.R;
+    S.feet = S.cy + 1.08 * S.gs * S.R;
+    S.rest = H - 16 - 1.1 * S.gs * S.R;
     S.depth = Math.max(36, Math.min(62, H * .065));
   }
 
@@ -5003,7 +5025,7 @@ void main(){
     if (p === 'intro') {   // il se réveille en sursaut et s'envole au milieu de l'écran
       const k = soft(0, 1.15, S.t), from = S.from;
       x = mix(from.x, S.cx, k); y = mix(from.y, S.cy, k) - Math.sin(k * Math.PI) * S.H * .06;
-      S.R = mix(from.r, S.full, k); S.grow = soft(.35, 1.05, S.t);
+      S.R = mix(from.r, S.full, k); S.grow = 0;
       P.roll = Math.sin(k * Math.PI) * -.28 * amp; P.yaw = (1 - k) * -.6;
       P.eo = S.t < .2 ? 0 : S.t < .8 ? 1.12 : blink; P.wd = S.t < .75 ? .7 : 0; P.mo = S.t < .8 ? .18 : 0; P.cry = soft(.7, 1.15, S.t);
       if (S.t >= 1.2) { phase('cry'); nextMood(); }
@@ -5036,13 +5058,10 @@ void main(){
       S.acc += spurt * dt * S.speed;
       while (S.acc >= 1) { S.acc--; weep(Math.random() < .5 ? -1 : 1, true); }
       if (S.jolt > 0) { P.sy -= .13 * S.jolt; P.sx += .09 * S.jolt; P.eo = 0; P.sq = 1; P.mo = .7; }
-      if (S.level <= S.feet + 2) { phase('react'); S.hop = y; ripple(S.cx - S.R * .3, .6, 8); ripple(S.cx + S.R * .3, .6, 8); splash(S.cx, .6, S.level, 16, 190, S.R * .045); navigator.vibrate?.(25); }
-    } else if (p === 'react') {   // le contact de l'eau : il s'arrête net et bondit
-      const k = clamp(S.t / .8), up = 1 - (1 - k) ** 3;
-      y = S.hop - up * S.R * 1.05; S.hop2 = y;
-      P.eo = 1.18; P.wd = 1; P.mo = .5; P.cry = .35; P.gy = -1; P.kick = 0; P.pitch = .22;
-      P.sy = 1 + .2 * Math.sin(Math.min(1, k * 1.8) * Math.PI); P.sx = 1 - .1 * Math.sin(Math.min(1, k * 1.8) * Math.PI); P.fold = .25; rate = 18;
-      if (k >= 1) phase('wobble');
+      if (S.level <= S.feet + S.R * .24) { phase('react'); S.hop = y; }
+    } else if (p === 'react') {   // il voit l'eau : arrêt net, yeux grands ouverts
+      y = S.hop; P.eo = 1.22; P.wd = 1; P.mo = .4; P.cry = .2; P.gy = -1; P.sy = 1.08; P.sx = .95; rate = 22;
+      if (S.t >= .32) { hit(); phase('sink'); S.x0 = x; S.y0 = y; }
     } else if (p === 'wobble') {   // perte d'équilibre : les jambes se replient et se croisent
       const k = clamp(S.t / 1.05);
       y = S.hop2 - Math.sin(k * Math.PI) * 9; x += Math.sin(S.t * 10) * 9 * k * amp;
@@ -5059,18 +5078,18 @@ void main(){
       if (Math.random() < dt * 9) add(S.bits, { kind: 2, x: x + rnd(-20, 20), y: y - S.R * .7, vx: rnd(-25, 25), vy: -rnd(20, 60), r: rnd(2, 3.6), life: .9, age: 0 }, 420);
       if (k >= 1 || y >= end) { phase('sink'); S.x0 = x; S.y0 = y; hit(); }
     } else if (p === 'sink') {   // sous l'eau : la descente continue, freinée
-      const D = 2.6, k = clamp(S.t / D), w = k * Math.PI * 2.4;
+      const D = 2.4, k = clamp(S.t / D), w = k * Math.PI * 2.4, m1 = S.side || 1;
       x = mix(S.x0, S.cx, soft(0, 1, k)) + Math.sin(w) * S.R * .55 * (1 - k) * amp;
       y = mix(S.y0, S.rest, 1 - Math.pow(1 - k, 1.7)) + Math.sin(S.t * 15) * 9 * Math.exp(-S.t * 3.5);
-      P.roll = mix(Math.sin(w + 1.6) * .45 * amp, .13, soft(.45, 1, k)); P.yaw = mix(Math.sin(w * .6) * .7 * amp, -.34, soft(.4, 1, k)); P.pitch = mix(.3 * Math.cos(w), .1, k);
-      P.fold = 1; P.eo = S.t < .5 ? 0 : mix(.75, .45, k); P.sq = S.t < .5 ? 1 : 0; P.mo = S.t < .6 ? .3 : 0; P.cry = 0; P.res = soft(.4, 1.6, S.t); P.gy = -.7; rate = 7;
+      P.roll = mix(0, 1.2, soft(0, .55, S.t)) * m1; P.yaw = mix(Math.sin(w) * .8 * amp, -.34, soft(.4, 1, k)); P.pitch = Math.sin(Math.PI * clamp(S.t / 1.2)) * .7 * amp;
+      P.fold = 1; P.eo = mix(.9, 0, soft(.2, 1.6, S.t)); P.sq = 0; P.mo = S.t < .5 ? .3 : 0; P.cry = 0; P.res = soft(.4, 1.6, S.t); P.gy = -.7; rate = 7;
       S.nextBubble -= dt; if (S.nextBubble <= 0) { S.nextBubble = .07 + .2 * k; bubble(x, y - S.R * .4, 1, S.R * .5); }
       if (k >= 1) { phase('rest'); puff(4, S.cx - S.R * .6, S.H - 24, 14, S.R * .5, 4, 26, 1.8); puff(4, S.cx + S.R * .6, S.H - 24, 14, S.R * .5, 4, 26, 1.8); ripple(S.cx, .6, 3); navigator.vibrate?.(14); }
     } else {   // posé au fond : une petite stabilisation, puis l'immobilité
       y = S.rest + Math.sin(S.t * 13) * 7 * Math.exp(-S.t * 4.2);
       const settle = Math.exp(-S.t * 2.4);
-      P.roll = .13 + Math.sin(S.t * 6) * .09 * settle; P.yaw = -.34; P.pitch = .1; P.sy = 1 - .06 * Math.exp(-S.t * 6); P.sx = 1 + .04 * Math.exp(-S.t * 6);
-      P.fold = 1; P.eo = S.t > 2.6 ? 0 : .42 * blink; P.res = 1; P.cry = 0; P.gy = -.8; rate = 6;
+      P.roll = 1.2 * (S.side || 1) + Math.sin(S.t * 6) * .09 * settle; P.yaw = -.34; P.pitch = .1; P.sy = 1 - .06 * Math.exp(-S.t * 6); P.sx = 1 + .04 * Math.exp(-S.t * 6);
+      P.fold = 1; P.eo = 0; P.res = 1; P.cry = 0; P.gy = -.8; rate = 6;
       y += Math.sin(S.s * 1.4) * 1.2;
       if (p === 'rest') {
         S.nextBubble -= dt; if (S.nextBubble <= 0) { S.nextBubble = rnd(.8, 1.8); bubble(x + S.R * .25, y - S.R * .55, 2, 5); }
@@ -5117,6 +5136,7 @@ void main(){
     puff(1, x, y - 10, Math.round(34 * P * P), S.R * .85, S.R * .46 * P, 125 * P, 2.3);
     for (let k = 0; k < Math.round(30 * P * P); k++) add(S.bits, { kind: 2, x: x + rnd(-S.R, S.R) * .7, y: y - rnd(0, 14), vx: rnd(-110, 110) * P, vy: -rnd(90, 300) * P, r: rnd(1.6, 4.2), life: rnd(.5, 1.25), age: 0 }, 420);
     bubble(x, y + 30, Math.round(20 * P), S.R * .8);
+    if (S.tier >= 5) for (let k = 0; k < (S.tier === 6 ? 60 : 36); k++) add(S.bits, { kind: S.tier === 6 ? 2 : 4, x: x + rnd(-S.R, S.R), y: y - rnd(0, S.R), vx: rnd(-90, 90), vy: -rnd(60, 260), r: rnd(2, 5), life: rnd(1.4, 2.6), age: -rnd(0, .8) }, 420);
     hiss(P); navigator.vibrate?.(P > 1 ? [45, 30, 70] : 40);
   }
 
@@ -5260,6 +5280,19 @@ void main(){
   return { start, tap, end, is: id => !!room && room === id,
     get state() { return S && { phase: S.phase, taps: S.taps, speed: S.speed, level: S.level, feet: S.feet, landed: S.landed, drops: S.tears.length, bits: S.bits.length, extinct: S.x_, splashes: S.splashes, hissed: S.hissed, time: S.s }; } };
 })();
+const tapCount = new Map(), tapWait = new Set();
+function tapFlame(id, node, tier, level){
+  if (crise.is(id)) return crise.tap();
+  if (!id || tapWait.has(id)) return;
+  const n = (tapCount.get(id) || 0) + 1; tapCount.set(id, n);
+  navigator.vibrate?.(10);
+  node.animate?.([{ scale: '1' }, { scale: '.9 1.08' }, { scale: '1' }], { duration: 220 });
+  if (n === 5) say('Hé, ça chatouille ! 😳');
+  if (n >= 10) {
+    say('Bon… là, tu vas me faire pleurer 🥺'); tapWait.add(id);
+    setTimeout(() => { tapWait.delete(id); tapCount.delete(id); if ((fireRoom || chatWith) === id && node.isConnected) crise.start(id, node, tier, level); }, 900);
+  }
+}
 function flame3d(box){
   const cv=document.createElement('canvas'), wait=document.createElement('span'); box.textContent=''; box.append(cv,wait);
   wait.className='prep'; wait.setAttribute('role','status'); wait.textContent='Préparation du compagnon…';
@@ -5280,7 +5313,7 @@ function flame3d(box){
   cv.onpointerup=e=>{ if(!drag||e.pointerId!==drag[2])return; drag=null; if(e.timeStamp-moveAt>90)speed=0; if(moved>8)return; speed=0; const now=Date.now();
     if(now-tapped<320){ yaw=0; pitch=.04; } tapped=now; navigator.vibrate?.(8);
     const room=fireRoom||chatWith;
-    if(crise.is(room))crise.tap(); else crise.start(room,cv,t,level); };
+    tapFlame(room,cv,t,level); };
   cv.onpointercancel=cv.onlostpointercapture=e=>{ if(drag&&e.pointerId===drag[2])drag=null; };
   return { set(n,l=0){ if(n!==t){ yaw=0; speed=.22; } t=n; level=l; if(!draw&&!pending)box.innerHTML=flameSvgArt(n,l); },
     start(){ if(!raf&&(draw||pending))raf=requestAnimationFrame(loop); }, stop(){ cancelAnimationFrame(raf); raf=0; } };
@@ -5293,15 +5326,20 @@ function fireThumb(tier, level){
 function sleeper(tier, level){
   const img = fireThumb(tier, level), wrap = el('span', 'sleeper');
   img.src = shot(tier, level, 'sleep'); wrap.append(img); wrap.dataset.tier = tier; wrap.dataset.level = level;
-  wrap.onclick = e => { e.stopPropagation(); if (crise.is(chatWith)) crise.tap(); else crise.start(chatWith, img, tier, level); };
+  wrap.onclick = e => { e.stopPropagation(); tapFlame(chatWith, img, tier, level); };
   return wrap;
 }
 function fireBanner(id){
   const info = document.getElementById('cinfo'); if (!info.firstElementChild) info.replaceChildren(fireThumb(0, 0));
   const box = document.getElementById('cbanner'), r = roomFire(id), st = r.st, key = [id, r.level, st.total, st.today, st.tier, st.streak, st.under].join();
   if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
-  const mid = el('span', 'cprog'), done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === 2;
-  mid.append(el('b', '', palier(st) + ' · ' + todayText(st)), meter(st.today, st.goal), el('small', '', nextText(st)), el('small', done ? 'ok' : risk ? 'warn' : '', careText(st)));
+  const mid = el('span', 'cprog'), done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === (st.tier >= 5 ? 3 : 2);
+  const ratio = fmtN(st.today) + ' / ' + pompes(st.goal);
+  mid.append(el('b', '', fmtN(st.today)), meter(st.today, st.goal), el('small', '', ratio));
+  box.classList.toggle('dia', st.tier === 5); box.classList.toggle('risk', risk);
+  box.setAttribute('aria-label', palier(st) + ', pompes certifiées aujourd’hui : ' + ratio);
+  // révélation Diamant : le jour du déblocage, une fois par discussion
+  if (st.tier === 5 && chatWith === id) { const e = st.events.at(-1), k = 'diamant_' + user.uid + '_' + id; try { if (e && !e.down && e.tier === 5 && e.day === flameDay(Date.now()) && localStorage.getItem(k) !== String(e.day)) { localStorage.setItem(k, e.day); const o = el('div'); o.id = 'diafx'; o.setAttribute('role', 'status'); o.append(el('i', '', '💎'), el('b', '', 'Palier Diamant débloqué')); o.onclick = () => o.remove(); document.body.append(o); setTimeout(() => o.remove(), 3600); } } catch {} }
   box.append(sleeper(st.tier, r.level), mid, jeu.button(st.tier, r.level)); box.onclick = () => openFire(id);
   // petite fête, une seule fois par discussion et par jour
   if (done && chatWith === id) { const k = 'pompesObjectif_' + user.uid + '_' + id, day = flameDay(Date.now()) + '-' + st.goal; try { if (localStorage.getItem(k) !== day) { localStorage.setItem(k, day); box.classList.remove('reached'); void box.offsetWidth; box.classList.add('reached'); say('Objectif du jour atteint ✅'); } } catch {} }
@@ -5337,7 +5375,7 @@ function paintFire(){
       if (!got) { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 250 }); say('Verrouillée 🔒 ' + NEED[t - 1]); return; }
       preview = cur ? null : t; paintFire(); });
     const orb = el('span', 'orb'); orb.innerHTML = flameArt(t);
-    b.setAttribute('aria-disabled', !got); b.append(orb, el('span', '', ['Éteinte', 'Simple', 'Bronze', 'Argent', 'Or'][t]));
+    b.setAttribute('aria-disabled', !got); b.append(orb, el('span', '', ['Éteinte', 'Simple', 'Bronze', 'Argent', 'Or', 'Diamant', 'Légende'][t]));
     if (cur) b.setAttribute('aria-current', 'true');
     tiers.append(b); });
   if (seen !== null && st.tier > +seen) {
@@ -5346,9 +5384,10 @@ function paintFire(){
   }
   // 1. aujourd'hui, prochain palier, taille
   const day = el('p', 'cday'); day.append(el('b', '', fmtN(st.today)), el('span', '', st.today > st.goal ? ' ' + (st.today > 1 ? 'pompes' : 'pompe') + ' aujourd’hui' : ' / ' + pompes(st.goal) + ' aujourd’hui'));
-  const done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === 2;
+  const done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === (st.tier >= 5 ? 3 : 2);
   const now = card('cnow', day, meter(st.today, st.goal), el('p', 'cnote' + (done ? ' ok' : risk ? ' warn' : ''), careText(st)));
-  if (st.next) now.append(line('cline', LOOKS[st.tier + 1][0], st.streak + '/10 jours'), meter(st.streak, 10), el('p', 'cnote', '10 jours de suite à au moins ' + pompes(st.next) + ' par jour'));
+  if (st.tier === 5) now.append(line('cline', 'Flamme légendaire', st.leg + '/3 jours'), meter(st.leg, 3), el('p', 'cnote', '3 jours de suite à au moins 1 000 pompes'));
+  else if (st.next) now.append(line('cline', LOOKS[st.tier + 1][0], st.streak + '/10 jours'), meter(st.streak, 10), el('p', 'cnote', '10 jours de suite à au moins ' + pompes(st.next) + ' par jour'));
   else now.append(line('cline', 'Palier maximum atteint', '👑'));
   if (st.tier && r.level < 24) now.append(line('cline csize', 'Niveau ' + (r.level + 2), 'dans ' + pompes(Math.max(0, unlockAt(r.level + 1) - st.total))));
   // 2. apparence
@@ -5368,15 +5407,15 @@ function paintFire(){
   const left = Math.max(0, 3 - st.used), reset = new Date(); reset.setMonth(reset.getMonth() + 1, 1);
   const pips = el('div', 'cpips'); pips.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < 3; i++) pips.append(el('i', i < left ? 'on' : ''));
-  const count = el('div'); count.append(el('h3', '', 'Jours de grâce'), el('p', 'cnote', left + ' restant' + s(left) + ' sur 3'), pips);
-  const run = el('div', 'crun'); run.append(el('b', '', String(st.series)), el('span', '', 'jour' + s(st.series) + ' de série'));
-  const top = el('div', 'cgtop'); top.append(count, run);
-  card('cgrace', top, line('cfoot', 'Record : ' + st.best + ' jour' + s(st.best), 'Recharge le ' + reset.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ')));
+  pips.setAttribute('role', 'img'); pips.removeAttribute('aria-hidden'); pips.setAttribute('aria-label', left + ' disponibles sur 3');
+  const serie = st.series > 3 ? '🔥 ' + st.series + ' jours d’affilée' : '🔥'.repeat(st.series);
+  const flames = el('p', 'cserie', serie); if (st.series) flames.setAttribute('aria-label', st.series + ' jour' + s(st.series) + ' d’affilée');
+  card('cgrace', el('h3', '', 'Jours de grâce'), pips, el('p', 'cnote', left ? left + ' jour' + s(left) + ' disponible' + s(left) : 'Aucun jour disponible'), flames, el('p', 'cfoot', 'Recharge le ' + reset.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ')));
   // 5. historique replié
   const year = new Date().getFullYear();
   const short = d => { const x = new Date(d * 86400000 + 43200000); return x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(x.getFullYear() !== year && { year: 'numeric' }) }); };
   const log = [
-    ...st.events.slice(-12).map(e => ({ day: e.day, ms: Infinity, text: (e.down ? 'Retour au palier ' : 'Palier ' ) + e.tier + (e.down ? '' : ' débloqué') })),
+    ...st.events.slice(-12).map(e => ({ day: e.day, ms: Infinity, text: e.down ? 'Retour au ' + tierName(e.tier).replace('Palier', 'palier') : tierName(e.tier) + ' débloqué' })),
     ...[...(lastMsg.get(id)?.certs || [])].sort((x, y) => y.ms - x.ms).slice(0, 15).map(c => ({ day: c.day, ms: c.ms, text: who(c.uid) + ' : ' + pompes(c.n) + shownDur(c) }))
   ].sort((x, y) => y.day - x.day || y.ms - x.ms);
   const items = el('ul');
@@ -5483,7 +5522,7 @@ const jeu = (() => {
   const kind = b => !b ? 'sol' : b.fix || b.m === 1 ? 'arbre' : b.m === 2 || b.m === 5 ? 'verre' : b.m === .25 ? 'pierre' : ROOF.includes(b.c) ? 'toit' : 'bois';
   const HARD = { pierre: .55, toit: 1.15, verre: 2.5, bois: 1 };
   function impact(k) {
-    const g = [.45, .65, .85, 1, 1.15][tier], r = rnd(.85, 1.18), S = (f, e, d, v, w, at) => sound(f * r, e * r, d, v * g, w, at);
+    const g = [.45, .65, .85, 1, 1.15, 1.3, 1.5][tier], r = rnd(.85, 1.18), S = (f, e, d, v, w, at) => sound(f * r, e * r, d, v * g, w, at);
     const crack = (n, f, v) => { for (let i = 0; i < n; i++) S(f * rnd(.6, 1.4), f * .25, rnd(.02, .06), v * rnd(.5, 1), 0, rnd(.02, .12 + n * .035)); };
     if (k === 'bois') { S(190, 65, .14, .4, 'sine'); S(1700, 250, .13, .35); crack(2 + tier * 2, 2600, .22); }
     else if (k === 'toit') { S(520, 210, .07, .28, 'triangle'); crack(4 + tier * 2, 3800, .2); }
@@ -5554,7 +5593,7 @@ const jeu = (() => {
     shatter({ ...b, c: '#2a1d16', ablaze: 0, hot: 1.5 }, b.p); embers(b.p, 8); b.gone = 1; lost += .25;
   }
   function heat(list) {
-    for (const id of new Set(list.filter(b => b.tid).map(b => b.tid))) for (const o of B) if (o.tid === id && !o.tiny && !o.stump) o.heat = Math.min(14, (o.heat || 0) + [1, 2, 3, 5, 8][tier]);
+    for (const id of new Set(list.filter(b => b.tid).map(b => b.tid))) for (const o of B) if (o.tid === id && !o.tiny && !o.stump) o.heat = Math.min(14, (o.heat || 0) + [1, 2, 3, 5, 8, 11, 14][tier]);
   }
   const FOLK = [['#b5473a', -11, 1.1], ['#3d6fa5', -21, -.8], ['#d9a02f', -11, -1.3], ['#6b8f4e', -21, 1.5], ['#8b5a9a', 0, .7]];
   function folk(t) {
@@ -5564,7 +5603,7 @@ const jeu = (() => {
   }
   let lost = 0, meterBox;
   // chaque impact sur une construction coûte des points selon le palier ; l'eau, le sol et les arbres n'en coûtent pas
-  const wound = (list, part = 1) => { const n = list.filter(b => !b.fix && b.m !== 3).length; if (n) lost += [.25, .9, 2, 3.5, 5.5][tier] * part * Math.min(1, .4 + n * .2); };
+  const wound = (list, part = 1) => { const n = list.filter(b => !b.fix && b.m !== 3).length; if (n) lost += [.25, .9, 2, 3.5, 5.5, 8, 14][tier] * part * Math.min(1, .4 + n * .2); };
   function life() {
     const v = Math.floor(Math.max(0, 100 - lost));
     if (meterBox && meterBox.dataset.v !== String(v)) { meterBox.dataset.v = v; meterBox.firstChild.textContent = v + ' % vie'; const bar = meterBox.lastChild.firstChild; bar.style.width = v + '%'; bar.style.background = v > 50 ? '#6fe3a1' : v > 20 ? '#ffc35c' : '#ff6b57'; }
@@ -5665,9 +5704,34 @@ const jeu = (() => {
     { size: 1.15, R: 1.3, dmg: 1.6, max: 3, ch: .5, burn: 4, trail: 5, sparks: 70 },
     { size: 1.65, R: 1.6, dmg: 3.4, max: 9, ch: .7, burn: 7, trail: 9, sparks: 130 },
     { size: 2.1, R: 2.2, dmg: 4.8, max: 18, ch: .85, burn: 11, trail: 13, sparks: 200 },
-    { size: 2.6, R: 2.9, dmg: 6.5, max: 30, ch: 1, burn: 16, trail: 18, sparks: 300 }];
+    { size: 2.6, R: 2.9, dmg: 6.5, max: 30, ch: 1, burn: 16, trail: 18, sparks: 300 },
+    { size: 2.9, R: 3.6, dmg: 10, max: 48, ch: 1, burn: 14, trail: 22, sparks: 420 },
+    { size: 3.4, R: 5.2, dmg: 18, max: 80, ch: 1, burn: 22, trail: 28, sparks: 650 }];
+  const GEM = [[.35, .9, 1], [.85, 1, 1], [.55, .6, 1]], MYTH = [[1, .12, .35], [1, .78, .15], [1, .97, .8]];
+  const flash = (color, ms) => { const d = el('div'); d.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle,#fff,' + color + ' 45%,transparent 80%)'; ui.append(d); d.animate([{ opacity: .9 }, { opacity: 0 }], { duration: ms, easing: 'ease-out' }).onfinish = () => d.remove(); };
+  // onde de choc : éclats (diamant) ou colonne de feu et répliques (légendaire), avec de vrais dégâts
+  function cataclysm(at) {
+    const world = B, legend = tier === 6, C = legend ? MYTH : GEM, p = [...at];
+    flash(legend ? '#ff7a1a' : '#66dfff', legend ? 900 : 500);
+    for (let i = 0; i < 260 * q; i++) { const a = rnd(0, 6.28), v = rnd(2, legend ? 9 : 7);
+      emit(p, [Math.cos(a) * v, rnd(1, legend ? 8 : 5), Math.sin(a) * v * .5], C[i % 3], rnd(.08, legend ? .5 : .22), rnd(.7, 1.8), legend ? 3 : 7, 0, true); }
+    if (legend) { for (let i = 0; i < 130 * q; i++) { const h = i / (130 * q); emit([p[0] + rnd(-.4, .4), p[1], p[2]], [rnd(-.6, .6) * (h > .7 ? 4 : 1), 1 + h * 7, 0], MYTH[i % 2], .55, 1.4, 1, 0, true); } smoke(p, 40, 2); }
+    (legend ? [1, 2, 3] : [1]).forEach(w => setTimeout(() => {
+      if (!ui || B !== world) return;
+      const r = w * (legend ? 1.9 : 3), n0 = B.length, hitList = [];
+      for (const b of B.filter(b => !b.fix && b.m !== 3 && !b.gone && !b.deb && !b.clock)) {
+        const d = Math.hypot(b.p[0] - p[0], b.p[2] - p[2]);
+        if (d > r + 1 || d < r - 1.4) continue;
+        hitList.push(b); b.hot = 6; b.ch = Math.min(1, b.ch + .5); b.hp -= (legend ? 5 : 3) / w * (HARD[kind(b)] || 1);
+        if (b.hp <= .5 && hitList.length <= 24) { b.gone = 1; shatter(b, p); } else b.hp = Math.max(b.hp, .2); }
+      for (const b of B.slice(n0)) if (b.v) b.v = b.v.map(v => v * (legend ? 1.5 : 1.2));
+      wound(hitList, .4);
+      for (let i = 0; i < 90 * q; i++) { const a = i / (90 * q) * 6.28; emit([p[0] + Math.cos(a) * r, .3, p[2] + Math.sin(a) * r * .5], [Math.cos(a) * 2, rnd(.2, 1.5), Math.sin(a)], C[w % 3], .3, .6, 0, 0, true); }
+      sound(90 / w, 25, .8, .4, 'sine');
+    }, w * 170));
+  }
   const HOT = [[1, .16, .03], [1, .45, .06], [1, .75, .18], [1, .92, .55]];
-  const emit = (p, v, c, s, life, g = 0, dark = 0) => { if (P.length < 1600 * q) P.push({ p: [...p], v, c, s, life, max: life, g, dark }); };
+  const emit = (p, v, c, s, life, g = 0, dark = 0, big = false) => { if (P.length < (big ? 2600 : 1600) * q) P.push({ p: [...p], v, c, s, life, max: life, g, dark }); };
   const burst = (p, n, f) => { for (let i = 0; i < n; i++) { const fine = i % 3; emit(p, [rnd(-f, f), rnd(-f * .5, f * 1.3), rnd(-f, f)], HOT[(Math.random() * (tier ? 4 : 2)) | 0], fine ? rnd(.06, .14) : rnd(.18, .32 + tier * .06), rnd(.4, 1 + tier * .35), fine ? 5 : 1); } };
   function smoke(p, n, s) { for (let i = 0; i < n; i++) emit([p[0] + rnd(-s, s), p[1] + rnd(-s, s), p[2] + rnd(-s, s) * .4], [rnd(-.3, .3), rnd(.2, .9), rnd(-.3, .3)], [.09, .05, .07], rnd(.3, .6) + tier * .12, rnd(.7, 1.3 + tier * .3), 0, 1); }
   const wet = p => Math.abs(p[0]) < 2 && p[2] < -3.2 && p[2] > -5.8;
@@ -5695,13 +5759,15 @@ const jeu = (() => {
     const near = B.filter(b => b.m !== 3 && !b.gone && !b.deb).map(b => [Math.hypot(...b.p.map((v, i) => Math.max(0, Math.abs(v - F.p[i]) - b.s[i] / 2))), b]).filter(x => x[0] <= R).sort((a, b) => a[0] - b[0]);
     for (const [d, b] of near) { const power = 1 - d / R * .6;
       b.hot = T.burn * power; b.ch = Math.min(1, b.ch + T.ch * power * .75);
-      if (tier) kindle(b, [0, .5, .75, 1.1, 1.6][tier] * power);
+      if (tier) kindle(b, [0, .5, .75, 1.1, 1.6, 2, 3][tier] * power);
       if (tier && !b.fix) for (const o of b.fix ? B.filter(o => o.tid === b.tid) : [b]) o.fire = T.burn * (o.fix ? 1.6 : .8);
       if (b.fix || !T.dmg) continue;
       b.hp -= T.dmg * power * (HARD[kind(b)] || 1);
       if (b.hp <= .5 && broke < T.max) { broke++; gone.push(b); }
       else { b.hp = Math.max(b.hp, .2); b.p = [b.p[0] + rnd(-.02, .02), b.p[1], b.p[2] + rnd(-.03, .05)]; b.s = b.s.map((v, i) => i === 2 ? v : v * (.99 - .03 * tier)); b.a += rnd(-.05, .05) * tier; } }
+    const n0 = B.length;
     for (const b of gone) { if (b.clock) { b.deb = 1; b.v = [rnd(-1, 1), 1, 2]; b.w = rnd(-2, 2); continue; } b.gone = 1; shatter(b, F.p); }
+    if (tier >= 5) for (const b of B.slice(n0)) if (b.v) b.v = b.v.map(v => v * (tier === 6 ? 1.6 : 1.3));
     heat(near.map(x => x[1])); wound(near.map(x => x[1]));
     const what = kind(solidAt(F.p)); impact(what); embers(F.p, 24 + tier * 22, F.v || [0, 0, 0]); burst(F.p, T.sparks * q, 1.5 + tier * 1.1);
     for (const o of B) if (o.tid && near.some(x => x[1].tid === o.tid)) o.sway = 1;
@@ -5709,7 +5775,8 @@ const jeu = (() => {
     if (near.some(x => x[1].m === .25)) for (const f of [392, 523, 659]) sound(f, f * .99, 2.2, .09, 'sine');
     if (tier > 1 && gone.length) slowmo = .25 + tier * .08;
     for (const b of gone) for (let i = 0; i < 5 && P.length < 1500 * q; i++) emit(b.p, [rnd(-3, 3), rnd(1, 5), rnd(-1, 4)], [.5, .3, .15], rnd(.07, .14), rnd(.6, 1.3), 9, 1); if (tier) smoke(F.p, tier * 9, R * .5);
-    for (let w = 1; w < tier; w++) for (let i = 0; i < 40; i++) { const a = i * .157, v = 3 + w * 2.5; emit(F.p, [Math.cos(a) * v, Math.sin(a) * v, .5], HOT[w], .3, .55); }
+    for (let w = 1; w < Math.min(tier, 4); w++) for (let i = 0; i < 40; i++) { const a = i * .157, v = 3 + w * 2.5; emit(F.p, [Math.cos(a) * v, Math.sin(a) * v, .5], HOT[w], .3, .55); }
+    if (tier >= 5) cataclysm(F.p);
     if (tier > 1) shake?.animate([0, 1, -1, .6, -.3, 0].map(k => ({ transform: `translate(${k * tier * 3}px,${-k * tier * 2}px) scale(1.04)` })), { duration: 220 + tier * 90 });
     navigator.vibrate?.(tier > 2 ? [30, 30, 60] : 12 + tier * 10); F.v = null; F.t = 1 + tier * .25;
   }
@@ -5781,7 +5848,10 @@ const jeu = (() => {
       for (let j = 0; j < 6; j++) { F.v[1] -= 1.5 * dt; F.p = F.p.map((v, i) => v + F.v[i] * dt / 6); if (B.some(b => b.m !== 3 && !b.gone && !b.deb && b.p.every((v, i) => Math.abs(v - F.p[i]) < b.s[i] / 2 + .25))) break; }
       const n = Math.ceil(T.trail * q * Math.min(1.5, Math.hypot(...F.v) / 14));
       for (let i = 0; i < n; i++) { const back = F.p.map((v, j) => v - F.v[j] * dt * i / n), a = t * 18 + i, r = tier > 1 ? .12 * tier : .05;
-        if (tier > 1) for (let k = 0; k < tier - 1; k++) emit([back[0] + Math.cos(a + k * 6.28 / (tier - 1)) * r * 2, back[1] + Math.sin(a + k * 6.28 / (tier - 1)) * r * 2, back[2]], [0, 0, 0], HOT[k + 1], .2, .35 + tier * .07);
+        if (tier >= 5) { const C = tier === 6 ? MYTH : GEM, arms = tier === 6 ? 4 : 3, w = tier === 6 ? .75 : .55;
+          for (let k = 0; k < arms; k++) { const o = a + k * 6.28 / arms; emit([back[0] + Math.cos(o) * w, back[1] + Math.sin(o) * w, back[2]], [0, 0, 0], C[k % 3], tier === 6 ? .3 : .18, .75, 0, 0, true); }
+          if (i % 3 === 0) emit(back, [rnd(-1, 1), rnd(-.5, 1), 0], C[(i / 3) % 3 | 0], tier === 6 ? .42 : .14, 1.1, tier === 6 ? -1 : 4, 0, true); }
+        else if (tier > 1) for (let k = 0; k < tier - 1; k++) emit([back[0] + Math.cos(a + k * 6.28 / (tier - 1)) * r * 2, back[1] + Math.sin(a + k * 6.28 / (tier - 1)) * r * 2, back[2]], [0, 0, 0], HOT[k + 1], .2, .35 + tier * .07);
         emit(back, [rnd(-.5, .5), rnd(-.3, .6), rnd(-.5, .5)], HOT[i % (tier ? 3 : 2)], i % 2 ? .08 : .2 + tier * .09, .3 + tier * .13, 1); }
       smoke(F.p, tier > 2 ? 2 : 1, .08);
       const b = B.find(b => b.m !== 3 && !b.gone && !b.deb && b.p.every((v, i) => Math.abs(v - F.p[i]) < b.s[i] / 2 + .25));
@@ -7357,6 +7427,37 @@ button:not(:disabled):active{scale:.96}
 html body .card{box-shadow:inset 0 1px 0 var(--edge),0 1px 2px #0000000a,0 18px 40px -24px #0a20144d}
 html body .bar i{transition:width .6s cubic-bezier(.2,.8,.2,1)}
 html body #jeu button{display:grid;place-items:center;color:#fff;background:#10161299;border:1px solid #ffffff2e;box-shadow:inset 0 1px 0 #ffffff26,0 8px 20px -10px #000c;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+</style>
+<style>
+#cbanner#cbanner{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:8px;padding:5px 8px 5px 6px}
+#cbanner#cbanner:empty{display:none}
+#cbanner .sleeper{position:relative;display:grid;place-items:center;border-radius:50%;box-shadow:0 0 0 2px #ffffffa0,0 0 0 4px color-mix(in srgb,#8aa8ff 45%,transparent),0 6px 16px -6px #000a;transition:scale .35s cubic-bezier(.3,1.8,.5,1)}
+#cbanner .sleeper:active{scale:.86}
+#cbanner#cbanner .carimg{width:68px;height:68px}
+#cbanner .cprog{padding:0;text-align:center}
+#cbanner .cprog b{font:700 26px/1.1 var(--num);font-variant-numeric:tabular-nums}
+#cbanner .cprog .bar{margin:5px auto;height:7px;max-width:190px;border-radius:9px;overflow:hidden}
+#cbanner .cprog small{display:block!important;font:500 12px system-ui}
+#cbanner.risk .bar i{background:#ff9f0a}
+#cbanner .jeubtn{position:static;translate:none;justify-self:end;padding:5px 9px;opacity:.85}
+#cbanner.dia{border-color:#a9efff;box-shadow:inset 0 1px 0 #fff8,0 0 18px -4px #5fd8ff}
+#cbanner.dia .sleeper{box-shadow:0 0 0 2px #e8fdff,0 0 0 4px #6fdcff,0 0 18px #6fdcffaa}
+#cbanner.dia .sleeper::before{content:'💎';position:absolute;right:-2px;bottom:-2px;z-index:1;font-size:17px}
+#cbanner.dia .bar i{background:linear-gradient(90deg,#66e0ff,#e9fdff,#a9b8ff)}
+#cbody#cbody .cgrace{text-align:center;padding:24px 20px}
+#cbody#cbody .cgrace h3{font-size:22px}
+#cbody#cbody .cpips{justify-content:center;gap:22px;margin:18px 0 14px}
+#cbody#cbody .cpips i{width:42px;height:42px}
+#cbody#cbody .cpips i:not(.on){border:2px dashed color-mix(in srgb,var(--mute) 70%,transparent);background:transparent;box-shadow:none}
+#cbody .cgrace .cnote{font:600 17px system-ui;margin:0}
+#cbody .cgrace .cserie{font:500 16px system-ui;margin:10px 0 0;min-height:0}
+#cbody#cbody .cgrace .cfoot{display:block;text-align:center;margin:8px 0 0;font-size:12px}
+#diafx{position:fixed;inset:0;z-index:9990;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;background:radial-gradient(circle,#2a6f9ee6,#07102af2 70%);animation:diain .5s both}
+#diafx i{font:normal 96px/1 system-ui;filter:drop-shadow(0 0 28px #8ff0ff);animation:diagem 1.4s cubic-bezier(.3,1.5,.5,1) both}
+#diafx b{font:700 24px system-ui}
+@keyframes diain{from{opacity:0}}
+@keyframes diagem{from{scale:.2;rotate:-30deg;filter:brightness(3)}}
+@media (prefers-reduced-motion:reduce){#diafx,#diafx i{animation:none}#cbanner .sleeper{transition:none}}
 </style>
 </body>
 </html>
