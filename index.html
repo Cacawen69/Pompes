@@ -649,7 +649,7 @@ html:has(#cam:not([hidden])) #snow{display:none}
 
 </style>
 <style>
-html body #pm{top:auto;max-height:calc(100% - env(safe-area-inset-top) - 24px);padding:0 16px 22px;overscroll-behavior:contain}
+html body #pm{top:auto;max-height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 .5px var(--edge),0 -14px 50px -22px #0007,0 24px 60px -30px #0008;padding:0 16px 22px;overscroll-behavior:contain}
 html body #pm #pmclose{display:block;float:none;position:sticky;top:0;width:100%;height:28px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:0;outline:none;z-index:3}
 #pm #pmclose::after{content:'';display:block;width:38px;height:5px;margin:0 auto;border-radius:9px;background:var(--mute);opacity:.45}
 #pm #pmclose:focus-visible::after{opacity:1}
@@ -1327,10 +1327,9 @@ html button:not(:disabled):active{scale:.97}
 <div class="list"><button type="button" class="ios" data-page="pg-add"><em style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></em><span>Ajouter un ami</span></button><button type="button" class="ios" data-page="pg-code"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg></em><span>Inviter un ami</span></button></div>
 <p class="foot">Ton activité est toujours partagée avec tes amis, et ton pseudo apparaît dans la recherche.</p>
 <div id="blocked"></div></div>
-<h3 class="pmh">Mes séances</h3>
-<div class="list"><button type="button" class="ios" data-page="pg-hist" id="histrow"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg></em><span>Historique des pompes certifiées</span></button></div>
 <h3 class="pmh">Réglages</h3>
 <div class="list"><button type="button" class="ios" data-page="pg-notif"><em style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/></svg></em><span>Notifications</span></button><button type="button" class="ios" data-page="pg-theme"><em style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18"/></svg></em><span>Apparence</span></button></div>
+<div class="list"><button type="button" class="ios" data-page="pg-hist" id="histrow"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg></em><span>Historique des pompes</span></button></div>
 <button type="button" id="logout">Se déconnecter</button>
 </div>
 <div class="pg" id="pg-add" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Ajouter un ami</b></header><form id="searchform"><input type="text" id="search" maxlength="30" autocomplete="off" enterkeyhint="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo"><button type="submit" class="soft">Rechercher</button></form><div id="results"></div><form id="codeform"><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Code reçu d'un ami" aria-label="Code reçu d'un ami"><button type="submit" class="soft">Ajouter</button></form></div>
@@ -1349,7 +1348,7 @@ html button:not(:disabled):active{scale:.97}
   const toggle = open => {
     clearTimeout(timer);
     if (open) { pm.hidden = veil.hidden = false; pm.offsetWidth; root.classList.add('pmopen'); root.style.overflow = 'hidden'; q('pmclose').focus({ preventScroll: true }); }
-    else { root.classList.remove('pmopen'); root.style.overflow = ''; timer = setTimeout(() => pm.hidden = veil.hidden = true, 320); }
+    else { root.classList.remove('pmopen'); root.style.overflow = ''; timer = setTimeout(() => pm.hidden = veil.hidden = true, 500); }
   };
   const page = id => { for (const p of pm.querySelectorAll('.pg')) p.hidden = p.id !== id; pm.scrollTop = 0; };
   pm.querySelectorAll('[data-page]').forEach(b => b.onclick = () => page(b.dataset.page));
@@ -1751,7 +1750,9 @@ window.pompes = {
   total: () => sum(counted(entries, iso())),
   add(id, n, dur, kind){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now(), ...(dur ? { s: dur } : {}), ...(kind ? { k: kind } : {}) }; save(); },
   merge(remote){ const next = merge(entries, remote); if (JSON.stringify(next) !== JSON.stringify(entries)) { entries = next; writeLocal(); render(); } },
-  replace(next){ entries = next; writeLocal(); render(); }
+  replace(next){ entries = next; writeLocal(); render(); },
+  // Suppression : n = 0 est conservé, pour que la saisie ne revienne pas à la synchronisation
+  remove(id, ms){ entries = merge(entries, readLocal()); const e = entries[id]; entries = { ...entries, [id]: e ? { ...e, n: 0 } : { n: 0, d: iso(new Date(ms)), t: ms } }; save(); }
 };
 })();
 </script>
@@ -4135,6 +4136,7 @@ function openGroup(id){
   const page = $('ginfo'); page.getAnimations().forEach(a => a.cancel());
   ginfoFor = id; gfaces = {}; gfaceStop?.();
   page.hidden = false; page.dataset.key = ''; document.documentElement.classList.add('chatting');
+  page.classList.add('enter'); setTimeout(() => page.classList.remove('enter'), 800);
   gfaceStop = fs.onSnapshot(sub(id, 'faces'), snap => { gfaces = Object.fromEntries(snap.docs.map(d => [d.id, d.data().photo])); renderGroupPage(); }, () => {});
   renderGroupPage(); $('gibody').scrollTop = 0;
 }
@@ -4175,12 +4177,25 @@ function renderGroupPage(){
   box.append(list);
   box.append(btn('gback', here ? 'Retour à la discussion' : 'Accéder à la discussion', () => { closeGroup(); if (chatWith !== id) openChat(id); }));
   const foot = el('div', 'gfoot');
-  if (boss) foot.append(btn('', 'Renommer', () => renameGroup(id)), btn('red', 'Supprimer le groupe', () => confirmSheet('Supprimer « ' + g.name + ' » ?', 'Supprimer le groupe', async () => { closeGroup(true); closeChat(); drop('groups', g.id); })));
-  else foot.append(btn('red', 'Quitter le groupe', () => confirmSheet('Quitter « ' + g.name + ' » ?', 'Quitter', async () => {
-    try { await fs.deleteDoc(fs.doc(db, 'groups', g.id, 'faces', user.uid)).catch(() => {}); closeGroup(true); closeChat(); await fs.updateDoc(fs.doc(db, 'groups', g.id), { members: fs.arrayRemove(user.uid) }); }
-    catch { say('Impossible de quitter le groupe.'); } })));
+  if (boss) foot.append(btn('', 'Renommer', () => renameGroup(id)));
+  foot.append(btn('gleave', 'Quitter le groupe', () => askLeave(id)));
   box.append(foot); box.scrollTop = y;
   paintMedals(box, id);
+}
+// Quitter : le groupe reste intact pour les autres ; l'administrateur transmet d'abord son rôle
+function askLeave(id){
+  const g = groupOf(id); if (!g) return;
+  const boss = isBoss(g), heir = boss ? (g.members || []).find(u => u !== user.uid) : null;
+  if (boss && !heir) return gsheet('Tu es le seul membre', el('p', 'hint', 'Ajoute un ami au groupe avant de le quitter, pour ne pas le laisser sans administrateur.'));
+  const d = gsheet('Quitter « ' + g.name + ' » ?',
+    el('p', 'hint', heir ? memberName(g, heir) + ' deviendra administrateur. Le groupe reste ouvert pour les autres.' : 'Le groupe reste ouvert pour les autres membres.'),
+    btn('danger', 'Quitter', once(async () => {
+      d.close(); if (offline()) return;
+      try { await fs.updateDoc(fs.doc(db, 'groups', g.id), { members: fs.arrayRemove(user.uid), ...(heir ? { owner: heir } : {}) }); }
+      catch { return say('Impossible de quitter le groupe.'); }
+      fs.deleteDoc(fs.doc(db, 'groups', g.id, 'faces', user.uid)).catch(() => {});
+      closeGroup(true); closeChat(); say('Tu as quitté le groupe.');
+    })));
 }
 // petite feuille commune (confirmation, sélection, saisie)
 function gsheet(title, ...nodes){
@@ -4341,39 +4356,78 @@ async function invPropose(){
   } catch {} finally { invAsking = false; }
 }
 const invCopy = t => navigator.clipboard.writeText(t).then(() => say('Copié ✅'), () => prompt('Copie ce lien :', t));
+// Feuille du lien public : poignée à tirer, contenu repeint sur place
+function invGrab(d){
+  let y0 = null, dy = 0;
+  const shut = () => { if (!d.open || d.dataset.bye) return; d.dataset.bye = 1;
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches || !d.animate) return d.close();
+    d.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(110%)' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }).onfinish = () => d.close(); };
+  const bar = btn('igrab', '', shut); bar.setAttribute('aria-label', 'Fermer');
+  d.addEventListener('touchstart', e => { y0 = d.scrollTop <= 0 && !e.target.closest('textarea') ? e.touches[0].clientY : null; dy = 0; d.style.transition = 'none'; }, { passive: true });
+  d.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy && e.cancelable) e.preventDefault(); d.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; }, { passive: false });
+  const drop = () => { if (y0 === null) return; y0 = null; d.style.transition = ''; if (dy > 90) return shut(); dy = 0; d.style.transform = ''; };
+  d.addEventListener('touchend', drop); d.addEventListener('touchcancel', drop);
+  d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) shut(); });
+  return bar;
+}
+const invIco = p => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>';
 async function invOpen(){
   if (!user || !profile) return say('Connecte-toi d’abord.');
-  const d = invSheet('mine'), close = btn('soft', 'Fermer', () => d.close()); d.append(el('h3', '', 'Inviter des amis'));
-  d.showModal();
-  if (!admin) { d.append(el('p', 'hint', 'Le lien public est réservé à l’administrateur. Utilise « Inviter un ami » pour ton code personnel.'), close); return; }
-  try {
-    let s = mine.inv;
-    const create = async () => { const n = newCode(); await fs.setDoc(fs.doc(db, 'invitePublic', n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(fs.doc(db, 'users', user.uid), { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
-    s ||= await create();
-    if (!(await fs.getDoc(fs.doc(db, 'invitePublic', s))).data()?.active) {
-      d.append(el('p', 'hint', 'Le lien public est désactivé.'), btn('main', 'Créer un nouveau lien', once(async () => { try { await create(); invOpen(); } catch { say('Création impossible.'); } })), close);
-      return;
+  if (document.querySelector('dialog.inv.mine[open]')) return;
+  const d = invSheet('mine'), box = el('div', 'ibox');
+  const grab = invGrab(d);
+  d.append(grab, el('h3', '', 'Inviter des amis'), box);
+  d.showModal(); d.focus();
+  if (!admin) return box.append(el('p', 'hint', 'Le lien public est réservé à l’administrateur. Utilise « Inviter un ami » pour ton code personnel.'));
+  const create = async () => { const n = newCode(); await fs.setDoc(fs.doc(db, 'invitePublic', n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(fs.doc(db, 'users', user.uid), { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
+  const off = s => fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false });
+  const paint = async note => {
+    try {
+      const s = mine.inv || await create();
+      const [p, snap] = await Promise.all([fs.getDoc(fs.doc(db, 'invitePublic', s)), fs.getDocs(fs.query(fs.collection(db, 'arrivals'), fs.where('to', '==', user.uid))).catch(() => null)]);
+      box.textContent = '';
+      const status = el('p', 'inote', note || ''); status.setAttribute('role', 'status');
+      const tell = t => { status.textContent = t; };
+      const fresh = once(async () => { try { await create(); await paint('Nouveau lien prêt ✓'); } catch { tell('Création impossible. Réessaie.'); } });
+      if (!p.data()?.active) return box.append(el('p', 'hint', 'Le lien public est désactivé. Plus personne ne peut l’utiliser.'), btn('main', 'Créer un nouveau lien', fresh), status);
+      const url = invUrl(s), msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
+      try { msg.value = localStorage.getItem('invMsg') || ''; } catch {}
+      msg.value ||= 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => { try { localStorage.setItem('invMsg', msg.value); } catch {} };
+      const copy = (text, done) => navigator.clipboard?.writeText(text).then(() => tell(done), () => prompt('Copie ce lien :', text)) ?? prompt('Copie ce lien :', text);
+      const qr = el('div', 'iqr'); qr.hidden = true;
+      const draw = () => { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 16, scalable: true }); };
+      const qrb = btn('soft', 'QR code', () => {
+        qr.hidden = !qr.hidden; qrb.setAttribute('aria-expanded', String(!qr.hidden));
+        if (qr.hidden || qr.firstChild || qr.dataset.load) return;
+        if (window.qrcode) return draw();
+        qr.dataset.load = 1; const j = el('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; j.onload = () => { delete qr.dataset.load; draw(); }; j.onerror = () => { delete qr.dataset.load; qrb.setAttribute('aria-expanded', 'false'); j.remove(); qr.hidden = true; tell('QR code indisponible hors connexion.'); }; document.head.append(j);
+      });
+      qrb.setAttribute('aria-expanded', 'false');
+      const pair = el('div', 'ipair'); pair.append(btn('soft', 'Copier le lien', () => copy(url, 'Lien copié ✓')), qrb);
+      const stats = el('div', 'istats'), who = el('div', 'iwho'); who.hidden = true;
+      const came = snap ? snap.docs.map(x => ({ id: x.id, ...x.data() })).sort((x, y) => (y.at?.seconds || 0) - (x.at?.seconds || 0)) : null;
+      const tile = (node, ico, val, label) => { node.innerHTML = '<i>' + invIco(ico) + '</i>'; node.append(el('b', '', val), el('span', '', label)); return node; };
+      const o = p.data().opens || 0, n = came?.length;
+      const opens = tile(el('div'), 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z', fmtN(o), o > 1 ? 'Ouvertures' : 'Ouverture');
+      const joined = tile(btn('', '', () => { if (!came) return tell('Liste indisponible pour l’instant.'); who.hidden = !who.hidden; joined.setAttribute('aria-expanded', String(!who.hidden)); if (!who.hidden) invWho(who, came); }), 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 11l2 2 4-4', came ? fmtN(n) : '–', n > 1 ? 'Inscrits' : 'Inscrit');
+      joined.setAttribute('aria-expanded', 'false');
+      stats.append(opens, joined);
+      const manage = btn('imanage', '', () => {
+        const run = (fn, fail) => async () => { c.close(); try { await fn(); } catch { tell(fail); } };
+        const opt = (cls, ico, title, sub, fn) => { const x = btn('iopt ' + cls, '', fn); x.innerHTML = '<i>' + invIco(ico) + '</i>'; const t = el('span'); t.append(el('b', '', title), el('small', '', sub)); x.append(t); return x; };
+        const c = gsheet('Gérer le lien',
+          opt('', 'M20 11a8 8 0 10-2.3 6.6M20 4v7h-7', 'Nouveau lien', 'Révoque l’actuel et en crée un autre', run(async () => { await create(); await off(s).finally(() => paint('Nouveau lien prêt ✓')); }, 'L’opération a échoué. Réessaie.')),
+          opt('idanger', 'M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', 'Désactiver le lien', 'Plus personne ne pourra l’utiliser', run(async () => { await off(s); await paint(); }, 'Désactivation impossible. Réessaie.')));
+        c.classList.add('ilinkmenu'); c.querySelector('.gcancel').remove(); c.prepend(invGrab(c));
+      });
+      manage.innerHTML = invIco('M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4') + '<span>Gérer le lien</span>';
+      box.append(el('p', 'ilink', url), msg, btn('main', 'Partager', () => navigator.share ? navigator.share({ text: msg.value, url }).catch(() => {}) : copy(msg.value + ' ' + url, 'Invitation copiée ✓')), pair, qr, status, stats, who, manage);
+    } catch {
+      box.textContent = ''; box.append(el('p', 'hint', 'Chargement impossible. Vérifie ta connexion et les règles Firebase.'), btn('soft', 'Réessayer', () => paint()));
     }
-    const url = invUrl(s), msg = el('textarea'); msg.rows = 3; msg.maxLength = 200;
-    msg.value = localStorage.getItem('invMsg') || 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => localStorage.setItem('invMsg', msg.value);
-    const qr = el('div', 'iqr'), stats = el('div', 'istats');
-    d.append(el('p', 'ilink', url), msg, btn('main', 'Partager', () => navigator.share ? navigator.share({ text: msg.value, url }).catch(() => {}) : invCopy(msg.value + ' ' + url)),
-      btn('soft', 'Copier le lien', () => invCopy(url)),
-      btn('soft', 'QR code', () => { const draw = () => { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 16, scalable: true }); };
-        if (window.qrcode) return draw(); const j = el('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; j.onload = draw; j.onerror = () => say('QR code indisponible hors connexion.'); document.head.append(j); }),
-      qr, stats,
-      twice('link', 'Révoquer et créer un nouveau lien', async () => { try { await fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }); await create(); invOpen(); } catch { say('Révocation impossible.'); } }),
-      twice('link', 'Désactiver le lien', async () => { try { await fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }); invOpen(); } catch { say('Désactivation impossible.'); } }), close);
-    // suivi : totaux visibles ; les noms n'apparaissent que si on touche « inscrits »
-    const [p, snap] = await Promise.all([fs.getDoc(fs.doc(db, 'invitePublic', s)), fs.getDocs(fs.query(fs.collection(db, 'arrivals'), fs.where('to', '==', user.uid)))]);
-    const came = snap.docs.map(x => ({ id: x.id, ...x.data() })).sort((x, y) => (y.at?.seconds || 0) - (x.at?.seconds || 0));
-    const who = el('div', 'iwho'); who.hidden = true;
-    for (const [n, t] of [[p.data()?.opens || 0, 'ouvertures (lien actuel)'], [came.length, 'inscrits ›'], [came.filter(r => r.asked).length, 'demandes d’ami'], [came.filter(r => r.friend || isFriend(r.id)).length, 'devenus amis']]) {
-      const list = t === 'inscrits ›', x = el(list ? 'button' : 'div'); x.append(el('b', '', String(n)), el('span', '', t)); stats.append(x);
-      if (list) { x.type = 'button'; x.setAttribute('aria-expanded', 'false'); x.onclick = () => { who.hidden = !who.hidden; x.setAttribute('aria-expanded', String(!who.hidden)); if (!who.hidden) invWho(who, came); }; }
-    }
-    stats.after(who);
-  } catch { d.append(el('p', 'hint', 'Impossible : les nouvelles règles Firebase sont-elles publiées ?'), close); }
+  };
+  box.append(el('p', 'hint', 'Chargement…'));
+  await paint();
 }
 async function invWho(box, came){
   if (box.dataset.ok) return;
@@ -4400,7 +4454,7 @@ async function invWho(box, came){
     }
   } catch { delete box.dataset.ok; box.append(el('p', 'hint', 'Chargement impossible. Réessaie.')); }
 }
-{ const row = el('div', 'list'), b = btn('ios', '🔗 Inviter des amis', invOpen); row.id = 'invrow'; row.hidden = !admin; row.append(b); $('pg-main')?.append(row); }
+{ const row = el('div', 'list'), b = btn('ios', '🔗 Inviter des amis', invOpen); row.id = 'invrow'; row.hidden = !admin; row.append(b); $('histrow')?.parentElement.before(row); }
 
 // Trouvable ou non
 // Visible dans la recherche : inscrit automatiquement, sans réglage
@@ -6730,7 +6784,8 @@ const gq = id => document.getElementById(id);
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const pendKey = () => 'pompesRegistre_' + user.uid, planKey = () => 'pompesPlan_' + user.uid;
-const restOf = c => Math.max(0, c.n - c.sent);
+const wasDeleted = id => window.pompes.entries()[id]?.n === 0;
+const restOf = c => wasDeleted(c.id) ? 0 : Math.max(0, c.n - c.sent);
 const isPun = id => /^c?pun/.test(id);   // pompes de punition : personnelles à vie
 function getPlan(){ const p = lsGet(planKey(), null); if (p && isPun(p.sid)) { lsSet(planKey(), null); return null; } return p; }
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -6743,16 +6798,49 @@ function splitEven(total, keys, turn){
   return out;
 }
 
-// historique personnel : toujours avec le temps, même pour les séances réparties
+// historique personnel : saisies normales et séances certifiées, séparées
+let histTab = 'norm';
+function histItems(){
+  const P = window.pompes, early = P.iso() < P.START;
+  const all = new Map(Object.entries(P.entries()).filter(([, e]) => e.n > 0 && (early || e.d >= P.START)).map(([id, e]) => [id, { id, n: e.n, dur: e.s, ms: e.t }]));
+  if (user) for (const c of ledger) if (!wasDeleted(c.id) && (early || P.iso(new Date(c.ms)) >= P.START)) all.set(c.id, c);
+  return [...all.values()].sort((a, b) => b.ms - a.ms);
+}
 function paintHist(){
-  const all = new Map(Object.entries(window.pompes.entries()).filter(([id, e]) => (id[0] === 'c' || isPun(id)) && e.n > 0).map(([id, e]) => [id, { id, n: e.n, dur: e.s, ms: e.t }]));
-  if (user) for (const c of ledger) all.set(c.id, c);
-  const box = gq('histlist'), list = [...all.values()].sort((a, b) => b.ms - a.ms);
+  const box = gq('histlist'), list = histItems(), isCert = c => c.id[0] === 'c' || isPun(c.id);
+  const groupsOf = { norm: list.filter(c => !isCert(c)), cert: list.filter(isCert) };
   box.textContent = '';
-  if (!list.length) return box.append(el('p', 'foot', 'Ta première séance certifiée apparaîtra ici.'));
-  for (const c of list) { const row = el('div', 'hrow');
-    row.append(el('b', '', fmtN(c.n) + (isPun(c.id) ? ' pompes de punition (personnelles)' : c.n > 1 ? ' pompes certifiées' : ' pompe certifiée') + (c.dur > 0 ? ' en ' + durText(c.dur) : '')), el('small', '', new Date(c.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + new Date(c.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
-    box.append(row); }
+  const tabs = el('div', 'htabs'); tabs.setAttribute('role', 'tablist');
+  for (const [key, label] of [['norm', 'Validées'], ['cert', 'Certifiées']]) {
+    const t = btn(key === histTab ? 'on ' + key : key, '', () => { histTab = key; paintHist(); });
+    t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', key === histTab);
+    t.append(el('b', '', fmtN(groupsOf[key].reduce((n, c) => n + c.n, 0))), el('span', '', label)); tabs.append(t);
+  }
+  box.append(tabs);
+  const shown = groupsOf[histTab];
+  if (!shown.length) return box.append(el('p', 'foot', histTab === 'cert' ? 'Ta première séance certifiée apparaîtra ici.' : 'Tes pompes ajoutées à la main apparaîtront ici.'));
+  const rows = el('div', 'hlist');
+  for (const c of shown) {
+    const when = new Date(c.ms), day = when.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }), time = when.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const row = el('div', 'hrow'), info = el('div'), del = btn('hdel', '', () => askErase(c));
+    info.append(el('b', '', fmtN(c.n) + (c.n > 1 ? ' pompes' : ' pompe') + (isPun(c.id) ? ' de punition' : '')),
+      el('small', '', day + ' à ' + time + (c.dur > 0 ? ' · ' + durText(c.dur) : '')));
+    del.setAttribute('aria-label', 'Supprimer ' + fmtN(c.n) + (c.n > 1 ? ' pompes' : ' pompe') + ' du ' + day + ' à ' + time);
+    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+    row.append(el('i', 'hdot ' + (isCert(c) ? 'cert' : 'norm'), isCert(c) ? '✓' : '+'), info, del); rows.append(row);
+  }
+  box.append(rows);
+}
+function askErase(c){
+  const sent = ledger.find(x => x.id === c.id)?.sent || 0;
+  const d = gsheet('Supprimer ' + fmtN(c.n) + (c.n > 1 ? ' pompes ?' : ' pompe ?'),
+    el('p', 'hint', 'Retrait définitif de ton total et de ton calendrier.' + (sent ? ' Les ' + fmtN(sent) + ' déjà envoyées dans tes discussions y restent.' : '')),
+    btn('danger', 'Supprimer', () => {
+      d.close(); if (giving) return say('Un envoi est en cours. Réessaie dans un instant.');
+      window.pompes.remove(c.id, c.ms);
+      if (user) { lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== c.id)); if (getPlan()?.sid === c.id) lsSet(planKey(), null); }
+      paintRest(); paintHist();
+    }));
 }
 gq('histrow').addEventListener('click', paintHist);
 // enregistre la séance au serveur ; reste sur le téléphone tant que ce n'est pas confirmé
@@ -8172,6 +8260,80 @@ html body dialog.gsheet button.gopt{display:flex;align-items:center;gap:12px;mar
 .gopt[aria-pressed=true] i{border:0;background:#0a84ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat}
 @media (prefers-reduced-motion:reduce){#cbanner::before,#ginfo{animation:none}#giphoto,html body #chat #cbanner#cbanner .jeubtn{transition:none}}
 @media (prefers-reduced-transparency:reduce){.glist,html body button.gback,html body #giback,html body #giflame{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* Page du groupe : finition verre */
+html body #ginfo{background:radial-gradient(90% 42% at 50% 0,color-mix(in srgb,#7fb8ff 16%,transparent),transparent 70%),var(--bg)}
+html body #gibody{padding-left:18px;padding-right:18px}
+html body #giphoto{width:128px;height:128px;margin-top:6px;background:linear-gradient(145deg,#ffffffb0,#ffffff18 45%,#ffffff60);box-shadow:inset 0 1px 1px #fff9,0 2px 6px #0001,0 22px 40px -22px #0009}
+html body .giname{margin:16px 0 22px;letter-spacing:-.02em;font-size:27px}
+html body .glist{border-radius:30px;background:linear-gradient(165deg,color-mix(in srgb,#fff 16%,transparent),transparent 45%),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 1px 0 var(--edge),0 1px 2px #0000000a,0 18px 40px -26px #0006}
+html body .glist li{min-height:66px;padding:9px 12px 9px 14px}
+html body .glist li+li{border-top:0;background:linear-gradient(var(--line),var(--line)) 70px 0/calc(100% - 86px) 1px no-repeat}
+html body .glist li .ava{flex:none;width:44px;height:44px;margin:0;box-shadow:0 0 0 1px var(--edge),0 4px 10px -5px #0008}
+html body .gadmin{margin:0;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:inset 0 1px 0 var(--edge);font-weight:600}
+html body button.gback{margin-top:20px;min-height:54px;background:linear-gradient(180deg,color-mix(in srgb,#fff 22%,transparent),transparent 55%),var(--glass);box-shadow:inset 0 1px 0 var(--edge),inset 0 -2px 6px -3px #0002,0 14px 28px -18px #0008}
+html body #ginfo :is(button.gback,.gfoot button,#giback,#giflame,.gadd button){transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s,background-color .2s;-webkit-tap-highlight-color:transparent}
+html body #ginfo :is(button.gback,.gfoot button):active{transform:scale(.96);opacity:.75}
+html body #ginfo .gadd button:active{background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
+html body .gfoot{gap:2px;margin-top:22px}
+html body .gfoot button{font-size:13px}
+html body .gfoot button.gleave{color:color-mix(in srgb,#ff3b30 78%,var(--mute))}
+#ginfo.enter #gibody>*{animation:grise .5s cubic-bezier(.32,.72,0,1) backwards}
+#ginfo.enter #gibody>:nth-child(2){animation-delay:.04s}#ginfo.enter #gibody>:nth-child(3){animation-delay:.08s}#ginfo.enter #gibody>:nth-child(n+4){animation-delay:.12s}
+@keyframes grise{from{opacity:0;translate:0 12px}}
+dialog.gsheet[open]{animation:grise .32s cubic-bezier(.32,.72,0,1)}
+@media (prefers-reduced-motion:reduce){#ginfo.enter #gibody>*,dialog.gsheet[open]{animation:none}}
+@media (prefers-reduced-transparency:reduce){html body .glist,html body button.gback{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* Historique des pompes */
+html body #pm .list button#histrow{min-height:50px;font-size:14px}
+.htabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+html body #pm .htabs button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:14px 8px 12px;border:1px solid var(--line);border-radius:24px;background:var(--group);box-shadow:inset 0 1px 0 var(--edge);color:var(--mute);transition:transform .3s cubic-bezier(.3,1.6,.5,1),background-color .2s}
+.htabs b{font:700 30px/1.1 var(--num);color:var(--ink);font-variant-numeric:tabular-nums}.htabs span{font:600 12px system-ui}
+html body #pm .htabs button.on{border-color:color-mix(in srgb,#0a84ff 55%,transparent);background:color-mix(in srgb,#0a84ff 11%,var(--card))}
+html body #pm .htabs button.on.cert{border-color:color-mix(in srgb,#30b158 60%,transparent);background:color-mix(in srgb,#30b158 13%,var(--card))}
+html body #pm .htabs button:active,html body #pm button.hdel:active{transform:scale(.94)}
+#histlist .hrow{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:10px 8px 10px 14px;border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge)}
+#histlist .hrow>div{flex:1;min-width:0}
+.hdot{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font:700 15px system-ui;font-style:normal}
+.hdot.norm{background:color-mix(in srgb,#0a84ff 14%,transparent);color:#0a84ff}.hdot.cert{background:color-mix(in srgb,#30b158 18%,transparent);color:#1f9d47}
+html body #pm button.hdel{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--mute);transition:transform .25s}
+.hdel svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Feuille du lien public */
+html body dialog.inv.ilinkmenu,html body dialog.inv.mine{inset:auto 0 calc(env(safe-area-inset-bottom) + 8px);margin:0 auto;width:calc(100% - 16px);max-width:460px;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);padding:0 16px 22px;border-radius:40px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 .5px var(--edge),0 -14px 50px -22px #0007,0 24px 60px -30px #0008;overscroll-behavior:contain;outline:none;transition:transform .5s cubic-bezier(.32,.72,0,1)}
+dialog.inv.ilinkmenu[open],dialog.inv.mine[open]{animation:iup .5s cubic-bezier(.32,.72,0,1)}
+@keyframes iup{from{transform:translateY(105%)}}
+dialog.inv.ilinkmenu::backdrop,dialog.inv.mine::backdrop{background:#0006}
+html body dialog.inv.ilinkmenu button.igrab,html body dialog.inv.mine button.igrab{display:block;float:none;position:sticky;top:0;z-index:3;width:100%;height:28px;min-height:28px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:0;outline:none;transform:none;opacity:1}
+.igrab::after{content:'';display:block;width:38px;height:5px;margin:0 auto;border-radius:9px;background:var(--mute);opacity:.45}.igrab:focus-visible::after{opacity:1}
+.inv.mine h3{margin:6px 0 14px;font:700 21px system-ui;letter-spacing:-.01em}
+.inv.mine .ilink{margin:0 0 8px;padding:11px 14px;border-radius:99px;background:var(--off);color:var(--mute);font:500 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv.mine textarea{display:block;margin:0 0 6px;padding:12px 16px;border-radius:22px;resize:none;text-align:center}
+html body dialog.inv.mine button{transition:transform .3s cubic-bezier(.3,1.6,.5,1),opacity .2s;-webkit-tap-highlight-color:transparent}
+html body dialog.inv.mine button:active{transform:scale(.96);opacity:.8}
+html body dialog.inv.mine button.main{min-height:52px;box-shadow:inset 0 1px 0 #fff3,0 12px 24px -14px #000a}
+.ipair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body dialog.inv.mine .ipair button{border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge);font-size:15px}
+.inote{margin:8px 0 0;min-height:18px;color:var(--mute);font:600 13px system-ui}
+.inv.mine .istats{gap:10px;margin:6px 0 0}
+html body dialog.inv.mine .istats>*{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0;padding:14px 8px 12px;border:1px solid var(--line);border-radius:26px;text-align:center;box-shadow:inset 0 1px 0 var(--edge),0 12px 26px -20px #000a;background:linear-gradient(160deg,color-mix(in srgb,#0a84ff 13%,var(--card)),var(--card) 75%)}
+html body dialog.inv.mine .istats>button{background:linear-gradient(160deg,color-mix(in srgb,#30b158 17%,var(--card)),var(--card) 75%)}
+.inv.mine .istats b{font:700 32px/1.1 var(--num);font-variant-numeric:tabular-nums;color:var(--ink)}.inv.mine .istats span{margin-top:2px;font:600 12px system-ui;color:var(--mute)}
+.inv.mine .iwho{margin-top:10px;padding:2px 14px;border-radius:24px;background:var(--off);text-align:left}
+.inv.mine .iwho .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
+html body dialog.inv.mine .iwho button{width:auto;min-height:36px;margin:0;padding:0 16px;background:var(--card);font-size:14px}
+html body dialog.inv.mine button.imanage{width:auto;min-height:40px;margin:16px auto 0;padding:0 20px;border:1px solid var(--line);background:var(--off);color:var(--mute);font-size:13px}
+html body dialog.gsheet button.idanger{color:#ff3b30}
+/* Lien d'invitation : pastilles et bulle de fermeture */
+.inv .istats svg,.inv .iopt svg,.inv .imanage svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body dialog.inv.mine .istats>*{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center;justify-items:start;min-height:72px;padding:12px;border-radius:99px;text-align:left;background:var(--off)}
+.inv.mine .istats i,.inv .iopt i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,#0a84ff 15%,transparent);color:#0a84ff}
+.inv.mine .istats i{grid-row:span 2}.inv.mine .istats button i{background:color-mix(in srgb,#30b158 18%,transparent);color:#1f9d47}
+.inv.mine .istats b{font-size:24px}.inv.mine .istats span{margin:0}
+html body dialog.inv.mine button.imanage{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:10px 0 0;color:var(--ink);font-size:15px;box-shadow:inset 0 1px 0 var(--edge)}
+html body dialog.gsheet button.iopt{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 16px;border-radius:26px;text-align:left}
+.inv .iopt b,.inv .iopt small{display:block}.inv .iopt small{margin-top:2px;font:500 12px system-ui;color:var(--mute)}
+html body dialog.gsheet button.idanger i{background:#ff3b3022;color:#ff3b30}
+@media (prefers-reduced-motion:reduce){dialog.inv.ilinkmenu[open],dialog.inv.mine[open]{animation:none}}
+@media (prefers-reduced-transparency:reduce){html body dialog.inv.mine{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </body>
 </html>
