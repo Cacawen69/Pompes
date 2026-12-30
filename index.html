@@ -278,7 +278,10 @@ html.petting{overflow:hidden}
 #pbody .pform{flex-direction:column;gap:10px;margin:0}
 #pbody .pform input{flex:none;height:52px;min-height:52px;width:100%;box-sizing:border-box;border:0;border-radius:18px;background:var(--off);color:var(--ink);text-align:center;font-weight:600}
 #pbody .psave{height:48px;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui;box-shadow:none}
-#pbody .pchange{display:block;width:100%;max-width:340px;height:58px;margin:22px auto 6px;border:1px solid #ffffff55;border-radius:99px;background:linear-gradient(180deg,#2fc56d,#12834a);color:#fff;font:700 18px system-ui;box-shadow:inset 0 1px 0 #fff7,0 14px 28px -12px #12834acc}
+#pbody .pchange{position:relative;overflow:hidden;display:block;width:100%;max-width:340px;height:60px;margin:22px auto 6px;border:1px solid #fff;border-radius:99px;background:linear-gradient(180deg,#fff 0%,#fbfcff 55%,#e9edf4 100%);color:#0b0f0d;font:800 17px system-ui;letter-spacing:.02em;box-shadow:inset 0 1px 0 #fff,inset 0 -8px 14px -10px #7f8db066,0 0 0 1px #0000000f,0 14px 30px -12px #0006,0 0 28px -10px #cfe3ff;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#pbody .pchange::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;background:linear-gradient(105deg,transparent,#bfe0ff66 40%,#f3d4ff59 60%,transparent);transform:translateX(-120%);animation:sheen 4.2s cubic-bezier(.4,0,.2,1) .7s infinite}
+#pbody .pchange:active{transform:scale(.96);transition-duration:.08s}
+@media (prefers-reduced-motion:reduce){#pbody .pchange::after{display:none}}
 #pbody button:active{transform:scale(.96)}
 #pbig,#cbig{display:block;width:100%;height:52vh;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 #ptools,#ctools{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
@@ -531,8 +534,6 @@ html body #chat .mx button.mxread{display:flex;align-items:center;gap:3px;backgr
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-.daily .dcert{box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent),0 8px 22px -14px var(--ok)}
-.daily>div{outline:1px solid var(--line);outline-offset:-1px}
 #view:not([hidden]){display:flex;flex-direction:column;gap:12px}
 #view #back{align-self:flex-start;width:auto;padding:0 18px;border-radius:99px}
 #vhero{display:flex;align-items:center;gap:14px;padding:4px}
@@ -729,7 +730,6 @@ header{padding:0 4px}
 .bar{height:8px;border-radius:9px;background:var(--off);overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
 #status{font-weight:600;margin-top:14px;text-wrap:balance}
-#next{color:var(--mute);font-size:14px;margin-top:2px}
 form{display:flex;gap:8px;margin-top:18px}
 input{flex:1;min-width:0;height:60px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:700 32px var(--num);text-align:center}
 input::placeholder{color:var(--mute);font:400 16px system-ui}
@@ -745,38 +745,29 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ok);outline-off
 <p id="save" role="status">Chargement…</p>
 <p id="trial" hidden></p>
 <style>
-/* ── Activité du jour : le total, et la part certifiée qu'il contient ── */
-html body .card.daily{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;padding:6px;margin-bottom:12px}
-.daily>div{container-type:inline-size;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:9px 12px 8px;border-radius:22px}
-.daily .dcert{background:linear-gradient(150deg,color-mix(in srgb,var(--ok) 15%,transparent),color-mix(in srgb,#7fd4ff 12%,transparent) 55%,color-mix(in srgb,#ff8fd8 9%,transparent));box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
-.daily h3{display:flex;align-items:center;gap:6px;margin:0;font:600 11px/1.25 system-ui,sans-serif;letter-spacing:.05em;color:var(--mute)}
-.daily h3 svg{flex:none;width:17px;height:17px}
-.daily .dcert h3{color:var(--ok)}
-.daily strong{display:block;margin:6px 0 2px;font:700 min(54px,calc(135cqi / var(--len,3)))/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
-.daily .dcert strong{font-size:min(43px,calc(135cqi / var(--len,3)));color:var(--ok)}
+/* ── Activité du jour : les pompes d’aujourd’hui, avec la part certifiée à l’intérieur ── */
+html body .card.daily{position:relative;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 20px;margin-bottom:10px;border-radius:30px;overflow:hidden;box-shadow:inset 0 1px 0 var(--edge),inset 10px 0 20px -18px #7fd4ff,inset -10px 0 20px -18px #ff8fd8,var(--shade)}
+.daily .dmain{flex:1;min-width:0;container-type:inline-size}
+.daily h3{margin:0;font:700 11px/1.25 system-ui,sans-serif;letter-spacing:.09em;color:var(--mute)}
+.daily strong{display:block;font:700 min(68px,calc(150cqi / var(--len,3)))/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:4px}
+.daily .dcert{flex:none;box-sizing:border-box;width:38%;max-width:150px;container-type:inline-size;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:84px;padding:9px 8px 7px;border-radius:21px;text-align:center;background:linear-gradient(150deg,color-mix(in srgb,var(--ok) 17%,var(--card)),color-mix(in srgb,#7fd4ff 13%,var(--card)) 55%,color-mix(in srgb,#ff8fd8 10%,var(--card)));box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 28%,transparent),0 10px 22px -16px var(--ok)}
+.daily .dcert h3{display:flex;align-items:center;gap:4px;color:var(--ok);font-size:10px;letter-spacing:.07em}
+.daily .dcert h3 svg{flex:none;width:13px;height:13px}
+.daily .dcert strong{padding-top:3px;font-size:min(40px,calc(150cqi / var(--len,3)));color:var(--ok)}
 .daily strong.bump{animation:bump .5s cubic-bezier(.3,1.6,.6,1)}
 @keyframes bump{40%{transform:scale(1.08)}}
-.daily small{display:block;font-size:12px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.daily strong.bump{animation:none}}
-/* accueil : carte du jour plus compacte, bouton de certification en verre */
-html body .card.daily{gap:5px;padding:5px;margin-bottom:10px}
-.daily>div{padding:8px 11px 7px;border-radius:20px}
-.daily h3 svg{width:14px;height:14px}
-.daily strong{margin:3px 0 1px;font-size:min(47px,calc(130cqi / var(--len,3)))}
-.daily .dcert strong{font-size:min(38px,calc(130cqi / var(--len,3)))}
-.daily small{font-size:11px}
 html body #certme{display:flex;align-items:center;justify-content:center;width:100%;height:54px;margin-top:10px;padding:0 16px;border-radius:99px;color:var(--ink);font:700 17px system-ui;border:1px solid color-mix(in srgb,var(--ok) 52%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--ok) 22%,var(--card)),color-mix(in srgb,var(--ok) 7%,var(--card)) 55%,color-mix(in srgb,#7fd4ff 20%,var(--card)));box-shadow:inset 0 1px 0 var(--edge),0 10px 24px -12px color-mix(in srgb,var(--ok) 85%,transparent);transition:transform .15s}
 html body #certme:active{transform:scale(.97)}
 </style>
 <section class="card daily" aria-label="Activité du jour">
-  <div><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 9-12h-6z"/></svg><span>POMPES AUJOURD’HUI</span></h3><strong id="dtotal">0</strong><small>au total</small></div>
-  <div class="dcert"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg><span>POMPES CERTIFIÉES</span></h3><strong id="dcert">0</strong><small>comprises dans le total</small></div>
+  <div class="dmain"><h3>POMPES AUJOURD’HUI</h3><strong id="dtotal">0</strong></div>
+  <div class="dcert"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg><span>CERTIFIÉES</span></h3><strong id="dcert">0</strong></div>
 </section>
 <section class="card today" aria-live="polite">
   <div class="big"><span id="done">0</span><small>/<span id="goal">1</span></small></div>
   <div class="bar"><i id="daybar"></i></div>
   <p id="status"></p>
-  <p id="next"></p>
   <form id="form">
     <input id="reps" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="5" placeholder="Pompes faites" aria-label="Nombre de pompes faites">
     <button type="submit" id="add">Ajouter</button>
@@ -1032,13 +1023,15 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
 /* amis : bulles, mise en avant et confirmation */
 #list{gap:8px}
-#list .card.friend{position:relative;display:flex;align-items:stretch;padding:0;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(165deg,color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 58%,transparent));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--edge),inset 10px 0 18px -16px #7fd4ff,inset -10px 0 18px -16px #ff8fd8,0 10px 24px -20px #0009;transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .3s,border-color .3s}
-#list .card.friend:has(.fbody:active){transform:scale(.97);transition-duration:.1s}
-#amis #list button.fpic,#amis #list button.fbody{border:0;margin:0;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#amis #list button.fpic{flex:none;display:grid;place-items:center;width:66px;min-height:68px;padding:0 0 0 12px;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
-#amis #list button.fpic:active{transform:scale(.9)}
-#list .friend .ava{width:50px;height:50px;box-shadow:0 0 0 1px var(--line),0 6px 14px -8px #0009}
-#amis #list button.fbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:10px 16px 9px 12px;text-align:left;font:inherit}
+#grouplist{display:flex;flex-direction:column;gap:8px}
+#grouplist:not(:empty){margin-bottom:12px}
+:is(#list,#grouplist) .card.friend{position:relative;display:flex;align-items:stretch;padding:0;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(165deg,color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 58%,transparent));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--edge),inset 10px 0 18px -16px #7fd4ff,inset -10px 0 18px -16px #ff8fd8,0 10px 24px -20px #0009;transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .3s,border-color .3s}
+:is(#list,#grouplist) .card.friend:has(.fbody:active){transform:scale(.97);transition-duration:.1s}
+#amis :is(#list,#grouplist) button.fpic,#amis :is(#list,#grouplist) button.fbody{border:0;margin:0;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#amis :is(#list,#grouplist) button.fpic{flex:none;display:grid;place-items:center;width:66px;min-height:68px;padding:0 0 0 12px;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+#amis :is(#list,#grouplist) button.fpic:active{transform:scale(.9)}
+:is(#list,#grouplist) .friend .ava{width:50px;height:50px;box-shadow:0 0 0 1px var(--line),0 6px 14px -8px #0009}
+#amis :is(#list,#grouplist) button.fbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:10px 16px 9px 12px;text-align:left;font:inherit}
 .fl1{display:flex;align-items:center;gap:10px;min-width:0}
 .fl1 b{flex:1;min-width:0;font:600 16.5px/1.25 system-ui;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fire{flex:none;display:flex;align-items:center;gap:3px;font:600 14px/1 var(--num);font-variant-numeric:tabular-nums}
@@ -1052,14 +1045,26 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 .nico,.tick{flex:none;display:flex}.nico svg{width:13px;height:13px}.tick svg{width:12px;height:12px}
 :root[data-theme="dark"] .news{color:#6cb4ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .news{color:#6cb4ff}}
-#list .friend .bar{display:block;height:4px;margin-top:7px;border-radius:9px;overflow:hidden;background:var(--off);box-shadow:none}
-#list .friend .news+.bar{margin-top:5px}
-#list .friend .bar i{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.22,1,.36,1)}
-#list .card.fresh{border-color:#409cff66;background:linear-gradient(165deg,color-mix(in srgb,#409cff 15%,var(--card)),color-mix(in srgb,#409cff 6%,var(--card)));box-shadow:inset 0 1px 0 var(--edge),0 10px 26px -18px #409cffcc}
-#list .card.fresh .fl1 b{font-weight:800}
-@media (max-width:350px){#amis #list button.fpic{width:58px;padding-left:10px}#list .friend .ava{width:44px;height:44px}#amis #list button.fbody{padding:9px 12px 8px 10px}.news{font-size:11px;letter-spacing:-.015em}.dstate{font-size:11px}}
-#list .card.pop{animation:fpop .45s cubic-bezier(.2,1.4,.4,1)}
+:is(#list,#grouplist) .friend .bar{display:block;height:4px;margin-top:7px;border-radius:9px;overflow:hidden;background:var(--off);box-shadow:none}
+:is(#list,#grouplist) .friend .news+.bar{margin-top:5px}
+:is(#list,#grouplist) .friend .bar i{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+:is(#list,#grouplist) .card.fresh{border-color:#409cff66;background:linear-gradient(165deg,color-mix(in srgb,#409cff 15%,var(--card)),color-mix(in srgb,#409cff 6%,var(--card)));box-shadow:inset 0 1px 0 var(--edge),0 10px 26px -18px #409cffcc}
+:is(#list,#grouplist) .card.fresh .fl1 b{font-weight:800}
+@media (max-width:380px){.news{font-size:11.5px;letter-spacing:-.012em}}
+@media (max-width:350px){#amis :is(#list,#grouplist) button.fpic{width:58px;padding-left:10px}:is(#list,#grouplist) .friend .ava{width:44px;height:44px}#amis :is(#list,#grouplist) button.fbody{padding:9px 12px 8px 10px}.news{font-size:10.8px;letter-spacing:-.02em}.dstate{font-size:11px}}
+/* statut du jour : une pastille aux couleurs du thème choisi */
+.dday{display:flex;align-self:flex-start;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;margin-top:7px;padding:3px 10px 3px 4px;border-radius:99px;background:var(--off);color:var(--ink);font:600 12px/16px system-ui;font-variant-numeric:tabular-nums;transition:background .3s,color .3s}
+.dday>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dday>i{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--ok) var(--p,0%),color-mix(in srgb,var(--ink) 20%,transparent) 0);-webkit-mask:radial-gradient(closest-side,#0000 54%,#000 58%);mask:radial-gradient(closest-side,#0000 54%,#000 58%)}
+.dday.ok{background:var(--okbg);color:color-mix(in srgb,var(--ok) 82%,var(--ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
+.dday.ok>i{background:var(--ok);color:var(--card);-webkit-mask:none;mask:none}
+.dday.ok .tick svg{width:11px;height:11px;stroke-width:3.4}
+:is(#list,#grouplist) .card.pop{animation:fpop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes fpop{from{transform:scale(.96);opacity:.5}}
+#grouplist .dstate.gtotal{margin-top:6px;font-size:13px}
+#grouplist .gtotal .tick svg{width:14px;height:14px}
+@media (max-width:350px){#grouplist .dstate.gtotal{font-size:11.5px}#grouplist .gtotal>span:last-child{white-space:normal}}
+@media (prefers-reduced-motion:reduce){#grouplist .card.friend{animation:none!important;transition:none}}
 #rmsheet{width:min(340px,88vw);border:1px solid var(--line);border-radius:30px;padding:22px;background:var(--card);color:var(--ink);text-align:center}
 #rmsheet::backdrop{background:#0006;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #rmsheet button{display:block;width:100%;margin-top:10px}#rmsheet .main{background:#d92d20;color:#fff}
@@ -1292,8 +1297,6 @@ function render(){
     : late <= 0 ? (ok > day ? '✅ ' + pl(ok - day, 'jour') + " d'avance" : '')
     : late > day - done ? pl(late, 'pompe') + ' à faire pour être à jour (retard inclus)'
     : 'Encore ' + pl(late, 'pompe') + " aujourd'hui";
-  const nx = ok + 1;
-  $('next').textContent = total < MAX && nx !== day ? 'Prochain à compléter : jour ' + nx + ' (' + doneFor(total, nx) + '/' + nx + ')' : '';
   $('total').textContent = fmt(total); $('valid').textContent = ok;
   const share = Math.min(total, MAX) / MAX;
   $('goalbar').style.width = 100 * share + '%';
@@ -2896,6 +2899,12 @@ const fmt = n => n.toLocaleString('fr-FR');
 // ── Capsules « verre liquide » (bas : Moi · Amis ; haut : Amis · Groupes · Flammes) ──
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const capsules = [];
+// Moi / Amis : on arrive là où le doigt lâche (un coup sec envoie du côté du geste).
+// La bulle et la rotation de page appliquent cette même règle : elles ne peuvent pas se contredire.
+function tabDrop(x, x0, v){
+  const b = $('tabs').getBoundingClientRect();
+  return Math.abs(x - x0) > 18 && Math.abs(v) > .35 && Math.sign(v) === Math.sign(x - x0) ? +(x > x0) : +(x > b.left + b.width / 2);
+}
 function capsule(box){
   const tabs = [...box.querySelectorAll('button')], glass = el('span', 'lens');
   glass.setAttribute('aria-hidden', 'true'); glass.append(el('i')); box.prepend(glass);
@@ -2941,7 +2950,9 @@ function capsule(box){
   // Geste : un glissement horizontal prend la bulle tout de suite, un appui maintenu aussi.
   // Toucher bref = clic normal ; mouvement vertical = la page défile. Une seule rubrique par geste.
   const hot = i => tabs.forEach((t, k) => t.classList.toggle('hot', k === i));
+  const main = box.id === 'tabs';
   const aim = () => {
+    if (main) return tabDrop(g.x, g.x0, g.v);
     const dx = g.x - g.x0, dy = g.y - g.y0;
     const flick = Math.abs(dx) > 18 && Math.abs(g.v) > .35 && Math.sign(g.v) === Math.sign(dx);
     if (!(flick || Math.abs(dx) > Math.min(l.w * .45, 46)) || Math.abs(dx) < Math.abs(dy)) return g.from;
@@ -2953,11 +2964,12 @@ function capsule(box){
     g.armed = true; g.from = index(); g.base = l.x;
     l.tg = 1; box.classList.add('lifted'); hot(g.from); run();
     try { box.setPointerCapture(g.id); } catch {}
+    if (main) drag();   // la bulle vient sous le doigt, même posé sur l'autre onglet
   };
   const drag = () => {
     const at = k => tabs[Math.max(0, Math.min(tabs.length - 1, k))].offsetLeft;
-    const lo = at(g.from - 1), hi = at(g.from + 1), give = over => 12 * (1 - Math.exp(-over / 55));   // butée élastique
-    let p = g.base + (g.x - g.x0);
+    const lo = at(main ? 0 : g.from - 1), hi = at(main ? tabs.length - 1 : g.from + 1), give = over => 12 * (1 - Math.exp(-over / 55));   // butée élastique
+    let p = main ? g.x - box.getBoundingClientRect().left - box.clientLeft - l.w / 2 : g.base + (g.x - g.x0);
     if (p < lo) p = lo - give(lo - p); else if (p > hi) p = hi + give(p - hi);
     l.tx = p; hot(aim()); run();
   };
@@ -2968,7 +2980,11 @@ function capsule(box){
     const from = g.from, to = commit ? aim() : from;
     g = null; swallow = performance.now() + 450;    // pas de clic parasite après le geste
     l.tg = 0; box.classList.remove('lifted'); hot(-1);
-    if (to !== from && !(box.id === 'tabs' && document.documentElement.classList.contains('sliding'))) { navigator.vibrate?.(8); tabs[to].click(); }
+    if (to !== from) {
+      // la page tourne déjà sous le doigt : la bulle se pose tout de suite, la rotation termine le changement
+      if (main && document.documentElement.classList.contains('sliding')) tabs.forEach((t, k) => t.classList.toggle('on', k === to));
+      else { navigator.vibrate?.(8); tabs[to].click(); }
+    }
     sync(); run();
   };
   box.addEventListener('pointerdown', e => {
@@ -3152,7 +3168,7 @@ $('tabAmis').onclick = () => show('amis');
     if (!g || busy || !e.isTrusted) return;
     if (!g.ghost) { g = null; return; }
     const v = e.timeStamp - g.t > 100 ? 0 : g.v * g.s;
-    finish(g.cap ? e.type === 'touchend' && g.p >= .4 : e.type === 'touchend' && v > -.2 && g.flat && (g.d >= 50 || (v > .3 && g.d >= 24)));
+    finish(g.cap ? e.type === 'touchend' && tabDrop(e.changedTouches[0].clientX, g.x0, e.timeStamp - g.t > 100 ? 0 : g.v) !== +(g.from > 0) : e.type === 'touchend' && v > -.2 && g.flat && (g.d >= 50 || (v > .3 && g.d >= 24)));
   };
   addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
 }
@@ -3189,17 +3205,14 @@ const NEWS_ICONS = {
   cert: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
   photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/>' };
 const icon = (path, cls) => { const w = el('span', cls); w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; return w; };
-// état du jour d'un ami, toujours tourné positivement
+// état du jour d'un ami : validé, ou les pompes déjà comptées pour ce jour
 function dayStatus(s){
-  if (s.total >= P.MAX) return { ok: true, text: 'Défi 2027 terminé 🎉' };
-  const pre = P.iso() < P.START ? 'Essai · ' : '', label = pre + 'Jour ' + s.day;
-  if (s.ok >= s.day) return { ok: true, text: label + ' validé' };
-  const done = s.total - s.day * (s.day - 1) / 2;   // pompes comptées pour le jour en cours
-  // des jours précédents restent à compléter : on encourage, sans parler d'échec
-  if (done < 0) return { ok: false, text: label + (s.total ? ' · en route, pas à pas' : ' · prêt à se lancer') };
-  const left = s.day - done;
-  if (done && left <= Math.max(1, Math.round(s.day * .2))) return { ok: false, text: label + ' · plus que ' + left + ' !' };
-  return { ok: false, text: label + ' · ' + done + '/' + s.day + (s.day > 1 ? ' pompes' : ' pompe') };
+  if (s.total >= P.MAX) return { ok: true, text: 'Défi 2027 validé' };
+  if (s.ok >= s.day) return { ok: true, text: 'Jour ' + s.day + ' validé' };
+  const done = s.total - s.day * (s.day - 1) / 2;
+  // des jours précédents restent à compléter : pas de compteur qui ressemblerait à un échec
+  if (done < 0) return { ok: false, part: 0, text: 'Jour ' + s.day + ' en cours' };
+  return { ok: false, part: done / s.day, text: done + '/' + s.day + (s.day > 1 ? ' pompes réalisées' : ' pompe réalisée') };
 }
 let listDay = '';
 function renderList(){
@@ -3216,14 +3229,16 @@ function renderList(){
     const body = btn('fbody', '', () => openChat(id));
     if (!d) { body.setAttribute('aria-label', 'Conversation'); body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…')); }
     else {
-      const s = friendStats(d), st = dayStatus(s), fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), bar = el('span', 'bar'), i = el('i'), state = el('span', 'dstate' + (st.ok ? ' ok' : ''));
+      const s = friendStats(d), st = dayStatus(s), fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), bar = el('span', 'bar'), i = el('i'), state = el('span', 'dday' + (st.ok ? ' ok' : '')), mark = el('i');
       fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
       line.append(el('b', '', name), fire);
       i.style.width = 100 * s.share + '%'; if (s.total) i.style.minWidth = '5px'; bar.append(i);
       body.append(line);
       if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', news[1])); body.append(n); }
-      if (st.ok) state.append(icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'tick'));
-      state.append(el('span', '', st.text));
+      if (st.ok) mark.append(icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'tick'));
+      else mark.style.setProperty('--p', Math.round(100 * st.part) + '%');   // petit anneau de progression
+      mark.setAttribute('aria-hidden', 'true');
+      state.append(mark, el('span', '', st.text));
       body.append(bar, state);
       body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + pct(s.share) + ' du défi, ' + st.text + (news ? ', ' + news[1] : ''));
       const pic = btn('fpic', '', () => openFriend(id));
@@ -3644,16 +3659,28 @@ function paintRooms(){
 }
 
 // Groupes
+// même pastille que les amis ; à la place de la barre : les pompes certifiées réunies
 function renderGroups(){
   const box = $('grouplist'); box.textContent = '';
   if (!groups.length) box.append(el('p', 'hint', 'Aucun groupe pour l\u2019instant.'));
-  for (const g of groups) {
-    const id = 'g:' + g.id, m = lastMsg.get(id)?.msg, card = el('section', 'card'), head = el('div', 'fhead');
-    head.append(avatar(g), el('b', '', g.name), el('span', 'flame', flameTag(id)));
-    card.append(head, el('p', 'hint', g.members.length + (g.members.length > 1 ? ' membres' : ' membre')));
-    if (m) card.append(el('p', 'preview' + (unread(id) ? ' new' : ''), (m.from === user.uid ? 'Toi' : g.names?.[m.from] || 'Membre') + ' : ' + (m.audio ? '🎙 Message vocal' : m.text)));
-    card.append(btn('main', unread(id) ? 'Nouveau message' : 'Ouvrir', () => openChat(id)), btn('link', 'Flamme et membres', () => openInfo(id)));
-    box.append(card);
+  const when = g => unread('g:' + g.id) ? lastMsg.get('g:' + g.id).msg.ms : 0;
+  for (const g of [...groups].sort((a, b) => when(b) - when(a) || String(a.name).localeCompare(String(b.name), 'fr'))) {
+    const id = 'g:' + g.id, isNew = unread(id), m = lastMsg.get(id)?.msg, fl = flameOf(id), total = roomFire(id).st.total;
+    const card = el('section', 'card friend group' + (isNew ? ' fresh' : ''));
+    if (isNew && !shownFresh.has(id)) card.classList.add('pop');
+    isNew ? shownFresh.add(id) : shownFresh.delete(id);
+    const news = isNew ? newsOf(m) : null, newsText = news ? news[1].replace('Vous', nameIn(id, m.from)) : '';
+    const count = total ? fmt(total) + (total > 1 ? ' pompes certifiées' : ' pompe certifiée') + ' en commun' : 'Vos premières pompes vous attendent';
+    const pic = btn('fpic', '', () => openInfo(id)), body = btn('fbody', '', () => openChat(id));
+    pic.setAttribute('aria-label', 'Flamme et membres de ' + g.name); pic.append(avatar(g));
+    const line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), state = el('span', 'dstate gtotal' + (total ? ' ok' : ''));
+    fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
+    line.append(el('b', '', g.name), fire); body.append(line);
+    if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', newsText)); body.append(n); }
+    if (total) state.append(icon('<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>', 'tick'));
+    state.append(el('span', '', count)); body.append(state);
+    body.setAttribute('aria-label', 'Conversation du groupe ' + g.name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + count + (news ? ', ' + newsText : ''));
+    card.append(pic, body); box.append(card);
   }
 }
 $('groupform').onsubmit = async ev => {
@@ -4798,7 +4825,7 @@ function ncAdopt(remote){
   if (!user) return;
   const first = !ncReady || Object.keys(ncPending).length;
   const was = JSON.stringify(prefs());
-  nc = ncMerge(remote || {}, ncPending); ncReady = true; setTimeout(() => { renderList(); paintDots(); });
+  nc = ncMerge(remote || {}, ncPending); ncReady = true; setTimeout(() => { renderList(); renderGroups(); paintDots(); });
   // ancien « Tout marquer comme lu », gardé sur ce téléphone
   if (nc.seen == null) { try { const old = +localStorage.getItem('pompesNotifsLues_' + user.uid); if (old) nc.seen = old; } catch {} }
   ncStore(); if (first) setTimeout(ncFlush);
