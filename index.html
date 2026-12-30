@@ -4546,20 +4546,49 @@ const jeu = (() => {
     if ((b.tiny -= dt) <= 0) { b.gone = 1; return; }
     if (b.tiny < .6) b.s = b.s.map(v => v * (1 - dt * 4));
     if (!b.v) { if (b.on && (b.on.gone || b.on.deb)) { b.on = null; b.v = [0, 0, 0]; } return; }
-    b.v[1] -= 9 * dt; const old = b.p; b.p = old.map((v, i) => v + b.v[i] * dt); b.a += b.w * dt;
+    b.v[1] -= 9 * dt; const drag = Math.exp(-.7 * dt); b.v[0] *= drag; b.v[2] *= drag; const old = b.p; b.p = old.map((v, i) => v + b.v[i] * dt); b.a += b.w * dt;
     const o = inside(b.p); let floor = .07;
     if (o) { const top = o.p[1] + o.s[1] / 2;
       if (old[1] >= top - .05) floor = top + b.s[1] / 2;
       else if (!inside(old)) { b.p = [old[0], b.p[1], old[2]]; b.v[0] *= -.3; b.v[2] *= -.3; } }
     if (b.p[1] < floor) { b.p[1] = floor;
-      if (b.v[1] < -1.5) { if (performance.now() - clack > 70) { clack = performance.now(); sound(rnd(1400, 3200), 300, .045, .08); } b.v = [b.v[0] * .5, -b.v[1] * .25, b.v[2] * .5]; b.w *= .4; }
-      else { b.on = o || null; b.v = null; b.a = 0; } }
+      if (b.v[1] < -1.2) { if (performance.now() - clack > 70) { clack = performance.now(); sound(rnd(1400, 3200), 300, .045, .08); } b.v = [b.v[0] * .4, b.v[1] < -3 ? -b.v[1] * .18 : 0, b.v[2] * .4]; b.w *= .3; }
+      else { const f = Math.exp(-9 * dt); b.v = [b.v[0] * f, 0, b.v[2] * f]; b.a *= f; b.w *= f;
+        if (Math.abs(b.v[0]) + Math.abs(b.v[2]) < .15) { b.on = o || null; b.v = null; b.a = 0; } } }
   }
   function embers(p, n, v = [0, 0, 0]) {
     for (let i = 0; i < n * q; i++) emit(p, [v[0] * .4 + rnd(-1.8, 1.8), rnd(.3, 3.5), v[2] * .4 + rnd(-1.8, 1.8)], HOT[Math.random() * Math.min(3, tier + 1) | 0], rnd(.09, .2), rnd(.7, 1.9), 9);
   }
+  function burn(b, dt) {
+    if (b.stump) return;
+    b.rot = (b.rot || 0) + dt * b.heat / 8; b.ch = Math.min(1, b.ch + dt * .1);
+    const leaf = b.m === 1, branch = !leaf && Math.abs(b.a) > .1;
+    b.doom ||= leaf ? rnd(1.5, 8) : branch ? rnd(8.5, 10) : 12;
+    if (leaf && b.rot > b.doom * .4) b.s = b.s.map(v => v * (1 - dt * .06));
+    if (Math.random() < dt * 2 * q) emit([b.p[0] + rnd(-.4, .4) * b.s[0], b.p[1], b.p[2] + b.s[2] * .5], [rnd(-.3, .3), rnd(-.2, .4), rnd(-.2, .3)], [.16, .13, .11], rnd(.06, .13), rnd(1, 2.2), 2.5, 1);
+    if (b.rot < b.doom) return;
+    shatter({ ...b, c: leaf ? '#3a2a1c' : '#2a1d16', m: 0, hot: 1.6, heat: 0, rot: 0 }, b.p); embers(b.p, 6);
+    lost += .14;
+    if (leaf || branch) { b.gone = 1; return; }
+    b.stump = 1; b.p = [b.p[0], b.s[1] * .11, b.p[2]]; b.s = [b.s[0], b.s[1] * .22, b.s[2]]; b.ch = 1; b.heat = 0;
+  }
+  function kindle(b, amount) {
+    if (b.ablaze || b.deb || b.gone || b.fix || !b.orig || !(b.m === 0)) return;
+    b.wood = (b.wood || 0) + amount;
+    if (b.wood >= 1) { b.ablaze = 1; b.doom = rnd(6, 13); b.rot = 0; b.spread = rnd(2.5, 5); }
+  }
+  function blaze(b, dt) {
+    b.rot += dt; b.ch = Math.min(1, b.ch + dt * .09); b.hot = Math.max(b.hot, 1.8 + Math.sin(b.rot * 9 + b.p[0]) * .5);
+    if (Math.random() < dt * 7 * q) { const at = [b.p[0] + rnd(-.5, .5) * b.s[0], b.p[1] + rnd(0, .5) * b.s[1], b.p[2] + b.s[2] * .55];
+      emit(at, [rnd(-.2, .2), rnd(.8, 2.4), rnd(0, .2)], HOT[Math.random() * 3 | 0], rnd(.2, .65), rnd(.3, .8)); if (Math.random() < .18) smoke(at, 1, .15); }
+    if (Math.random() < dt * .25) sound(rnd(1800, 5200), 700, rnd(.015, .05), .05);
+    if (b.spread && b.rot > b.spread) { b.spread = 0; const near = B.filter(o => o !== b && o.orig && !o.ablaze && !o.gone && !o.deb && o.m === 0 && Math.hypot(...o.p.map((v, i) => v - b.p[i])) < 1.1);
+      if (near.length && Math.random() < .45 && B.filter(o => o.ablaze && !o.gone).length < 50) kindle(near[Math.random() * near.length | 0], 1); }
+    if (b.rot < b.doom) return;
+    shatter({ ...b, c: '#2a1d16', ablaze: 0, hot: 1.5 }, b.p); embers(b.p, 8); b.gone = 1; lost += .25;
+  }
   function heat(list) {
-    for (const id of new Set(list.filter(b => b.tid).map(b => b.tid))) for (const o of B) if (o.tid === id) o.heat = Math.min(14, (o.heat || 0) + [1, 2, 3, 5, 8][tier]);
+    for (const id of new Set(list.filter(b => b.tid).map(b => b.tid))) for (const o of B) if (o.tid === id && !o.tiny && !o.stump) o.heat = Math.min(14, (o.heat || 0) + [1, 2, 3, 5, 8][tier]);
   }
   const FOLK = [['#b5473a', -11, 1.1], ['#3d6fa5', -21, -.8], ['#d9a02f', -11, -1.3], ['#6b8f4e', -21, 1.5], ['#8b5a9a', 0, .7]];
   function folk(t) {
@@ -4571,7 +4600,7 @@ const jeu = (() => {
   // chaque impact sur une construction coûte des points selon le palier ; l'eau, le sol et les arbres n'en coûtent pas
   const wound = (list, part = 1) => { const n = list.filter(b => !b.fix && b.m !== 3).length; if (n) lost += [.25, .9, 2, 3.5, 5.5][tier] * part * Math.min(1, .4 + n * .2); };
   function life() {
-    const v = Math.ceil(Math.max(0, 100 - lost) - 1e-6);
+    const v = Math.floor(Math.max(0, 100 - lost));
     if (meterBox && meterBox.dataset.v !== String(v)) { meterBox.dataset.v = v; meterBox.firstChild.textContent = v + ' % vie'; const bar = meterBox.lastChild.firstChild; bar.style.width = v + '%'; bar.style.background = v > 50 ? '#6fe3a1' : v > 20 ? '#ffc35c' : '#ff6b57'; }
     return v;
   }
@@ -4591,7 +4620,7 @@ const jeu = (() => {
     if (wet(b.p) && b.p[1] < .3) { splash(b.p, 0); disturb(b.p[0], b.p[2], Math.min(.09, Math.abs(b.v[1]) * .012)); b.float = 1; b.v = null; b.fire = b.hot = 0; return; }
     if (b.p[1] - half > floor) return;
     b.p[1] = floor + half;
-    if (b.v[1] < -1.4) { if (b.v[1] < -4) emit(b.p, [0, .4, 0], [.3, .24, .18], .5, .7, 0, 1); b.w = (b.w || 0) * .4 + b.v[0] * rnd(.5, 1.2); b.v = [b.v[0] * .65, -b.v[1] * .3, b.v[2] * .65]; return; }
+    if (b.v[1] < -1.4) { if (b.v[1] < -4) emit(b.p, [0, .4, 0], [.3, .24, .18], .5, .7, 0, 1); b.w = (b.w || 0) * .4 + b.v[0] * rnd(.5, 1.2); b.v = [b.v[0] * .45, b.v[1] < -3 ? -b.v[1] * .2 : 0, b.v[2] * .45]; return; }
     const off = b.s[0] >= b.s[1] ? 0 : Math.PI / 2, flat = Math.round((b.a - off) / Math.PI) * Math.PI + off, f = Math.exp(-7 * dt);
     b.a += (flat - b.a) * Math.min(1, dt * 9); b.w = 0; b.v = [b.v[0] * f, 0, b.v[2] * f];
     if (Math.abs(b.v[0]) + Math.abs(b.v[2]) < .08 && Math.abs(flat - b.a) < .02) b.v = null;
@@ -4623,6 +4652,7 @@ const jeu = (() => {
   if(m<.1&&n.y>.6&&S.y<.6&&w.y>1.4){float row=floor(w.z*4.),col=w.x*3.+row*.5;c*=(.88+.24*h(vec3(floor(col),row,1.)))*(1.-.35*step(.86,fract(w.z*4.)))*(1.-.3*step(.92,fract(col)));}
   if(dm>0.&&m<.5){float k=abs(ns(l*5.5+C*31.)-.5)+abs(ns(l*13.)-.5)*.35;float cr=1.-smoothstep(dm*.06,dm*.06+.025,k);c=mix(c,vec3(.85,.62,.36),(1.-smoothstep(dm*.12,dm*.12+.05,k))*(1.-cr)*dm*.7);c=mix(c,vec3(.07,.04,.025),cr*.92);}
   if(det>0.&&m<.5&&al>=1.){float row=floor(w.y*9.);vec2 g=vec2(fract((w.x+w.z)*5.+row*.5),fract(w.y*9.));c*=1.-det*.32*max(step(.9,g.x),step(.86,g.y));c*=1.+det*(h(vec3(floor((w.x+w.z)*5.+row*.5),row,3.))-.5)*.22;c+=det*.05*step(g.y,.1);}
+  if(det>0.&&al>=1.&&m<3.5&&m!=2.)c*=1.+det*(ns(w*38.)-.5)*.18;
   float sun=max(dot(n,normalize(vec3(-.5,.75,.55))),0.);vec3 lit=mix(vec3(.3,.27,.33),vec3(.42,.5,.72),n.y*.5+.5)+vec3(.85,.7,.5)*sun;
   vec3 d=L.xyz-w;float q=dot(d,d);lit+=vec3(1.,.5,.15)*L.w*max(dot(n,d*inversesqrt(q+.01)),0.)/(1.+q*.22);
   if(m<2.5)lit*=.7+.3*smoothstep(0.,1.5,w.y);if(m!=2.)c*=lit;else c*=1.05+.12*sin(t*3.+w.x*4.);
@@ -4699,6 +4729,7 @@ const jeu = (() => {
     const near = B.filter(b => b.m !== 3 && !b.gone && !b.deb).map(b => [Math.hypot(...b.p.map((v, i) => Math.max(0, Math.abs(v - F.p[i]) - b.s[i] / 2))), b]).filter(x => x[0] <= R).sort((a, b) => a[0] - b[0]);
     for (const [d, b] of near) { const power = 1 - d / R * .6;
       b.hot = T.burn * power; b.ch = Math.min(1, b.ch + T.ch * power * .75);
+      if (tier) kindle(b, [0, .5, .75, 1.1, 1.6][tier] * power);
       if (tier && !b.fix) for (const o of b.fix ? B.filter(o => o.tid === b.tid) : [b]) o.fire = T.burn * (o.fix ? 1.6 : .8);
       if (b.fix || !T.dmg) continue;
       b.hp -= T.dmg * power * (HARD[kind(b)] || 1);
@@ -4728,18 +4759,18 @@ const jeu = (() => {
     const to = o.map((v, k) => v + d[k] * best), T = .7 + Math.min(1, Math.hypot(...drag) / 260) * 1.1;   // plus l'élastique est tendu, plus la courbe monte
     return to.map((v, k) => (v - F.p[k]) / T + (k === 1 ? 4.5 * T : 0));
   }
-  let n = 0, late = 0, half = 0, bads = 0, goods = 0, warm = 0, qlv = 4, wait = 3;
+  let n = 0, late = 0, half = 0, bads = 0, goods = 0, warm = 0, qlv = 5, wait = 3;
   const LV = [
-    { name: 'Mini', res: .55, fx: .4, deb: 150, det: 0, N: [2, 2, 2, 3] },
-    { name: 'Fluide', res: .7, fx: .6, deb: 300, det: 0, N: [2, 3, 2, 4] },
-    { name: 'Moyenne', res: .9, fx: .8, deb: 700, det: .5, N: [2, 4, 2, 6] },
-    { name: 'Haute', res: 1, fx: 1, deb: 1400, det: .8, N: [3, 5, 3, 8] },
-    { name: 'Ultra', res: 1.3, fx: 1.6, deb: 3000, det: 1, N: [4, 7, 4, 10] },
-    { name: 'Extrême', res: 1.6, fx: 2.2, deb: 5000, det: 1, N: [5, 9, 5, 13] }];
-  try { const v = localStorage.getItem('pompesQualite2'); if (v !== null && LV[+v]) qlv = +v; } catch {}
+    { name: 'Mini', res: .65, fx: .4, deb: 150, det: 0, N: [2, 2, 2, 3] },
+    { name: 'Fluide', res: .9, fx: .6, deb: 300, det: 0, N: [2, 3, 2, 4] },
+    { name: 'Moyenne', res: 1.15, fx: .8, deb: 700, det: .5, N: [2, 4, 2, 6] },
+    { name: 'Haute', res: 1.4, fx: 1, deb: 1400, det: .8, N: [3, 5, 3, 8] },
+    { name: 'Ultra', res: 1.7, fx: 1.6, deb: 3000, det: 1, N: [4, 7, 4, 10] },
+    { name: 'Extrême', res: 2.1, fx: 2.8, deb: 7000, det: 1.25, N: [6, 10, 6, 15] }];
+  try { const v = localStorage.getItem('pompesQualite4'); if (v !== null && LV[+v]) qlv = +v; } catch {}
   q = LV[qlv].fx;
   function setLevel(v) {
-    qlv = v; q = LV[v].fx; try { localStorage.setItem('pompesQualite2', v); } catch {}
+    qlv = v; q = LV[v].fx; try { localStorage.setItem('pompesQualite4', v); } catch {}
   }
   // fenêtres de 90 images : on descend vite si ça saccade, on remonte prudemment (attente doublée après chaque chute)
   function pace(ms) {
@@ -4752,13 +4783,17 @@ const jeu = (() => {
     n = late = half = 0;
   }
   // sons synthétisés sur place (aucun fichier), coupables avec le bouton haut-parleur
-  let ac, hiss, mute = 0, slowmo = 0, snap, jets = [], heard = 0;
+  let ac, bus, hiss, mute = 0, slowmo = 0, snap, jets = [], heard = 0;
   function audio() { const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     if (!ac) { ac = new C(); hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (!bus) { bus = ac.createDynamicsCompressor(); bus.connect(ac.destination);
+      const room = ac.createConvolver(), ir = ac.createBuffer(2, ac.sampleRate * .9 | 0, ac.sampleRate), wet = ac.createGain(); wet.gain.value = .22;
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+      room.buffer = ir; bus.connect(room); room.connect(wet); wet.connect(ac.destination); }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     ac.resume().catch(() => {}); }
   function sound(freq, end, dur, vol, wave, at = 0) { if (!ac || mute || ac.state === 'closed') return;
-    const t = ac.currentTime + at, g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); g.connect(ac.destination);
+    const t = ac.currentTime + at, g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); g.connect(bus);
     const s = wave ? ac.createOscillator() : ac.createBufferSource(), f = wave ? null : ac.createBiquadFilter();
     if (wave) { s.type = wave; s.frequency.setValueAtTime(freq, t); s.frequency.exponentialRampToValueAtTime(end, t + dur); s.connect(g); s.start(t); }
     else { s.buffer = hiss; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(end, t + dur); s.connect(f); f.connect(g); s.start(t, Math.random() * .3); }
@@ -4767,13 +4802,13 @@ const jeu = (() => {
   function follow(dt) {
     let want = [0, 0, 1];
     const toward = (p, part, zoom) => [p[0] * part, (p[2] - Math.max(0, p[1]) * 1.4 + 12.6) * part, zoom];
-    if (F.v || F.t > 0) want = toward(F.p, .85, 1.55); else if (drag) want = toward(A, .3, 1.16);
-    const k = 1 - Math.exp(-dt * (F.v ? 7 : 3.5));
+    if (F.v || F.t > 0) want = toward(F.p, .55, 1.04); else if (drag) want = toward(A, .45, 1.36);
+    const k = 1 - Math.exp(-dt * (F.v ? 10 : 4.5));
     want.forEach((v, i) => view[i] += (v - view[i]) * k);
   }
   function loop(now) {
     raf = requestAnimationFrame(loop); let dt = Math.min(.033, (now - last) / 1000 || .016); pace(now - last); if (slowmo > 0) { slowmo -= dt; dt *= .4; } last = now; frame++;
-    const T = TIER[tier], cv = gl.canvas, d = Math.min(3, devicePixelRatio || 1) * LV[qlv].res, W = Math.round(ui.clientWidth * d), H = Math.round(ui.clientHeight * d);
+    const T = TIER[tier], cv = gl.canvas, d = Math.min(Math.min(3, devicePixelRatio || 1) * LV[qlv].res, Math.sqrt(13e6 / (ui.clientWidth * ui.clientHeight || 1))), W = Math.round(ui.clientWidth * d), H = Math.round(ui.clientHeight * d);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     follow(dt); const [kx, ky] = lens().map(v => v / view[2]), t = now / 1000 % 600;
     if (F.v) {
@@ -4785,14 +4820,14 @@ const jeu = (() => {
       smoke(F.p, tier > 2 ? 2 : 1, .08);
       const b = B.find(b => b.m !== 3 && !b.gone && !b.deb && b.p.every((v, i) => Math.abs(v - F.p[i]) < b.s[i] / 2 + .25));
       if (wet(F.p) && F.p[1] < .32) { splash(F.p, tier + 1); navigator.vibrate?.(20); F.v = null; F.t = 1.4; }
-      else if (!tier && (b || F.p[1] < .25) && F.n < 2) {   // la braise rebondit
+      else if (!tier && (b || F.p[1] < .25) && F.n < 2) {   // deux rebonds lourds
         F.n++; impact(kind(b)); if (b) for (const o of B.filter(o => o.m !== 3 && !o.gone && !o.deb && Math.hypot(...o.p.map((v, i) => Math.max(0, Math.abs(v - F.p[i]) - o.s[i] / 2))) < .6)) {
           o.ch = Math.min(1, o.ch + .2); o.hot = 1.5; heat([o]); wound([o], .15); if (o.fix) continue; o.hp -= Math.min(.9, Math.hypot(...F.v) * .045); o.a += rnd(-.04, .04);
           if (o.hp <= 0) { o.gone = 1; shatter(o, F.p); } } burst(F.p, 14, 1.6);
         F.p = F.p.map((v, i) => v - F.v[i] * dt);
         const gap = b ? F.p.map((v, i) => Math.abs(v - b.p[i]) - b.s[i] / 2) : [0, 1, 0], ax = gap.indexOf(Math.max(...gap));
-        const hard = b ? .18 : .08, speed = Math.hypot(...F.v);
-        F.v = F.v.map((v, i) => i === ax ? -v * hard : v * .45); if (ax === 1) F.v[1] = Math.abs(F.v[1]);
+        const hard = b ? .28 : .18, speed = Math.hypot(...F.v);
+        F.v = F.v.map((v, i) => i === ax ? -v * hard : v * .5); if (ax === 1) F.v[1] = Math.abs(F.v[1]);
         embers(F.p, Math.min(22, speed), F.v);
       } else if (b || F.p[1] < .25) hit(); else if (F.p[2] < -45 || Math.abs(F.p[0]) > 24) park();
     } else if (F.t > 0 && (F.t -= dt) <= 0) park();
@@ -4810,16 +4845,23 @@ const jeu = (() => {
       if (b.heat > 2 && b.m === 1 && Math.random() < dt * b.heat * .5 * q) { const big = b.heat > 7, at = [b.p[0] + rnd(-.5, .5) * b.s[0], b.p[1] + b.s[1] * .4, b.p[2] + b.s[2] * .5];
         emit(at, [rnd(-.2, .2), rnd(.6, big ? 3 : 1.3), 0], HOT[Math.min(3, big ? 1 + (Math.random() * 3 | 0) : tier)], b.heat > 4 ? rnd(.35, big ? 1.1 : .6) : .12, rnd(.5, 1)); }
       if (b.heat && b.m === 1) b.hot = Math.max(b.hot, Math.min(2.5, b.heat * .2));
+      if (b.heat >= 6 && b.fix) burn(b, dt);
+      if (b.ablaze && !b.deb) blaze(b, dt);
       if (b.tiny) crumb(b, dt); else if (b.v) fall(b, dt);
       else if (b.float) { b.p[1] = .25 + height(b.p[0], b.p[2]); b.a = (height(b.p[0] - .2, b.p[2]) - height(b.p[0] + .2, b.p[2])) * 2.5; }
       if (b.sway > 0) b.sway -= dt * .8;
       one(b.sway > 0 ? [b.p[0] + Math.sin(t * 17) * b.sway * .07 * b.p[1], b.p[1], b.p[2]] : b.p, b.s, b.c, b.m, b.k, b.a, 1, Math.min(1, Math.max(0, b.hot) / 3), b.ch, b.orig ? Math.max(0, 1 - b.hp / 3) : 0); }
     folk(t); if (frame % 60 === 0) B = B.filter(o => !(o.tiny !== undefined && o.gone));
-    for (const x of [-1.6, 1.6]) { one([x, A[1] - 1.7, A[2]], [.18, 3.9, .18], '#6b4226'); one([x, A[1] + .3, A[2]], [.28, .18, .28], ART[tier][1], 2); }
+    const wob = snap && (snap.t -= dt) > 0 ? Math.cos(snap.t * 45) * snap.t / .35 : 0;
+    const hold = !F.v && F.t <= 0 ? [F.p[0], F.p[1] - .25, F.p[2] + .15] : [A[0] + (snap ? (snap.p[0] - A[0]) * wob : 0), A[1] - .25, A[2] + (snap ? (snap.p[2] - A[2]) * wob : 0)];
+    for (const x of [-1, 1]) { const tip = [x * 1.15, A[1] + .45, A[2]];
+      one([x * 1.15, A[1] - 1.3, A[2]], [.26, 3.4, .26], '#8a5a30', 0, 3); one([x * 1.15, A[1] + .42, A[2]], [.34, .12, .34], '#c99a62', 0, 3);
+      for (let k = 0; k < 4; k++) one([x * 1.15, A[1] + .12 + k * .065, A[2]], [.31, .04, .31], '#d8c096', 0, 3);
+      for (let k = 0; k <= 26; k++) one(tip.map((v, n) => v + (hold[n] + (n ? 0 : x * .22) - v) * k / 26), [.085, .085, .085], '#5a2418', 0, 2); }
+    one([0, A[1] - 2.2, A[2]], [2.6, .24, .24], '#6b4226'); one(hold, [.55, .2, .2], '#3b2114', 0, 2);
     flush(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); flow(dt); water();
     // lots de points : fumée sombre, puis lumière additive
     const dark = [], lit = [], put = (a, p, c, al, s) => a.push(...p, ...c, al, s);
-    if (!F.v && F.t <= 0) for (const x of [-1.6, 1.6]) for (let i = 1; i < 26; i++) { const e = [x, A[1] + .3, A[2]]; put(lit, e.map((v, j) => v + (F.p[j] - v) * i / 26), HOT[1], .8, .13 + .04 * Math.sin(t * 8 - i)); }
     // guide de visée : même gravité et mêmes collisions que le lancer, tirets réguliers qui avancent vers la cible
     const v = aim(), guide = [];
     if (v) {
@@ -4834,7 +4876,6 @@ const jeu = (() => {
       dot(c.map((x, j) => x + n[j] * .16), .2);
     }
     if (F.v) put(dark, [F.p[0], .06, F.p[2]], [0, 0, 0], .5, .9);
-    if (snap && (snap.t -= dt) > 0) for (const x of [-1.6, 1.6]) { const e = [x, A[1] + .3, A[2]], mid = A.map((v, j) => v + (snap.p[j] - v) * Math.cos(snap.t * 45) * snap.t / .35); for (let i = 1; i < 22; i++) put(lit, e.map((v, j) => v + (mid[j] - v) * i / 22), HOT[1], snap.t * 2, .13); }
     jets = jets.filter(o => { if ((o.t -= dt) > 0) return true; for (let i = 0; i < (18 + o.k * 9) * q; i++) emit(o.p, [rnd(-.3, .3), rnd(2.5, 4.5 + o.k), rnd(-.3, .3)], [.7, .86, 1], rnd(.07, .17), rnd(.6, 1.1), 10); disturb(o.p[0], o.p[2], -.03); return false; });
     if (Math.random() < dt * 5 * q) emit([rnd(-7, 7), rnd(.4, 2.6), rnd(-14, -2)], [rnd(-.2, .2), rnd(-.1, .2), rnd(-.2, .2)], [.75, 1, .35], .09, rnd(1.5, 3));
     for (const b of B) if (b.c === '#6d4a35' && !b.gone && !b.deb && Math.random() < dt * 2.5 * q) emit([b.p[0], b.p[1] + .55, b.p[2]], [rnd(0, .3), rnd(.4, .7), 0], [.55, .52, .6], .35, 2.4, 0, 1);
@@ -4869,15 +4910,15 @@ const jeu = (() => {
     shake = ui.children[0]; quit.onclick = close; const hush = ui.children[5];
     const speaker = () => { hush.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3.5v6h3L11 19z"/>' + (mute ? '<path d="m15.5 9.5 5 5m0-5-5 5"/>' : '<path d="M15 9a4.2 4.2 0 0 1 0 6"/><path d="M17.8 6.2a8.2 8.2 0 0 1 0 11.6"/>') + '</svg>'; hush.setAttribute('aria-label', mute ? 'Activer le son' : 'Couper le son'); };
     speaker(); hush.onclick = () => { mute ^= 1; speaker(); }; again.onclick = reset;
-    let start;
+    let start, creak = 0;
     meterBox = el('div'); meterBox.innerHTML = '<b></b><i><u></u></i>';
     meterBox.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 15px);transform:translateX(-50%);width:118px;padding:5px 10px 7px;border-radius:14px;background:#10161299;color:#fff;font:600 12px system-ui;font-variant-numeric:tabular-nums;text-align:center;pointer-events:none';
     meterBox.lastChild.style.cssText = 'display:block;height:4px;margin-top:4px;border-radius:4px;background:#ffffff2e;overflow:hidden';
     meterBox.lastChild.firstChild.style.cssText = 'display:block;height:100%;text-decoration:none;transition:width .5s cubic-bezier(.2,.8,.2,1),background-color .4s';
     ui.append(meterBox);
     ui.onpointerdown = e => { if (drag || !ready || e.target.tagName === 'BUTTON' || F.v || F.t > 0) return; audio(); pid = e.pointerId; start = [e.clientX, e.clientY]; drag = [0, 0]; ui.setPointerCapture(e.pointerId); };
-    ui.onpointermove = e => { if (!drag || e.pointerId !== pid) return; let x = (e.clientX - start[0]) / (ui.clientWidth * .42), y = (e.clientY - start[1]) / (ui.clientHeight * .36); const k = Math.max(1, Math.hypot(x, y)); drag = [e.clientX - start[0], e.clientY - start[1]]; F.p = [A[0] + x / k * 2, A[1], A[2] + y / k * 2]; };
-    ui.onpointerup = e => { if (!drag || e.pointerId !== pid) return; audio(); const shot = aim(); if (shot) { F.v = shot; snap = { t: .35, p: [...F.p] }; sound(260, 70, .25, .25, 'triangle'); sound(500, 2600, .35, .18); navigator.vibrate?.(10); } else park(); drag = null; };
+    ui.onpointermove = e => { if (!drag || e.pointerId !== pid) return; let x = (e.clientX - start[0]) / (ui.clientWidth * .42), y = (e.clientY - start[1]) / (ui.clientHeight * .36); const k = Math.max(1, Math.hypot(x, y)); drag = [e.clientX - start[0], e.clientY - start[1]]; F.p = [A[0] + x / k * 1.3, A[1] - y / k * .35, A[2] + y / k * 1.2]; const step = Math.round(Math.hypot(...drag) / 28); if (step !== creak) { creak = step; sound(150 + step * 14, 90, .06, .07, 'triangle'); } };
+    ui.onpointerup = e => { if (!drag || e.pointerId !== pid) return; audio(); const shot = aim(); if (shot) { F.v = shot; snap = { t: .35, p: [...F.p] }; sound(260, 70, .25, .3, 'triangle'); sound(95, 45, .2, .35, 'sine'); sound(4200, 900, .06, .2); sound(500, 2600, .35, .18); navigator.vibrate?.(10); } else park(); drag = null; };
     ui.onpointercancel = e => { if (e.pointerId !== pid) return; drag = null; park(); };
     for (const n of ['touchstart', 'touchmove', 'touchend']) ui.addEventListener(n, e => e.stopPropagation(), { passive: true });
     ui.animate([{ clipPath: 'circle(0% at ' + from + ')' }, { clipPath: 'circle(150% at ' + from + ')' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)' });
