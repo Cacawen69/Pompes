@@ -893,11 +893,10 @@ html body #certme:active{transform:scale(.97)}
 </div>
 <div id="view" hidden>
   <button type="button" class="soft" id="back">‹ Mes amis</button>
-  <div id="vhero"><span id="vava"></span><div><h2 id="vname"></h2><p id="vsub"></p></div></div>
+  <div id="vhero"><span id="vava"></span><div><h2 id="vname"></h2></div></div>
   <button type="button" id="vpet" hidden><canvas id="vpetpic" aria-hidden="true"></canvas><span><small>SON COMPAGNON</small><b id="vpetname"></b></span><i>3D ›</i></button>
   <div class="vduo"><div><span>Pompes au total</span><b id="vtotal">0</b></div><div class="ok"><span>Dont certifiées</span><b id="vcert">—</b></div></div>
-  <section class="card today"><p class="hint">Aujourd’hui · <span id="vday"></span></p><div class="big"><span id="vdone">0</span><small>/<span id="vgoal">1</span></small></div><div class="bar"><i id="vdaybar"></i></div></section>
-  <section class="card goal"><h3>OBJECTIF 2027</h3><div class="bar"><i id="vbar"></i></div><p id="vpct"></p><p class="hint"><b id="vvalid">0</b> journées validées</p></section>
+  <section class="card" id="vlevel" aria-label="Progression du compagnon commun"></section>
   <div><div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div><div class="grid" id="vdays"></div></div>
   <details id="vmanage"><summary>Gérer cette amitié</summary><div id="vsafe"></div></details>
 </div>
@@ -1142,17 +1141,8 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 @media (max-width:380px){.news{font-size:11.5px;letter-spacing:-.012em}}
 @media (max-width:350px){#amis :is(#list,#grouplist) button.fpic{width:58px;padding-left:10px}:is(#list,#grouplist) .friend .ava{width:44px;height:44px}#amis :is(#list,#grouplist) button.fbody{padding:9px 12px 8px 10px}.news{font-size:10.8px;letter-spacing:-.02em}.dstate{font-size:11px}}
 /* statut du jour : une pastille aux couleurs du thème choisi */
-.dday{display:flex;align-self:flex-start;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;margin-top:7px;padding:3px 10px 3px 4px;border-radius:99px;background:var(--off);color:var(--ink);font:600 12px/16px system-ui;font-variant-numeric:tabular-nums;transition:background .3s,color .3s}
-.dday>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dday>i{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--ok) var(--p,0%),color-mix(in srgb,var(--ink) 20%,transparent) 0);-webkit-mask:radial-gradient(closest-side,#0000 54%,#000 58%);mask:radial-gradient(closest-side,#0000 54%,#000 58%)}
-.dday.ok{background:var(--okbg);color:color-mix(in srgb,var(--ok) 82%,var(--ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
-.dday.ok>i{background:var(--ok);color:var(--card);-webkit-mask:none;mask:none}
-.dday.ok .tick svg{width:11px;height:11px;stroke-width:3.4}
 :is(#list,#grouplist) .card.pop{animation:fpop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes fpop{from{transform:scale(.96);opacity:.5}}
-#grouplist .dstate.gtotal{margin-top:6px;font-size:13px}
-#grouplist .gtotal .tick svg{width:14px;height:14px}
-@media (max-width:350px){#grouplist .dstate.gtotal{font-size:11.5px}#grouplist .gtotal>span:last-child{white-space:normal}}
 @media (prefers-reduced-motion:reduce){#grouplist .card.friend{animation:none!important;transition:none}}
 #rmsheet{width:min(340px,88vw);border:1px solid var(--line);border-radius:30px;padding:22px;background:var(--card);color:var(--ink);text-align:center}
 #rmsheet::backdrop{background:#0006;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -1171,10 +1161,6 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #grouplist .friend .gwho .ava{width:24px;height:24px;font-size:11px;margin-right:-6px;box-shadow:0 0 0 2px var(--card)}
 .gwho>span:last-child{margin-left:14px}
 .group .news{margin-top:8px}
-#grouplist .dstate.gtotal{margin:12px 0 0 -68px;padding:10px 14px;gap:8px;border-radius:18px;background:color-mix(in srgb,var(--ok) 11%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 24%,transparent);font-size:13px;color:var(--ink)}
-#grouplist .gtotal>span:last-child{display:flex;align-items:baseline;gap:4px;white-space:normal}
-#grouplist .gtotal strong{font:700 24px/1 var(--num);color:color-mix(in srgb,var(--ok) 75%,var(--ink))}
-#grouplist .gtotal .tick{color:var(--ok)}#grouplist .gtotal .tick svg{width:19px;height:19px}
 .newgroup{align-self:center;max-width:100%}
 .newgroup[open]{align-self:stretch}
 .newgroup summary{display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;margin:0 auto;min-height:44px;padding:0 17px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--mute);font:600 14px system-ui;list-style:none;cursor:pointer}
@@ -3589,15 +3575,6 @@ const NEWS_ICONS = {
   cert: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
   photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/>' };
 const icon = (path, cls) => { const w = el('span', cls); w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; return w; };
-// état du jour d'un ami : validé, ou les pompes déjà comptées pour ce jour
-function dayStatus(s){
-  if (s.total >= P.MAX) return { ok: true, text: 'Défi 2027 validé' };
-  if (s.ok >= s.day) return { ok: true, text: 'Jour ' + s.day + ' validé' };
-  const done = s.total - s.day * (s.day - 1) / 2;
-  // des jours précédents restent à compléter : pas de compteur qui ressemblerait à un échec
-  if (done < 0) return { ok: false, part: 0, text: 'Jour ' + s.day + ' en cours' };
-  return { ok: false, part: done / s.day, text: done + '/' + s.day + (s.day > 1 ? ' pompes réalisées' : ' pompe réalisée') };
-}
 let listDay = '';
 function renderList(){
   const box = $('list'); box.textContent = ''; listDay = P.iso();
@@ -3613,18 +3590,13 @@ function renderList(){
     const body = btn('fbody', '', () => openChat(id));
     if (!d) { body.setAttribute('aria-label', 'Conversation'); body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : f.missing ? 'Profil pas encore disponible.' : 'Chargement…')); }
     else {
-      const s = friendStats(d), st = dayStatus(s), fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), bar = el('span', 'bar'), i = el('i'), state = el('span', 'dday' + (st.ok ? ' ok' : '')), mark = el('i');
+      const fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), level = levelBar(id);
       fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
       line.append(el('b', '', name), fire);
-      i.style.width = 100 * s.share + '%'; if (s.total) i.style.minWidth = '5px'; bar.append(i);
       body.append(line);
       if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', news[1])); body.append(n); }
-      if (st.ok) mark.append(icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'tick'));
-      else mark.style.setProperty('--p', Math.round(100 * st.part) + '%');   // petit anneau de progression
-      mark.setAttribute('aria-hidden', 'true');
-      state.append(mark, el('span', '', st.text));
-      body.append(bar, state);
-      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + pct(s.share) + ' du défi, ' + st.text + (news ? ', ' + news[1] : ''));
+      body.append(level);
+      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + news[1] : ''));
       const pic = btn('fpic', '', () => openFriend(id));
       pic.setAttribute('aria-label', 'Profil de ' + name); pic.append(avatar(d)); card.append(pic);
     }
@@ -3643,18 +3615,12 @@ function renderFriend(){
   if (!opened) return;
   const d = friends.get(opened)?.data;
   if (!d) { closeFriend(); say('Ce challenge n\u2019est plus partagé.'); return; }
-  const s = friendStats(d), done = P.doneFor(s.total, s.day);
+  const s = friendStats(d);
   $('vname').textContent = d.name || 'Ami';
-  $('vday').textContent = 'Jour ' + s.day;
-  $('vdone').textContent = done; $('vgoal').textContent = s.day;
-  $('vdaybar').style.width = 100 * done / s.day + '%';
   $('vtotal').textContent = fmt(s.total);
-  $('vbar').style.width = 100 * s.share + '%';
-  $('vpct').textContent = pct(s.share) + ' de l\u2019objectif 2027';
-  $('vvalid').textContent = s.ok;
   const safe = $('vsafe'); safe.textContent = '';
   safe.append(twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)), btn('link danger', 'Supprimer cet ami', () => askRemove(opened, d.name || 'cet ami')));
-  $('vava').replaceChildren(avatar(d)); $('vsub').textContent = 'Jour ' + s.day + ' · ' + s.ok + ' journées validées';
+  $('vava').replaceChildren(avatar(d)); $('vlevel').replaceChildren(levelBar(opened));
   const reset = d.trial && P.iso() >= P.START;
   $('vcert').textContent = Number.isInteger(d.cert) ? fmt(reset ? 0 : Math.min(d.cert, s.total)) : '—';
   paintFriendPet(d);
@@ -4047,27 +4013,26 @@ const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || [
   if (bottom) box.scrollTop = box.scrollHeight; };
 function paintRooms(){
   paintNotifs();
-  renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo(); renderGroupPage(); refreshGive();
+  renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo(); renderGroupPage(); refreshGive(); if (opened) $('vlevel').replaceChildren(levelBar(opened));
   if (chatWith) { $('cflame').textContent = flameTag(chatWith); fireBanner(chatWith); }
   paintFire();
 }
 
 // Groupes
-// même pastille que les amis ; à la place de la barre : les pompes certifiées réunies
+// même pastille que les amis, avec la progression propre au groupe
 function renderGroups(){
   const box = $('grouplist'); box.textContent = '';
   if (!groups.length) box.append(el('p', 'hint', 'Aucun groupe pour l\u2019instant.'));
   const when = g => unread('g:' + g.id) ? lastMsg.get('g:' + g.id).msg.ms : 0;
   for (const g of [...groups].sort((a, b) => when(b) - when(a) || String(a.name).localeCompare(String(b.name), 'fr'))) {
-    const id = 'g:' + g.id, isNew = unread(id), m = lastMsg.get(id)?.msg, fl = flameOf(id), total = roomFire(id).st.total;
+    const id = 'g:' + g.id, isNew = unread(id), m = lastMsg.get(id)?.msg, fl = flameOf(id), level = levelBar(id);
     const card = el('section', 'card friend group' + (isNew ? ' fresh' : ''));
     if (isNew && !shownFresh.has(id)) card.classList.add('pop');
     isNew ? shownFresh.add(id) : shownFresh.delete(id);
     const news = isNew ? newsOf(m) : null, newsText = news ? news[1].replace('Vous', nameIn(id, m.from)) : '';
-    const count = total ? fmt(total) + (total > 1 ? ' pompes certifiées' : ' pompe certifiée') + ' en commun' : 'Vos premières pompes vous attendent';
     const pic = btn('fpic', '', () => openInfo(id)), body = btn('fbody', '', () => openChat(id));
     pic.setAttribute('aria-label', 'Flamme et membres de ' + g.name); pic.append(avatar(g));
-    const line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), state = el('span', 'dstate gtotal' + (total ? ' ok' : ''));
+    const line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : ''));
     fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
     line.append(el('b', '', g.name), fire);
     const top = el('span', 'gtop'), who = el('span', 'gwho'), ids = g.members || [];
@@ -4075,10 +4040,8 @@ function renderGroups(){
     who.append(el('span', '', ids.length + (ids.length > 1 ? ' membres' : ' membre')));
     top.append(line, who); body.append(top);
     if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', newsText)); body.append(n); }
-    if (total) state.append(icon('<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>', 'tick'));
-    const txt = el('span'); if (total) txt.append(el('strong', '', fmt(total)), el('span', '', count.slice(fmt(total).length))); else txt.textContent = count;
-    state.append(txt); body.append(state);
-    body.setAttribute('aria-label', 'Conversation du groupe ' + g.name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + count + (news ? ', ' + newsText : ''));
+    body.append(level);
+    body.setAttribute('aria-label', 'Conversation du groupe ' + g.name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + newsText : ''));
     card.append(pic, body); box.append(card);
   }
 }
@@ -4182,7 +4145,7 @@ function renderGroupPage(){
   const id = ginfoFor; if (!id) return;
   const g = groupOf(id); if (!g) return;
   const boss = isBoss(g), f = flameOf(id), here = chatWith === id, ids = g.members || [];
-  const key = JSON.stringify([id, g, here, f.count, f.risk, ids.map(u => [memberName(g, u), memberPhoto(u).length, memberPhoto(u).slice(-24)])]);
+  const key = JSON.stringify([id, g, here, f.count, f.risk, levelProgress(id), ids.map(u => [memberName(g, u), memberPhoto(u).length, memberPhoto(u).slice(-24)])]);
   const page = $('ginfo'); if (page.dataset.key === key) return; page.dataset.key = key;
   const fl = $('giflame'); fl.firstElementChild.textContent = f.count + (f.count && f.risk ? ' ⏳' : ''); fl.classList.toggle('zero', !f.count);
   fl.setAttribute('aria-label', f.count + (f.count > 1 ? ' jours de flamme' : ' jour de flamme'));
@@ -4190,7 +4153,7 @@ function renderGroupPage(){
   const photo = btn('', '', e => { if (boss && !e.detail) holdGroupPhoto(); }); photo.id = 'giphoto';
   photo.setAttribute('aria-label', boss ? 'Photo du groupe, maintenir pour la modifier' : 'Photo du groupe, maintenir pour l\u2019agrandir');
   photo.append(avatar(g));
-  box.append(photo, el('h2', 'giname', g.name));
+  box.append(photo, el('h2', 'giname', g.name), levelBar(id));
   const list = el('ul', 'glist');
   for (const u of [...ids].sort((a, b) => (b === g.owner) - (a === g.owner) || memberName(g, a).localeCompare(memberName(g, b), 'fr'))) {
     const li = el('li'), name = el('b', '', memberName(g, u) + (u === user.uid ? ' (toi)' : '')); name.dataset.who = u;
@@ -5767,7 +5730,7 @@ function sleeper(tier, level){
   // on compte le toucher dès que le doigt se lève : un « click » peut se perdre sur iPhone (clavier qui se ferme)
   let from = null;
   wrap.onpointerdown = e => { e.stopPropagation(); from = [e.clientX, e.clientY]; };
-  wrap.onpointerup = e => { e.stopPropagation(); if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 24) tapFlame(chatWith, img, tier, level); from = null; };
+  wrap.onpointerup = e => { e.stopPropagation(); if (from && !document.getElementById('cbanner').dataset.drag && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 24) tapFlame(chatWith, img, tier, level); from = null; };
   wrap.onpointercancel = () => { from = null; };
   wrap.onclick = e => { e.stopPropagation(); if (!e.detail) tapFlame(chatWith, img, tier, level); };
   return wrap;
@@ -5796,10 +5759,67 @@ function fireBanner(id){
   if (done && chatWith === id) { const k = 'pompesObjectif_' + user.uid + '_' + id, day = flameDay(Date.now()) + '-' + st.goal; try { if (localStorage.getItem(k) !== day) { localStorage.setItem(k, day); box.classList.remove('reached'); void box.offsetWidth; box.classList.add('reached'); say('Objectif du jour atteint ✅'); } } catch {} }
 }
 const fmtN = n => n.toLocaleString('fr-FR');
+{ const box = document.getElementById('cbanner');
+  const p = { x: 0, y: 0, l: 0, vx: 0, vy: 0, vl: 0, tx: 0, ty: 0 };
+  let id = null, x0 = 0, y0 = 0, soft = false, held = false, swallow = false, frame = 0, last = 0, clear = 0;
+  const rest = () => { cancelAnimationFrame(frame); frame = 0; Object.assign(p, { x: 0, y: 0, l: 0, vx: 0, vy: 0, vl: 0 }); box.classList.remove('jelly'); for (const k of ['transform', '--lx', '--ly', '--press']) box.style.removeProperty(k); };
+  function tick(now){
+    const steps = Math.max(1, Math.min(6, Math.round((now - last) / 8))); last = now;   // même vitesse à 60 ou 120 Hz
+    for (let i = 0; i < steps; i++) for (const [v, k, target] of [['vx', 'x', p.tx], ['vy', 'y', p.ty], ['vl', 'l', held ? 1 : 0]]) {
+      p[v] = (p[v] + (target - p[k]) * (held ? .12 : .07)) * (held ? .66 : .84); p[k] += p[v];
+    }
+    if (!held && Math.abs(p.x) + Math.abs(p.y) + Math.abs(p.l) + Math.abs(p.vx) + Math.abs(p.vy) < .004) return rest();
+    const base = 1 - .018 * p.l, ax = Math.abs(p.x), ay = Math.abs(p.y);
+    box.style.transform = `translate3d(${(p.x * 12).toFixed(2)}px,${(p.y * 8).toFixed(2)}px,0) scale(${(base + .016 * ax - .008 * ay).toFixed(4)},${(base + .034 * ay - .014 * ax).toFixed(4)})`;
+    box.style.setProperty('--lx', (50 + p.x * 40).toFixed(1) + '%'); box.style.setProperty('--ly', (p.y * 60).toFixed(1) + '%');
+    box.style.setProperty('--press', Math.max(0, Math.min(1, p.l)).toFixed(3));
+    frame = requestAnimationFrame(tick);
+  }
+  const run = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } };
+  box.addEventListener('pointerdown', e => {
+    if (id !== null || e.button > 0) return;
+    clearTimeout(clear); swallow = false; delete box.dataset.drag;
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+    soft = !e.target.closest('.jeubtn') && !calm();     // le bouton de jeu garde son propre enfoncement
+    if (soft) { held = true; p.tx = p.ty = 0; box.classList.add('jelly'); run(); }
+  }, true);
+  addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0, r = Math.hypot(dx, dy);
+    if (r > 8) { swallow = true; box.dataset.drag = '1'; }
+    if (soft) { const k = r ? (1 - Math.exp(-r / 90)) / r : 0; p.tx = dx * k; p.ty = dy * k; }
+  }, true);
+  const release = e => {
+    if (e.pointerId !== id) return;
+    id = null; held = false; p.tx = p.ty = 0; if (soft) run();
+    clear = setTimeout(() => { swallow = false; delete box.dataset.drag; }, 350);
+  };
+  addEventListener('pointerup', release, true); addEventListener('pointercancel', release, true);
+  // après un glissement, le « clic » ne lance ni le jeu ni la page du compagnon
+  box.addEventListener('click', e => { if (swallow && e.detail) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { id = null; held = false; rest(); } });
+}
+// Progression collective vers le niveau suivant : uniquement le registre certs de la discussion.
+// Au dernier niveau, il ne reste que l’objectif quotidien du palier suivant (ou du palier légendaire) (aucun niveau n’est ajouté).
+const LAST_LEVEL = 24;
+function levelProgress(id){
+  const { st, level } = roomFire(id);
+  if (level >= LAST_LEVEL) { const max = st.next || st.goal; return { n: Math.min(st.today, max), max, today: true, level }; }
+  const from = level ? unlockAt(level) : 0;
+  return { n: st.total - from, max: unlockAt(level + 1) - from, today: false, level };
+}
+function levelBar(id){
+  const p = levelProgress(id), box = el('span', 'lvl'), track = el('span', 'lvtrack'), fill = el('i');
+  const text = fmtN(p.n) + ' sur ' + pompes(p.max) + (p.today ? ' aujourd’hui' : '');
+  fill.style.width = Math.max(0, Math.min(100, 100 * p.n / p.max)) + '%'; if (p.n > 0) fill.style.minWidth = '7px';
+  track.setAttribute('aria-hidden', 'true'); track.append(fill);
+  box.append(track, el('span', 'lvtext', text));
+  return box;
+}
 function fireCard(id){
   const r = roomFire(id), card = el('section', 'card carcard');
   card.append(el('h3', '', 'Compagnon collectif'));
-  const open = btn('carbtn', '', () => openFire(id)); open.append(fireThumb(r.st.tier, r.level), el('b', '', LOOKS[r.st.tier][0]), el('span', 'hint', palier(r.st) + ' · ' + todayText(r.st)), el('span', 'hint', 'Toucher pour l’ouvrir'));
+  const open = btn('carbtn', '', () => openFire(id)); open.append(fireThumb(r.st.tier, r.level), el('b', '', LOOKS[r.st.tier][0]), levelBar(id));
   card.append(open); return card;
 }
 let fireRoom = null, fireView = null, preview = null, histOpen = false;
@@ -7497,7 +7517,7 @@ const ackPrefs = out => { if (out?.prefs) try { localStorage.setItem('pompesPush
   const PAGES = [['fpet', 'fpclose'], ['pm', 'pmclose'], ['ncenter', 'nclose'], ['give', 'gclose'], ['pick', 'pickback'], ['cview', 'cclose'], ['pview', 'pclose'], ['info', 'iback'], ['ginfo', 'giback'], ['chat', 'cback'], ['view', 'back']];
   const shown = el => el && !el.closest('[hidden]');
   const skip = el => {
-    if (el.closest('input,textarea,select,canvas,video,#cbig,#composer,#recbar,dialog,#punish,#cam,#velo,#pop,#gmore')) return true;
+    if (el.closest('#cbanner,input,textarea,select,canvas,video,#cbig,#composer,#recbar,dialog,#punish,#cam,#velo,#pop,#gmore')) return true;
     if (el.closest('.nfront')?.style.transform) return true;      // ligne ouverte : elle se referme d’abord
     for (; el && el !== document.body; el = el.parentElement)     // bande horizontale : elle garde son geste
       if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
@@ -8324,6 +8344,36 @@ html body dialog.gsheet button.gopt{display:flex;align-items:center;gap:12px;mar
 .gopt[aria-pressed=true] i{border:0;background:#0a84ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat}
 @media (prefers-reduced-motion:reduce){#cbanner::before,#ginfo{animation:none}#giphoto,html body #chat #cbanner#cbanner .jeubtn{transition:none}}
 @media (prefers-reduced-transparency:reduce){.glist,html body button.gback,html body #giback,html body #giflame{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* ── Progression collective : une barre, un compte discret ── */
+.lvl{display:block;width:100%;margin-top:12px}
+.lvl .lvtrack{display:block;height:7px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:inset 0 1px 2px #0000001f}
+.lvl .lvtrack i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8fd0ff,#8f9dff 55%,#c79af0);box-shadow:inset 0 1px 0 #ffffffa0;transition:width .7s cubic-bezier(.22,1,.36,1)}
+.lvl .lvtext{display:block;margin-top:8px;text-align:center;font:400 12px/1.3 system-ui;color:var(--mute);font-variant-numeric:tabular-nums}
+html body #view #vlevel{padding:22px 24px 16px}
+#vlevel .lvl{margin:0}
+#gibody>.lvl{margin:-4px 0 24px;padding:0 24px;box-sizing:border-box}
+.carbtn .lvl{padding:0 16px;box-sizing:border-box}
+/* ── Bulle de discussion : contour irisé fin et fixe, seule la lumière tourne ── */
+html body #cbanner#cbanner#cbanner{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ background:radial-gradient(150px 90px at var(--lx,50%) var(--ly,0%),rgba(255,255,255,calc(.07 + var(--press,0) * .13)),transparent 70%),linear-gradient(170deg,color-mix(in srgb,#fff 12%,transparent),transparent 55%),color-mix(in srgb,var(--card) 82%,transparent);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 40%,transparent),inset 0 -8px 16px -14px #8f9dff,-8px 8px 22px -20px #5ab4ff,8px 8px 22px -20px #c79af0,0 12px 24px -20px #000a}
+html body #cbanner#cbanner#cbanner:empty{display:none}
+html body #cbanner#cbanner#cbanner.jelly:active{scale:1}
+#cbanner::before,#cbanner::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.3px;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#cbanner::before{animation:none;background:conic-gradient(from 210deg,#9fd4f5b3,#bcb2f5b3,#e6b6d6a6,#f2d3b4a6,#b4dfcca6,#9fd4f5b3)}
+#cbanner::after{background:conic-gradient(from var(--cbspin),#fff0 0 290deg,#ffffffd9 335deg,#fff0 360deg);opacity:calc(.5 + var(--press,0) * .4);animation:cbspin 14s linear infinite}
+/* bouton de jeu : un peu plus petit, même touche (toujours plus de 48 px) */
+html body #chat #cbanner#cbanner .jeubtn{width:clamp(50px,14vw,54px)}
+/* ── Cloche : verre poli, jumelle du bouton profil ; elle reste en haut de la page ── */
+html body #bell{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 10px);width:46px;height:46px;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);
+ background:radial-gradient(120% 80% at 30% 0,rgba(255,255,255,.22),transparent 60%),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+ box-shadow:inset 0 1px 1px color-mix(in srgb,#fff 45%,transparent),inset 0 -6px 12px -10px #8f9dff,0 1px 2px #0000000f,0 10px 22px -12px #0007;transition:scale .35s cubic-bezier(.3,1.7,.5,1);-webkit-tap-highlight-color:transparent}
+html body #bell[hidden],html.chatting body #bell{display:none}
+html body #bell:active{scale:.9}
+#bell::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.2px;pointer-events:none;background:conic-gradient(from 210deg,#9fd4f580,#bcb2f580,#e6b6d666,#f2d3b466,#b4dfcc66,#9fd4f580);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#bell svg{width:21px;height:21px;stroke-width:1.6}
+html body #bell b{top:-2px;right:-2px;box-sizing:border-box;min-width:18px;height:18px;padding:0 5px;border-radius:99px;font:700 10.5px/18px -apple-system,system-ui;font-variant-numeric:tabular-nums;text-align:center;background:linear-gradient(160deg,#ff6b61,#f0283c);box-shadow:0 0 0 2px var(--bg),inset 0 1px 0 #ffffff70,0 3px 8px -2px #f0283c99}
+html body #bell b[hidden]{display:none}
 /* Page du groupe : finition verre */
 html body #ginfo{background:radial-gradient(90% 42% at 50% 0,color-mix(in srgb,#7fb8ff 16%,transparent),transparent 70%),var(--bg)}
 html body #gibody{padding-left:18px;padding-right:18px}
