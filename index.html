@@ -333,7 +333,6 @@ html.petting{overflow:hidden}
 .voice small{font-size:12px;min-width:34px;text-align:right;color:inherit;opacity:.75}
 .bubble.own .voice .vplay{background:#fff;color:#111}
 
-#msgs .bubble.cert{border:2px solid var(--ok);font-weight:700}
 #certme{width:100%;height:46px;margin-top:10px;border-radius:99px;background:var(--off);color:var(--ink)}
 #cam{position:fixed;inset:0;z-index:13;display:flex;flex-direction:column;background:#0c0e0d;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto}
 #cam header{display:flex;align-items:center;gap:10px;margin:0}
@@ -472,14 +471,6 @@ html body .gqty input:not([readonly]){background:var(--off)}
 @keyframes gup{from{transform:translateY(40px);opacity:0}}
 @keyframes gfade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#gmore section,.gveil{animation:none}}
-#msgs .bubble.cert{min-width:232px;max-width:86%;padding:12px 14px;border:1px solid var(--edge);border-radius:28px;background:linear-gradient(135deg,color-mix(in srgb,#7fd4ff 22%,var(--card)),color-mix(in srgb,#ff8fd8 14%,var(--card)) 55%,color-mix(in srgb,#5bd99a 24%,var(--card)));color:var(--ink);box-shadow:inset 0 1px 1px #fff9,0 10px 26px -14px #0007;font-weight:400}
-.chead{display:flex;align-items:center;gap:8px}
-.chead div b,.chead div span{display:block}
-.chead div span{font-size:12px;opacity:.7}
-.cbig{margin:10px 0 2px}
-.cbig strong{font:700 36px/1 var(--num);font-variant-numeric:tabular-nums}
-.cbig em{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em}
-.cnum{display:flex;align-items:center;gap:9px}
 html body #cbanner .cprog{flex:1;min-width:0}
 .cprog b{font-size:14px}
 .cprog small{font-size:12px;line-height:1.35}
@@ -493,20 +484,25 @@ html body #cbanner .cprog{flex:1;min-width:0}
 .medal::before{content:'';position:absolute;z-index:-1;left:3.5px;bottom:calc(100% - 4px);width:10px;height:9px;background:linear-gradient(90deg,#3d7bd9 0 50%,#2a5fb8 50%);clip-path:polygon(0 0,38% 0,50% 45%,62% 0,100% 0,72% 100%,28% 100%)}
 .medal.r2{--a:#fff;--b:#cfd6de;--c:#848f9c;--t:#3c4550}
 .medal.r3{--a:#ffe0c2;--b:#d9925a;--c:#93562a;--t:#532a0e}
-.cnum .medal{width:24px;height:24px;margin:7px 0 0;font-size:13px}
-.cnum .medal::before{left:5px;width:14px;height:12px;bottom:calc(100% - 5px)}
-html body .chead div .medal,html body .row .medal{opacity:1}
-/* certification un peu plus compacte */
-#msgs .bubble.cert{min-width:184px;max-width:72%;padding:8px 11px;border-radius:21px}
-#msgs .bubble.cert .chead{gap:7px}
-#msgs .bubble.cert .chead>:first-child{zoom:.86}
-#msgs .bubble.cert .chead div b{font-size:14px}
-#msgs .bubble.cert .chead div span{font-size:11px}
-#msgs .bubble.cert .cbig em{font-size:10px;margin-top:1px}
-#msgs .bubble.cert .cbig{margin:4px 0 0}
-#msgs .bubble.cert .cbig strong{font-size:25px}
-.cnum span{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-#msgs .bubble.cert .cnum .medal{width:19px;height:19px;font-size:11px}
+html body .row .medal{opacity:1}
+/* ── Certification dans la discussion : une petite pastille de verre, médaille + phrase sur une ligne ── */
+html #msgs .bubble.cert{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;white-space:normal}
+html #msgs .bubble.cert.own{align-self:flex-end;align-items:flex-end}
+#msgs .cpill{display:flex;align-items:center;gap:11px;max-width:100%;min-height:54px;padding:8px 17px 8px 13px;border-radius:21px;color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--ok) 42%,var(--line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--edge) 22%,transparent),transparent 45%),linear-gradient(150deg,color-mix(in srgb,var(--c1) 34%,var(--card)),var(--card) 55%,color-mix(in srgb,var(--c2) 30%,var(--card)));
+  box-shadow:inset 0 1px 0 var(--edge),0 10px 24px -16px #0007}
+.ctext{display:flex;flex-direction:column;gap:1px;min-width:0;font:500 15.5px/21px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.cline>span{display:inline-block;white-space:nowrap}
+.cline b{font-size:18px;font-weight:700;letter-spacing:-.02em;color:color-mix(in srgb,var(--ok) 62%,var(--ink))}
+.cline .cdur{color:color-mix(in srgb,var(--ink) 80%,var(--card))}
+.cseal{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:15px;font-weight:600;letter-spacing:.01em;color:color-mix(in srgb,var(--ok) 80%,var(--ink))}
+.cseal svg{flex:none;width:13px;height:13px}
+/* la médaille garde ses métaux ; disque + ruban tiennent dans la hauteur de la ligne */
+#msgs .cpill>.medal{width:22px;height:22px;margin:7px 0 0;font-size:12px;box-shadow:inset 0 0 0 1px #fff8,inset 0 -1px 2px #0003,0 0 0 .5px var(--c),0 2px 4px -1px #0006}
+#msgs .cpill>.medal::before{left:5px;bottom:calc(100% - 4px);width:12px;height:11px}
+#msgs .cname{padding:0 11px;font:600 12px/16px system-ui;color:var(--ok)}
+html #msgs .bubble.cert small{padding:0 6px;font-size:10.5px;line-height:14px;color:var(--mute);text-align:inherit}
 /* lu par · réactions */
 #msgs .bubble{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mx{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:-3px;align-self:flex-start}
@@ -1101,14 +1097,6 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 .newgroup summary i{font:400 20px/1 system-ui;transition:transform .25s}
 .newgroup[open] summary i{transform:rotate(45deg)}
 .newgroup form{margin-top:10px}
-/* Certifications : médaille d’abord, couleurs tirées de chaque thème (--ok, --c1, --c2) */
-html #msgs .bubble.cert{min-width:220px;max-width:80%;padding:10px 11px 7px;border:1px solid color-mix(in srgb,var(--ok) 42%,var(--line));background:linear-gradient(150deg,color-mix(in srgb,var(--c1) 34%,var(--card)),var(--card) 55%,color-mix(in srgb,var(--c2) 30%,var(--card)))}
-html #msgs .bubble.cert .cbig{margin:9px 0 0;padding:12px 12px 10px;border-radius:17px;background:color-mix(in srgb,var(--ok) 11%,var(--card));box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
-html #msgs .bubble.cert .cnum{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;gap:8px 7px}
-html #msgs .bubble.cert .cnum strong{font-size:36px;color:color-mix(in srgb,var(--ok) 75%,var(--ink))}
-html #msgs .bubble.cert .cnum span{font-size:16px;font-weight:700;color:var(--ink)}
-html #msgs .bubble.cert .cnum .medal{grid-column:1/-1;justify-self:center;width:48px;height:48px;margin:15px 0 0;font-size:23px;box-shadow:inset 0 0 0 3px #ffffff80,inset 0 -3px 5px #0003,0 0 0 1px var(--c),0 0 0 5px color-mix(in srgb,var(--b) 30%,transparent),0 7px 14px -5px #0007}
-html #msgs .bubble.cert .cnum .medal::before{left:10px;width:28px;height:23px;bottom:calc(100% - 8px)}
 .sleeper{position:relative;flex:none;display:grid;-webkit-tap-highlight-color:transparent}
 .sleeper.awake img{animation:startle .6s cubic-bezier(.3,1.5,.6,1)}
 .sleeper.awake::after{content:'!';position:absolute;top:-10px;right:-3px;font:900 22px/1 system-ui;color:#ffb02e;text-shadow:0 1px 3px #0008;animation:pop .35s cubic-bezier(.3,1.6,.6,1)}
@@ -4907,21 +4895,33 @@ function paintMedals(root, id){
   for (const node of root.querySelectorAll('[data-who]')) {
     const m = won.get(node.dataset.who); let tag = node.querySelector(':scope > .medal');
     if (!m) { tag?.remove(); continue; }
-    if (!tag) { tag = el('i', 'medal'); tag.setAttribute('role', 'img'); node.classList.contains('cnum') ? node.prepend(tag) : node.append(tag); }
+    if (!tag) { tag = el('i', 'medal'); tag.setAttribute('role', 'img'); node.classList.contains('cpill') ? node.prepend(tag) : node.append(tag); }
     const cls = 'medal r' + (m.rank + 1); if (tag.className !== cls) { tag.className = cls; tag.textContent = m.rank + 1; tag.setAttribute('aria-label', MEDALS[m.rank]); }
     tag.title = MEDALS[m.rank] + ' · ' + m.n + ' pompes certifiées envoyées ici';
   }
 }
 
 // ── carte « certification » dans la discussion : seulement si la base contient vraiment l'attribution ──
+// durée écrite en toutes lettres pour la pastille (mêmes cas sans durée que shownDur)
+const certDur = c => { if (!shownDur(c)) return ''; const m = Math.floor(c.dur / 60), sec = c.dur % 60;
+  return 'en ' + (!m ? sec + (sec > 1 ? ' secondes' : ' seconde') : m + ' min' + (sec ? ' ' + String(sec).padStart(2, '0') : '')); };
+const SEAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>';
+const certDay = ms => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 function certCard(bubble, c){
-  const id = chatWith, mineSent = c.uid === user.uid, data = mineSent ? profile : friends.get(c.uid)?.data;
-  const name = mineSent ? 'Toi' : data?.name || groupOf(id)?.names?.[c.uid] || 'Membre', time = bubble.querySelector('small');
-  const head = el('div', 'chead'), who = el('div'); who.append(el('b', '', name), el('span', '', 'Certification · séance du ' + new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
-  head.append(avatar(data || { name }), who);
-  const big = el('div', 'cbig'); const num = el('div', 'cnum'); num.dataset.who = c.uid; num.append(el('strong', '', fmtN(c.n)), el('span', '', (c.n > 1 ? 'pompes' : 'pompe') + shownDur(c)));
-  big.append(num);
-  bubble.textContent = ''; bubble.append(head, big); if (time) bubble.append(time); bubble.dataset.card = '1';
+  const id = chatWith, time = bubble.querySelector('small');
+  const pill = el('div', 'cpill'); pill.dataset.who = c.uid;
+  const text = el('span', 'ctext'), line = el('span', 'cline'), seal = el('span', 'cseal'), count = el('span'); count.append(el('b', '', fmtN(c.n)), c.n > 1 ? ' pompes' : ' pompe');
+  line.append(count); const dur = certDur(c); if (dur) line.append(' ', el('span', 'cdur', dur));
+  seal.innerHTML = SEAL; seal.append(c.n > 1 ? 'Pompes certifiées' : 'Pompe certifiée'); text.append(line, seal);
+  pill.append(text);
+  bubble.textContent = '';
+  // le nom n'est utile que dans un groupe, pour les messages des autres
+  if (isGroup(id) && c.uid !== user.uid) bubble.append(el('span', 'cname', friends.get(c.uid)?.data?.name || groupOf(id)?.names?.[c.uid] || 'Membre'));
+  bubble.append(pill);
+  // la date de séance n'est précisée que si elle diffère du jour d'envoi
+  const session = certDay(c.day * 86400000 + 43200000);
+  if (time) { if (session !== certDay(+bubble.dataset.ms)) time.append(' · séance du ' + session); bubble.append(time); }
+  bubble.dataset.card = '1';
 }
 // ───── Notifications dans l'application : calculées depuis les messages et demandes ─────
 // On n'enregistre jamais que l'état du centre, dans users/{uid}.nc : supprimer ne touche à aucun message, certification ou demande.
@@ -5588,7 +5588,7 @@ const make = y => { const c = Math.random() < .22, size = c ? rnd(9, 14) : rnd(3
 let flakes = [], rest = [], targets = [], raf = 0, prev = 0, scan = 0;
 const on = () => /^(hiver|noel)$/.test(root.dataset.palette) && !document.hidden && !calm.matches && document.getElementById('cam').hidden;
 function collect(){
-  targets = [...document.querySelectorAll('.card,.bubble,.round,.chip,.caps')].filter(el => {
+  targets = [...document.querySelectorAll('.card,.bubble:not(.cert),.cpill,.round,.chip,.caps')].filter(el => {
     const b = el.getBoundingClientRect();
     return b.width > 30 && b.top > 40 && b.top < innerHeight - 20 && el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + 5));
   }).map(el => ({ el, R: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, pct: getComputedStyle(el).borderTopLeftRadius.includes('%') }));
