@@ -1705,7 +1705,7 @@ $('pop').addEventListener('click', () => { if (Date.now() - popAt > 500) closePo
     wait = setTimeout(lift, 140);
     if (el.classList.contains('d')) long = setTimeout(() => {
       if (moved || !el) return;
-      held = true; lift(); el.classList.add('liquid'); navigator.vibrate?.(15);
+      held = true; lift(); navigator.vibrate?.(15);
     }, 280);
   };
   const move = (x, y, ev) => {
@@ -3955,7 +3955,7 @@ const paintUnread = () => { if (friends.size) renderList(); paintDots(); };
 const mineGroups = () => fs.query(fs.collection(db, 'groups'), fs.where('members', 'array-contains', user.uid));
 function socialStart(){
   socialStops.forEach(s => s()); socialStops = [];
-  lastMsg.forEach(v => v.stops.forEach(s => s())); lastMsg.clear(); groups = []; admin = false; closeInfo(); closeGroup(true);
+  lastMsg.forEach(v => v.stops.forEach(s => s())); lastMsg.clear(); groups = []; admin = false; paintAdmin(); closeInfo(); closeGroup(true);
   closeChat(); dirKnown = false; dirEntry = null; incoming = []; outgoing = []; blocked = []; found = [];
   $('results').textContent = ''; $('search').value = ''; renderRequests(); renderBlocked(); paintFindable(); paintUnread(); renderGroups(); renderFlames();
   if (!user) return;
@@ -3968,12 +3968,14 @@ function socialStart(){
   watch(mineWhere('requests', 'from'), s => { outgoing = list(s); for (const r of outgoing) asked.add(r.to); renderRequests(); renderResults(); });
   watch(mineWhere('blocks', 'by'), s => { blocked = list(s); renderBlocked(); renderResults(); });
   socialStops.push(fs.onSnapshot(mineGroups(), s => { groups = s.docs.map(d => ({ ...d.data(), id: d.id })); watchMessages(); publishFaces(); }, fail));
-  socialStops.push(fs.onSnapshot(fs.doc(db, 'admins', user.uid), s => { admin = s.exists(); if (infoFor) renderInfo(); }, () => {}));
+  socialStops.push(fs.onSnapshot(fs.doc(db, 'admins', user.uid), () => { admin = user.email === 'awenxf25@gmail.com'; paintAdmin(); if (infoFor) renderInfo(); }, () => {}));
   watch(fs.doc(db, 'directory', user.uid), s => { dirEntry = s.exists() ? s.data() : null; dirKnown = !s.metadata?.fromCache; paintFindable(); });
 }
 
 // ───── Salons : duos (uid de l'ami) et groupes ('g:' + id) ─────
 let groups = [], admin = false, infoFor = null;
+// Le lien public n'est proposé qu'à l'administrateur (les règles Firestore font foi)
+function paintAdmin(){ const r = $('invrow'); if (r) r.hidden = !admin; }
 const isGroup = id => id.startsWith('g:');
 const groupOf = id => groups.find(g => 'g:' + g.id === id);
 const pathOf = id => isGroup(id) ? ['groups', id.slice(2)] : ['chats', pair(id)];
@@ -4348,6 +4350,10 @@ async function invOpen(){
     let s = mine.inv;
     const create = async () => { const n = newCode(); await fs.setDoc(fs.doc(db, 'invitePublic', n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(fs.doc(db, 'users', user.uid), { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
     s ||= await create();
+    if (!(await fs.getDoc(fs.doc(db, 'invitePublic', s))).data()?.active) {
+      d.append(el('p', 'hint', 'Le lien public est désactivé.'), btn('main', 'Créer un nouveau lien', once(async () => { try { await create(); invOpen(); } catch { say('Création impossible.'); } })), close);
+      return;
+    }
     const url = invUrl(s), msg = el('textarea'); msg.rows = 3; msg.maxLength = 200;
     msg.value = localStorage.getItem('invMsg') || 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => localStorage.setItem('invMsg', msg.value);
     const qr = el('div', 'iqr'), stats = el('div', 'istats');
@@ -4356,7 +4362,8 @@ async function invOpen(){
       btn('soft', 'QR code', () => { const draw = () => { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 16, scalable: true }); };
         if (window.qrcode) return draw(); const j = el('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; j.onload = draw; j.onerror = () => say('QR code indisponible hors connexion.'); document.head.append(j); }),
       qr, stats,
-      twice('link', 'Révoquer et créer un nouveau lien', async () => { try { await fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }); await create(); invOpen(); } catch { say('Révocation impossible.'); } }), close);
+      twice('link', 'Révoquer et créer un nouveau lien', async () => { try { await fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }); await create(); invOpen(); } catch { say('Révocation impossible.'); } }),
+      twice('link', 'Désactiver le lien', async () => { try { await fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }); invOpen(); } catch { say('Désactivation impossible.'); } }), close);
     // suivi : totaux visibles ; les noms n'apparaissent que si on touche « inscrits »
     const [p, snap] = await Promise.all([fs.getDoc(fs.doc(db, 'invitePublic', s)), fs.getDocs(fs.query(fs.collection(db, 'arrivals'), fs.where('to', '==', user.uid)))]);
     const came = snap.docs.map(x => ({ id: x.id, ...x.data() })).sort((x, y) => (y.at?.seconds || 0) - (x.at?.seconds || 0));
@@ -4393,7 +4400,7 @@ async function invWho(box, came){
     }
   } catch { delete box.dataset.ok; box.append(el('p', 'hint', 'Chargement impossible. Réessaie.')); }
 }
-{ const row = el('div', 'list'), b = btn('ios', '🔗 Inviter des amis', invOpen); row.append(b); $('pg-main')?.append(row); }
+{ const row = el('div', 'list'), b = btn('ios', '🔗 Inviter des amis', invOpen); row.id = 'invrow'; row.hidden = !admin; row.append(b); $('pg-main')?.append(row); }
 
 // Trouvable ou non
 // Visible dans la recherche : inscrit automatiquement, sans réglage
