@@ -1196,7 +1196,7 @@ html.crise-partie #cbanner .sleeper::after{content:'';position:absolute;left:8px
 .psay span{display:block;font-size:36px;line-height:1.2}
 .psay.mad{border-color:#ff5a3c;color:#c4190c}.psay.mad span{animation:bawl .15s linear infinite alternate}
 .pcount{left:0;right:0;bottom:22px;text-align:center;color:#fff;opacity:.5;font:600 13px system-ui;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #0008}
-#fpet .pcount{bottom:calc(env(safe-area-inset-bottom) + 18px)}
+#fpet .pcount{bottom:calc(env(safe-area-inset-bottom) + 46px)}   /* au-dessus de « Glisse pour tourner » */
 .psay.quit{border-color:#ff5c7a;color:#a3123a}
 .psay.fury{background:#d7261a;border-color:#fff;color:#fff;font-size:17px}.psay.fury span{animation:bawl .09s linear infinite alternate}
 .psweat{left:62%;top:36%;font-size:34px;animation:psweat .7s ease-in forwards}
@@ -1913,8 +1913,12 @@ const part = (geo, anim, pivot = [0, 0, 0], extra = {}) => {
 };
 
 // ── shaders ──
-const VS = `attribute vec3 p,n,col;attribute vec4 m;uniform mat3 A,V;uniform vec3 T,C,off;uniform vec4 cam,pk,arm;uniform float shell,len;varying vec3 vn,vp,vc,vo,on;varying vec4 vm;
+const VS = `attribute vec3 p,n,col;attribute vec4 m;uniform mat3 A,V;uniform vec3 T,C,off;uniform vec4 cam,pk,arm,gait,gz;uniform float shell,len;varying vec3 vn,vp,vc,vo,on;varying vec4 vm;
 void main(){float fl=abs(m.w-1.)<.5?m.y*len:0.;vec3 q=p+n*fl*shell+vec3(0.,-.55,-.35)*fl*shell*shell;vec3 P=A*q+T,N=A*n;if(arm.x>0.&&abs(P.x)>arm.x&&P.y>arm.y&&P.y<arm.z)P=vec3(sign(P.x)*arm.x*.7,arm.w-.04,0.);
+if(gait.x>0.){float h=clamp((P.y-gait.y)/gait.z,0.,1.),w=smoothstep(.12,1.,h),e=sin(3.14159*clamp((h-.12)/.68,0.,1.)),side=sign(P.x)*smoothstep(0.,gait.w*.8+.001,abs(P.x));
+if(gz.w<1.5){float f=smoothstep(gz.x,gz.y,P.z);P.y-=gait.x*(.35+.65*f)*w;P.x+=side*e*gait.x*.55*f;P.z-=abs(side)*e*gait.x*.45*f;}
+else if(gz.w<2.5){P.y-=gait.x*w;P.xz*=1.+e*gait.x*.9;}
+else{w*=1.-smoothstep(gz.z,gz.z+.1,abs(P.x));P.y-=gait.x*w;P.z+=gait.x*w*.8;}}
 if(pk.y<0.){P.y=pk.z+(P.y-pk.z)*(1.+pk.y*.7);P.xz*=1.-pk.y*.15;}
 if(pk.y>0.){float u=clamp((P.y-pk.z)/pk.w,0.,1.),d=pk.y*smoothstep(.02,.45,u)*(.4+.6*smoothstep(-.35,.25,P.z))*pk.w;P.x+=sign(P.x)*smoothstep(0.,.08,abs(P.x))*sin(3.14159*clamp(u/.45,0.,1.))*pk.y*pk.w*.25;P.y-=d;P.z+=d*.2;}
 if(pk.x!=0.){float c=cos(pk.x),s=sin(pk.x),y=P.y-pk.z;P=vec3(P.x,pk.z+y*c-P.z*s,y*s+P.z*c)+off;N=vec3(N.x,N.y*c-N.z*s,N.y*s+N.z*c);}
@@ -2154,7 +2158,8 @@ function beast(id, k) {
   else if (S.tail === 'short') T.tube([add(tb, [0, 0, .04]), add(tb, [0, .05, -.1 * len]), add(tb, [0, .17 * len, -.16 * len]), add(tb, [0, .27 * len, -.13 * len])], [lr * .85, lr * .62, lr * .42, .01], c, { mat: 1, fur: fur * 1.6, seg: 12, paint: (p, v) => v > .75 ? S.belly : c });
   else T.ball(add(tb, [0, id === 'lapin' ? .03 : .06, .01]), id === 'lapin' ? .085 : .07, panda ? c : id === 'lapin' ? S.belly : c, { mat: 1, fur: fur * 1.3 });
 
-  return { p: [part(body, 'breathe', [0, G, 0]), part(extra), part(T, 'tail', tb)].filter(Boolean), head: [0, H[1] + hr * (mane ? 1.12 : .84), H[2] - hr * .05, hr, eyes[0][1], eyes[0][2] + er, hr * .4] };
+  const gait = sit ? { t: 'legs', y: G, h: br * .68 + bl * .95, zb: -bl * .15, zf: bl * .45 + br * .45, x: br * .42 } : { t: 'legs', y: G, h: ll + br * .35, zb: -bl * .7, zf: bl * .72, x: br * .56 };
+  return { gait, p: [part(body, 'breathe', [0, G, 0]), part(extra), part(T, 'tail', tb)].filter(Boolean), head: [0, H[1] + hr * (mane ? 1.12 : .84), H[2] - hr * .05, hr, eyes[0][1], eyes[0][2] + er, hr * .4] };
 }
 
 // ── dauphin ──
@@ -2175,7 +2180,7 @@ function dolphin(k) {
   const tail = new Geo(); for (const d of [-1, 1]) ear(tail, P(0, -.14, -.98), [d, .02, -.7], [0, 1, 0], .2 * (.6 + .7 * Math.pow(k / 18, 1.35)) * s, .4 * (.6 + .7 * Math.pow(k / 18, 1.35)) * s, '#35506a', '#35506a', 'point', 0, 0);
   if (k >= 11) for (let i = 0; i <= k - 11; i++) det.ball(P(0, .27 - i * .006, .5 - i * .1), [.022 * s, .018 * s, .032 * s], k >= 16 ? '#ffd35a' : '#3fd0ff', { mat: 11 });
   const bub = new Geo(); for (let i = 0; i < Math.floor(k / 2); i++) bub.ball([Math.cos(i * 2.4) * .55 * s, -.2 + (i % 4) * .1, Math.sin(i * 2.4) * .8 * s], .022 + (i % 3) * .011, '#bfe6ff', { mat: 11, seg: 10 });
-  return { p: [part(body, 'breathe', P(0, 0, 0)), part(det), ...fins, part(tail, 'tail', P(0, -.14, -.95)), part(bub, 'float')].filter(Boolean), head: [0, .25 + .3 * s, .5 * s, .19 * s, eyes[0][1], .72 * s, .17 * s] };
+  return { gait: { t: 'wings', h: .4 }, p: [part(body, 'breathe', P(0, 0, 0)), part(det), ...fins, part(tail, 'tail', P(0, -.14, -.95)), part(bub, 'float')].filter(Boolean), head: [0, .25 + .3 * s, .5 * s, .19 * s, eyes[0][1], .72 * s, .17 * s] };
 }
 
 // ── oiseaux ──
@@ -2198,18 +2203,18 @@ function bird(k, fire = false) {
     d.lathe([[0, .001], [.02, .13], [.09, .225], [.17, .25]], '#dbe9df', { pos: [0, -.3, 0], mat: 7 });
     for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; d.blade([Math.sin(a) * .245, -.135, Math.cos(a) * .245], [Math.sin(a) * .15, 1, Math.cos(a) * .15], [Math.sin(a), 0, Math.cos(a)], .07 + (i % 3) * .025, .1, '#dbe9df', { mat: 7, shape: 'petal', tip: '#f4faf5' }); }
     d.lathe([[0, .11], [.04, .085], [.07, .001]], '#dbe9df', { pos: [.02, .25, .01], mat: 7 });
-    return { p: [part(chick, 'breathe', [0, -.1, 0]), part(d), nid()], head: [0, .34, .03, .15, .17, .17, .065] };
+    return { gait: { t: 'egg' }, p: [part(chick, 'breathe', [0, -.1, 0]), part(d), nid()], head: [0, .34, .03, .15, .17, .17, .065] };
   }
   if (!fire && k === 1) {
     const d = new Geo(), pts = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832; pts.push([Math.sin(a) * .263, .13 + (i % 2 ? .045 : -.025), Math.cos(a) * .263]); }
     d.tube(pts, .008, '#3b2a1c', { seg: 5, steps: 90 });
     d.tube([[0, .14, .24], [0, .14, .31], [0, .125, .35]], [.045, .025, .002], '#ef8a1f', { mat: 6, seg: 10 });
     const egg = new Geo().sculpt([E([0, .02, 0], [.27, .3, .27], '#cfe0d6', { mat: 7 }), E([0, .1, 0], [.235, .31, .235], '#cfe0d6', { mat: 7, k: .12 })], { res: 90 });
-    return { p: [part(egg), part(d), nid()], head: [0, .42, 0, .25, .1, .28, .09] };
+    return { gait: { t: 'egg' }, p: [part(egg), part(d), nid()], head: [0, .42, 0, .25, .1, .28, .09] };
   }
   if (k === 0) {
     const egg = new Geo().sculpt([E([0, .02, 0], [.27, .3, .27], fire ? '#d9571c' : '#cfe0d6', { mat: 7 }), E([0, .1, 0], [.235, .31, .235], fire ? '#d9571c' : '#cfe0d6', { mat: 7, k: .12 })], { res: 70, paint: v => { const n = noise(v.p[0] * 22, v.p[1] * 22, v.p[2] * 22), m = noise(v.p[0] * 55, v.p[1] * 55, v.p[2] * 55); v.c = mix(v.c, rgb(fire ? '#ffd24a' : '#7a5a3c'), smooth(.66, .76, n * .6 + m * .4)); v.mat = 0; } });
-    return { p: [part(egg), nid()], head: [0, .42, 0, .25, .1, .28, .09] };
+    return { gait: { t: 'egg' }, p: [part(egg), nid()], head: [0, .42, 0, .25, .1, .28, .09] };
   }
   const H = [0, .15 + .34 * s, .12 * s], hr = .185 * (1.14 - .14 * g) * s;
   const F = o => ({ mat: 2, ...o });
@@ -2243,7 +2248,7 @@ function bird(k, fire = false) {
   for (let i = 0; i < nt; i++) { const a = (i / (nt - 1) - .5) * (.45 + .5 * g); tail.blade(add(root, [a * .08, -Math.abs(a) * .02 + i * .0015, 0]), [Math.sin(a), -.36, -Math.cos(a)], [0, 1, 0], (.2 + .55 * Math.pow(k / 18, 1.35)) * s * (1 - Math.abs(a) * .35), .085, col.wing, { mat: 10, tip: i % 2 ? col.tip : col.cov, shape: 'feather', curl: .08 }); }
   if (k >= 10 || fire) { const n = fire ? 7 : 5; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5); det.blade([a * .07, H[1] + hr * .86, H[2] - a * a * .05], [a * .7, 1, -.75 - Math.abs(a) * .3], [0, 0, 1], hr * (.9 + (.5 - Math.abs(a)) * 1.2) * (.5 + 1.1 * Math.pow(k / 18, 1.35)), hr * .28, fire ? col.tip : col.head, { mat: fire ? 12 : 10, shape: 'feather', tip: fire ? '#ff3d0e' : '#e0435a', curl: -.15 }); } }
   if (!fire && k >= 3) traits(det, k, H, hr, col.head);
-  return { p: [part(body, 'breathe', [0, -.1, 0]), part(det), ...wings, part(tail, 'tail', root)], head: [0, H[1] + hr * .9, H[2], hr * 1.15, H[1] + hr * .14, H[2] + hr * .92, hr * .75] };
+  return { gait: { t: 'wings', y: -.34, h: .42, mask: .32 }, p: [part(body, 'breathe', [0, -.1, 0]), part(det), ...wings, part(tail, 'tail', root)], head: [0, H[1] + hr * .9, H[2], hr * 1.15, H[1] + hr * .14, H[2] + hr * .92, hr * .75] };
 }
 function phoenix(k) {
   const m = bird(Math.max(1, k), true), g = k / 18, t = new Geo(), em = new Geo();
@@ -2261,7 +2266,7 @@ function dragon(k) {
   if (k === 0) {
     const egg = new Geo().sculpt([E([0, .05, 0], [.3, .34, .3], '#1f8a64', { mat: 3 }), E([0, .15, 0], [.25, .34, .25], '#1f8a64', { mat: 3, k: .14 })], { res: 80, paint: v => { v.c = mix(rgb('#10543f'), rgb('#45c295'), smooth(.3, .75, noise(v.p[0] * 9, v.p[1] * 9, v.p[2] * 9))); v.c = mix(v.c, rgb('#d9b247'), smooth(.02, 0, Math.abs(noise(v.p[0] * 6, v.p[1] * 6, v.p[2] * 6) - .5))); v.mat = 3; } });
     const rocks = new Geo(); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.2832; rocks.ball([Math.sin(a) * (.3 + (i % 2) * .05), -.3, Math.cos(a) * (.3 + (i % 2) * .05)], [.1, .065 + (i % 3) * .025, .1], '#55504a', { mat: 4, paint: p => mul(rgb('#5d574f'), .7 + .6 * noise(p[0] * 25, p[1] * 25, p[2] * 25)) }); }
-    return { p: [part(egg), part(rocks)], head: [0, .5, 0, .25, .15, .3, .1] };
+    return { gait: { t: 'egg' }, p: [part(egg), part(rocks)], head: [0, .5, 0, .25, .15, .3, .1] };
   }
   const g = k / 18, c = k >= 17 ? '#c08a18' : k >= 12 ? '#57399e' : '#23855c', dk = k >= 17 ? '#7a520a' : k >= 12 ? '#2c1a5c' : '#0f4a33', belly = k >= 17 ? '#f5de9a' : '#d9c27a', q = Math.pow(k / 18, 1.35), s = .56 + .62 * q, b = .65 + .8 * q;
   const hy = .36 + g * .34, hr = .17 * (1.4 - .5 * g), H = [0, hy, .36 + g * .06], sn = .04 + .2 * g;
@@ -2302,7 +2307,7 @@ function dragon(k) {
     for (let i = 0; i < 3; i++) mem(tips[i], tips[i + 1], wr); mem(tips[3], root, wr);
     w.tube([wr, add(wr, [d * .03, .08, .02]), add(wr, [d * .025, .11, .06])], [.014, .009, .001], '#efe4c6', { mat: 6, seg: 6 });
     return part(w, 'wing', root, { side: d }); });
-  return { p: [part(body, 'breathe', [0, -.4, 0]), part(det), ...wings, part(tail, 'tail', tpts[0])], head: [0, H[1] + hr * .82, H[2], hr * 1.2, eyes[0][1], H[2] + hr * .95, hr * .66] };
+  return { gait: { t: 'legs', y: -.397, h: .38, zb: -.2, zf: .22, x: .17 * s }, p: [part(body, 'breathe', [0, -.4, 0]), part(det), ...wings, part(tail, 'tail', tpts[0])], head: [0, H[1] + hr * .82, H[2], hr * 1.2, eyes[0][1], H[2] + hr * .95, hr * .66] };
 }
 
 // ── pieuvre ──
@@ -2327,7 +2332,7 @@ function octopus(k) {
     for (let j = 2; j < 24; j++) { const u = j / 26, x = u * 6, q = Math.min(5, Math.floor(x)), f = x - q, p = mix(pts[q], pts[q + 1], f), r = rad[q] + (rad[q + 1] - rad[q]) * f;
       for (const sd of [-1, 1]) { const o = [p[0] + px * sd * r * .78, p[1] - r * .35, p[2] + pz * sd * r * .78]; t.ball(o, r * .3, '#f1c3ad', { seg: 9, mat: 18 }); t.ball([o[0] + px * sd * r * .25, o[1] - r * .05, o[2] + pz * sd * r * .25], r * .12, '#a4584c', { seg: 7 }); } }
     arms.push(part(t, 'sway', [dx * .1, .1, dz * .1], { phase: i })); }
-  return { p: [part(body, 'breathe', [0, 0, 0]), part(det), ...arms], head: [0, .74 * s + .05, -.1, .3 * s, .24, .3 * s, .2 * s] };
+  return { gait: { t: 'radial', y: -.37, h: .42 * s + .32, x: .25 * s }, p: [part(body, 'breathe', [0, 0, 0]), part(det), ...arms], head: [0, .74 * s + .05, -.1, .3 * s, .24, .3 * s, .2 * s] };
 }
 return { beast, dolphin, bird, phoenix, dragon, octopus, ear };
 })();
@@ -2866,7 +2871,7 @@ function model(c, k, dressed = true) {
   if (OLD_SKINS[c.skin]) c.skin = OLD_SKINS[c.skin];
   const m = sculpted(c, k);
   const p = dressed && ['animal', 'creature', 'perso', 'humour'].includes(c.cat) ? [...m.p, ...decor(m.p, k).map(o => ({ ...o, fixed: true }))] : m.p;
-  const out = dressed && c.acc && m.head ? [...p, ...wear(c.acc, m.head)] : [...p]; out.rig = m.rig; out.skin = m.skin; out.rigid = c.cat === 'maison' || c.cat === 'avion'; out.insult = INSULTS[c.sp]; out.head = m.head; out.tongue = TONGUE[c.sp] || (c.cat === 'animal' || c.cat === 'creature' ? [1.5, .02] : c.cat === 'perso' || c.cat === 'humour' ? [1.55, 0] : null); return out;
+  const out = dressed && c.acc && m.head ? [...p, ...wear(c.acc, m.head)] : [...p]; out.rig = m.rig; out.gait = m.gait; out.skin = m.skin; out.rigid = c.cat === 'maison' || c.cat === 'avion'; out.insult = INSULTS[c.sp]; out.head = m.head; out.tongue = TONGUE[c.sp] || (c.cat === 'animal' || c.cat === 'creature' ? [1.5, .02] : c.cat === 'perso' || c.cat === 'humour' ? [1.55, 0] : null); return out;
 }
 
 // ── la réplique de chacun au 15e tapotement d’affilée ──
@@ -2907,7 +2912,7 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     return [g, Object.fromEntries(names.map(n => [n, gl.getUniformLocation(g, n)]))]; };
   const init = () => {
     [prog, U] = link(VS, FS, ['p','n'], ['M','N','V','T','C','cam','col','sh','al']);
-    [prog2, U2] = link(SC.VS, SC.FS, ['p','n','col','m'], ['A','V','T','C','cam','shell','len','time','off','pk','arm']);
+    [prog2, U2] = link(SC.VS, SC.FS, ['p','n','col','m'], ['A','V','T','C','cam','shell','len','time','off','pk','arm','gait','gz']);
     buffers = {}; meshes = new Map(); shadow = null; if (st) st.armBuf = null;
   };
   init();
@@ -2920,7 +2925,8 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     for (const o of st.parts) { if (o.spin) continue; if (o.box) { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], o.box[0][i]); hi[i] = Math.max(hi[i], o.box[1][i]); } continue; } const ext = o.s === 'box' || o.s === 'cyl' || o.s === 'cone' ? [.5, .5, .5] : [1, 1, 1]; if (o.s === 'cyl' || o.s === 'cone') ext[0] = ext[2] = 1;
       for (let i = 0; i < 3; i++) { const e = Math.abs(o.R[i] * o.sz[0]) * ext[0] + Math.abs(o.R[3 + i] * o.sz[1]) * ext[1] + Math.abs(o.R[6 + i] * o.sz[2]) * ext[2]; lo[i] = Math.min(lo[i], o.p[i] - e * .85); hi[i] = Math.max(hi[i], o.p[i] + e * .85); } }
     st.c = lo.map((v, i) => (v + hi[i]) / 2); st.r = Math.max(.35, Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2); st.floor = lo[1];
-    st.rig ||= tempRig(parts.skin);
+    st.gait = parts.gait || null;
+    st.rig = st.gait ? null : st.rig || tempRig(parts.skin);   // compagnon avec ses propres membres : jamais de bras ajoutés
     draw(0);
   };
   // compagnon sans bras : épaules, taille et couleur mesurées sur son modèle
@@ -2949,6 +2955,15 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     const A = o.anim === 'wing' ? rot([0, 0, o.side * (Math.sin(anim * 2.6) * .13)]) : o.anim === 'tail' ? rot([0, Math.sin(anim * 1.9) * .16, 0]) : o.anim === 'prop' ? rot([0, 0, anim * 17]) : o.anim === 'breathe' ? [1,0,0,0,1 + Math.sin(anim * 2) * .008,0,0,0,1] : rot([0, 0, Math.sin(anim * 1.3 + (o.phase || 0)) * .025]);
     const v = o.pivot; return [A, [0, 1, 2].map(i => v[i] - (A[i] * v[0] + A[3 + i] * v[1] + A[6 + i] * v[2]))];
   };
+  // ailes et nageoires : elles pivotent à l'épaule jusqu'à toucher l'appui, puis plient pendant la pompe
+  const plant = (o, drop, b) => {
+    if (!o.tip) { let best = -1; for (let i = 0; i < o.geo.length; i += SC.ST) { const v = [0, 1, 2].map(j => o.geo[i + j] - o.pivot[j]), l = Math.hypot(...v); if (l > best) { best = l; o.tip = v; } } }
+    const len = Math.hypot(...o.tip) || 1, from = o.tip.map(v => v / len), y = -Math.max(0, Math.min(.95, drop / len)), flat = Math.sqrt(1 - y * y);
+    const goal = [(o.side || 1) * flat * .92, y, flat * .39], mixed = from.map((v, i) => v + (goal[i] - v) * b), n = Math.hypot(...mixed) || 1, to = mixed.map(v => v / n);
+    const [ax, ay, az] = [from[1] * to[2] - from[2] * to[1], from[2] * to[0] - from[0] * to[2], from[0] * to[1] - from[1] * to[0]], c = from[0] * to[0] + from[1] * to[1] + from[2] * to[2], k = 1 / Math.max(.05, 1 + c);
+    const A = [c + ax * ax * k, ax * ay * k + az, ax * az * k - ay, ax * ay * k - az, c + ay * ay * k, ay * az * k + ax, ax * az * k + ay, ay * az * k - ax, c + az * az * k], p = o.pivot;
+    return [A, [0, 1, 2].map(i => p[i] - (A[i] * p[0] + A[3 + i] * p[1] + A[6 + i] * p[2]))];
+  };
   const drawSculpt = (V, cam, anim) => {
     const list = st.parts.filter(o => o.s === 'sc');
     for (let i = 2; i < 4; i++) gl.enableVertexAttribArray(i);
@@ -2959,14 +2974,22 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     // muscles : ils gonflent au fil des 20 touches, le temps du jeu seulement
     const grow = Math.min(1, u.streak / 20), flex = SC.smooth(0, 1, u.flex || 0), arms = rig && (rig.temp ? u.b > 0 || (u.quit && performance.now() - u.at < 4500) : on || u.quit || u.streak >= 5);
     const k = rig?.temp && !u.quit ? SC.smooth(0, .4, u.b) : 1;   // les bras temporaires sortent puis rentrent en douceur
-    const squash = rig ? 0 : (st.rigid ? -.2 : .22) * d;
+    const gt = st.gait, own = gt && gt.t !== 'egg';
+    const squash = rig || own ? 0 : (st.rigid ? -.2 : .22) * d;
+    // descente sur les membres du modèle : légère flexion de mise en place, puis la pompe
+    const floor = own ? gt.y ?? st.floor : 0, amp = !own ? 0 : gt.t === 'wings' && gt.y == null ? b * (.03 + .13 * d) : gt.h * b * (.04 + .44 * d);
+    const G = own ? [amp, floor, gt.h, gt.x || 0] : [0, 0, 1, 0], Z = own ? [gt.zb || 0, gt.zf || 1, gt.mask || 9, gt.t === 'legs' ? 1 : gt.t === 'radial' ? 2 : 3] : [0, 1, 9, 0];
+    gl.uniform4f(U2.gait, 0, 0, 1, 0);
     gl.uniform4f(U2.pk, th, squash, st.floor, H); gl.uniform3fv(U2.off, off);
     gl.uniform4f(U2.arm, 0, 0, 0, 0);
     const pk = [th, squash, st.floor, H], am = [0, 0, 0, 0];
     for (const o of list) { if (o.prop && (u.b > .2 || u.quit) || o.arm && arms) continue;   // haltères, bâton, cape : posés le temps des pompes
-      gl.uniform4fv(U2.pk, o.fixed ? [0, 0, 0, 1] : pk); gl.uniform4fv(U2.arm, o.fixed || o.noarm ? [0, 0, 0, 0] : am); const [A, T] = move(o, anim), n = mesh2(o.geo); gl.uniformMatrix3fv(U2.A, false, A); gl.uniform3fv(U2.T, T); gl.uniform1f(U2.shell, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
+      gl.uniform4fv(U2.pk, o.fixed ? [0, 0, 0, 1] : pk); gl.uniform4fv(U2.arm, o.fixed || o.noarm ? [0, 0, 0, 0] : am);
+      const wing = own && gt.t === 'wings' && o.anim === 'wing', whole = wing || gt?.t === 'wings' && gt.y == null;   // suit le corps en entier
+      gl.uniform4fv(U2.gait, o.fixed ? [0, 0, 1, 0] : whole ? [amp, -9, 1, 0] : G); gl.uniform4fv(U2.gz, whole ? [0, 1, 9, 3] : Z);
+      const [A, T] = wing && b > 0 ? plant(o, o.pivot[1] - amp - floor, b) : move(o, anim), n = mesh2(o.geo); gl.uniformMatrix3fv(U2.A, false, A); gl.uniform3fv(U2.T, T); gl.uniform1f(U2.shell, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
       if (o.fur) for (let s = 1; s <= shells; s++) { gl.uniform1f(U2.shell, s / shells); gl.drawArrays(gl.TRIANGLES, 0, o.fur); } }
-    gl.uniform4f(U2.pk, 0, 0, 0, 1); gl.uniform4f(U2.arm, 0, 0, 0, 0);
+    gl.uniform4f(U2.pk, 0, 0, 0, 1); gl.uniform4f(U2.arm, 0, 0, 0, 0); gl.uniform4f(U2.gait, 0, 0, 1, 0);
     const lick = u.quit && st.tongue && st.head;
     if (arms || lick) { const g = new SC.Geo();
       if (arms) { const h = rig.sh - st.floor, L = h * Math.cos(1.05) + .02, ramp = SC.smooth(.35, 1, u.b), U = Math.max(.12, h * .3) * k, skin = rig.col;
@@ -3023,7 +3046,8 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
   const box = () => { const p = canvas.parentElement; if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; return p; };
   const note = (cls, text, ms) => { const p = box(), n = document.createElement('div'); n.className = cls; n.textContent = text; p.querySelector('.' + cls)?.remove(); p.append(n); if (ms) setTimeout(() => n.remove(), ms); return n; };
   const clearNotes = () => canvas.parentElement?.querySelectorAll('.psay,.pcount,.psweat').forEach(n => n.remove());
-  const say = (face, text, cls, ms = 4200) => { const n = note('psay', text, ms), f = document.createElement('span'); f.textContent = face; n.prepend(f); n.classList.add(cls); };
+  const say = (face, text, cls, ms = 4200) => { if (canvas.id === 'fpbig') return;   /* compagnon d’un ami : aucun message */
+    const n = note('psay', text, ms), f = document.createElement('span'); f.textContent = face; n.prepend(f); n.classList.add(cls); };
   // d’affilée = moins de 4 s entre deux touches (un tap par seconde compte aussi)
   const taunt = () => say('😛', 'Je fais pas les pompes, tu vas faire quoi ?', 'quit');
   const tap = () => { const u = st.pu, now = performance.now();
@@ -4932,9 +4956,14 @@ const shots=new Map(); let still=null, stillCv=null;
 function shot(t,level=0,mood=''){
   const key=t+'|'+Math.min(24,level)+mood;
   if(!shots.has(key)){
-    if(!stillCv){ stillCv=document.createElement('canvas'); stillCv.width=stillCv.height=720; still=rig(stillCv); }
-    if(still){ still(t,level,-.18,.04,1.3,mood==='sleep'?-1:mood==='wake'?1.3:mood==='angry'?.68:mood==='cry'?0:1,mood==='wake'?1:0,0,mood==='cry'?2:mood==='angry'?1:0); shots.set(key,stillCv.toDataURL()); }
-    else shots.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flameSvgArt(t,level)));
+    const lost=()=>!!stillCv?.getContext('webgl')?.isContextLost();   // Android peut retirer le moteur 3D à tout moment
+    if(lost()){ stillCv=null; still=null; }
+    if(!stillCv){ stillCv=document.createElement('canvas'); stillCv.width=stillCv.height=720; try{ still=rig(stillCv); }catch{ still=null; } }
+    let url='';
+    if(still&&!lost()){ still(t,level,-.18,.04,1.3,mood==='sleep'?-1:mood==='wake'?1.3:mood==='angry'?.68:mood==='cry'?0:1,mood==='wake'?1:0,0,mood==='cry'?2:mood==='angry'?1:0); url=stillCv.toDataURL(); }
+    if(url&&!lost()) shots.set(key,url);
+    else { if(lost()){ stillCv=null; still=null; }   // dessin de secours, non mémorisé : on réessaiera
+      return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flameSvgArt(t,level)); }
   }
   return shots.get(key);
 }
@@ -5574,7 +5603,7 @@ void main(){
     if (room === id) return tap();
     end(); if (!id || !node) return;
     room = id; audio();
-    G = graphics();
+    try { G = graphics(); } catch { G = null; }
     const r = (node.closest('.sleeper') || node).getBoundingClientRect();
     S = { tier, level: 0, gs: (tier ? .9 : .86) + .08 * Math.min(1, level / 24), power: POWER[tier], phase: 'intro', t: 0, s: 0, clock: 0, taps: 1, speed: 1, jolt: 0, scale: 1, slow: 0,
       tears: [], bits: [], rips: [], vol: 0, landed: 0, water: 0, alpha: 1, x_: 0, wet: 0, wetAt: null, grow: 0, fold: 0, kick: 0, mood: null, side: 1, acc: 0, nextTear: .1, nextBubble: 0, blinkAt: 2,
@@ -5587,7 +5616,8 @@ void main(){
     S.R = S.from.r; S.x = S.from.x; S.y = S.from.y;
     S.hit = document.createElement('button'); S.hit.type = 'button'; S.hit.id = 'crisehit'; S.hit.setAttribute('aria-label', 'Compagnon');
     S.hit.onclick = e => { e.stopPropagation(); tap(); }; document.body.append(S.hit);
-    G.cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S && S.phase !== 'done') finish(); });
+    const own = G.cv;   // l'événement arrive en retard : il ne doit concerner que sa propre scène
+    own.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G?.cv === own && S && S.phase !== 'done') finish(); });
     navigator.vibrate?.(15); last = performance.now(); raf = requestAnimationFrame(frame);
   }
   function tap() {   // ne fait que presser un peu les pleurs ; sans effet une fois la chute commencée
@@ -5676,7 +5706,7 @@ function flame3d(box){
     const room=fireRoom||chatWith;
     tapFlame(room,cv,t,level); };
   cv.onpointercancel=cv.onlostpointercapture=e=>{ if(drag&&e.pointerId===drag[2])drag=null; };
-  return { set(n,l=0){ if(n!==t){ yaw=0; speed=.5027; } t=n; level=l; if(!draw&&!pending)box.innerHTML=flameSvgArt(n,l); },
+  return { lost:()=>!!draw&&!!cv.getContext('webgl')?.isContextLost(), set(n,l=0){ if(n!==t){ yaw=0; speed=.5027; } t=n; level=l; if(!draw&&!pending)box.innerHTML=flameSvgArt(n,l); },
     start(){ if(!raf&&(draw||pending))raf=requestAnimationFrame(loop); }, stop(){ cancelAnimationFrame(raf); raf=0; } };
 }
 // ── affichage ──
@@ -5744,7 +5774,7 @@ function fireCard(id){
 }
 let fireRoom = null, fireView = null, preview = null, histOpen = false;
 const $c = x => document.getElementById(x);
-function openFire(id){ rendormir(); $c('cview').getAnimations().forEach(a => a.id === 'out' && a.cancel()); fireRoom = id; preview = null; histOpen = false; $c('cview').hidden = false; document.documentElement.classList.add('petting'); $c('cscroll').scrollTop = 0; $c('cbody').dataset.key = ''; fireView?.reset?.(); paintFire(); }
+function openFire(id){ rendormir(); $c('cview').getAnimations().forEach(a => a.id === 'out' && a.cancel()); fireRoom = id; preview = null; histOpen = false; $c('cview').hidden = false; document.documentElement.classList.add('petting'); $c('cscroll').scrollTop = 0; $c('cbody').dataset.key = ''; if (fireView?.lost()) { fireView.stop(); fireView = null; } fireView?.reset?.(); paintFire(); }
 function closeFire(){ rendormir(); if (chatWith !== fireRoom) crise.end(); fireRoom = null; document.documentElement.classList.remove('petting'); const v = $c('cview'), done = () => { if (!fireRoom) { v.hidden = true; fireView?.stop(); } v.getAnimations().forEach(a => a.id === 'out' && a.cancel()); };
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return done(); v.animate([{}, { opacity: 0, transform: 'translateY(24px) scale(.98)' }], { duration: 220, easing: 'ease-in', fill: 'forwards', id: 'out' }).onfinish = done; }
 function paintFire(){
@@ -5752,6 +5782,7 @@ function paintFire(){
   const r = roomFire(id), st = r.st, look = preview ?? st.tier;
   const key = JSON.stringify([id, look, r.level, st]); if ($c('cbody').dataset.key === key) return; $c('cbody').dataset.key = key;
   $c('ctitle').textContent = LOOKS[look][0]; $c('csub').textContent = roomName(id) + (preview == null ? (st.tier ? ' · niveau ' + (r.level + 1) : '') : ' · aperçu');
+  if (fireView?.lost()) { fireView.stop(); fireView = null; }
   fireView ||= flame3d($c('cbig'));
   if (fireView) { fireView.set(look, preview == null ? r.level : 24); fireView.start(); }
   const body = $c('cbody'); body.textContent = '';
