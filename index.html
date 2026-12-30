@@ -3905,6 +3905,7 @@ function start(u){
       return;
     }
     profile = snap.data(); if (!profile.sharing && !snap.metadata.fromCache) toggle(true); paintFindable(); paintSharing(); pushMine(); if (!snap.metadata.fromCache) warmCode();
+    invPropose();
     if (!linkAsked) { linkAsked = true; if (pendingCode()) lookup(pendingCode()); }
   }, fail));
   stops.push(fs.onSnapshot(fs.query(fs.collection(db, 'links'), fs.where('members', 'array-contains', u.uid)),
@@ -3921,6 +3922,7 @@ function start(u){
     const fire = app.initializeApp(CONFIG);
     auth = au.getAuth(fire); db = fs.getFirestore(fire);
     au.onAuthStateChanged(auth, start);
+    auth.authStateReady?.().then(invLanding);
   } catch { say('Pas de connexion. L\u2019appli se relancera au retour d\u2019internet.'); addEventListener('online', () => location.reload(), { once: true }); }
 })();
 
@@ -4154,6 +4156,115 @@ function restoreCard(real){
   return card;
 }
 
+// ───── Invitations publiques : lien permanent, page d'accueil, suivi ─────
+const INV = 'pompesInv', invSlug = new URLSearchParams(location.search).get('i');
+if (invSlug && /^[A-Z2-9]{10}$/.test(invSlug)) try { localStorage.setItem(INV, JSON.stringify({ s: invSlug, at: Date.now() })); } catch {}
+const invCtx = () => { try { const c = JSON.parse(localStorage.getItem(INV)); return c && Date.now() - c.at < 2592e6 ? c : null; } catch { return null; } };
+const invClear = () => { try { localStorage.removeItem(INV); } catch {} };
+const invUrl = s => location.origin + location.pathname + '?i=' + s;
+let invPrompt = null, invAsking = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invPrompt = e; });
+function invSheet(cls){ document.querySelector('dialog.inv.' + cls)?.remove(); const d = el('dialog'); d.className = 'inv ' + cls; d.onclose = () => d.remove(); document.body.append(d); return d; }
+async function invLanding(){
+  if (!invSlug || auth.currentUser) return;
+  let p; try { p = (await fs.getDoc(fs.doc(db, 'invitePublic', invSlug))).data(); } catch { return; }
+  if (!p?.active) { invClear(); return say('Ce lien d’invitation n’est plus actif.'); }
+  try { if (!localStorage.getItem('invVu_' + invSlug)) { await fs.updateDoc(fs.doc(db, 'invitePublic', invSlug), { opens: fs.increment(1) }); localStorage.setItem('invVu_' + invSlug, 1); } } catch {}
+  if (auth.currentUser) return;
+  const d = invSheet('land'), ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua);
+  const logo = new Image(); logo.className = 'ilogo'; logo.alt = 'Challenge pompes 2027'; logo.src = document.querySelector('link[rel=apple-touch-icon],link[rel=icon]')?.href || shot(1, 0);
+  const pets = el('div', 'ipets'); for (let t = 0; t < 4 && LOOKS[t]; t++) { const f = el('figure'); f.append(fireThumb(t, 0), el('figcaption', '', LOOKS[t][0])); pets.append(f); }
+  const list = el('ul'); for (const t of ['Des pompes certifiées par la caméra, analysées sur ton téléphone', 'Des défis et une flamme collective entre amis', 'Une messagerie avec messages vocaux', 'Des compagnons 3D qui évoluent avec toi']) list.append(el('li', '', t));
+  d.append(logo, el('h2', '', 'Challenge pompes 2027'), el('p', '', p.name + ' t’invite à relever le défi.'), pets, list);
+  if (/Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua)) d.append(el('p', 'iwarn', 'Pour garder ton inscription, ouvre d’abord cette page dans ' + (ios ? 'Safari' : 'ton navigateur') + ' (menu « … »).'), btn('soft', 'Copier le lien', () => invCopy(invUrl(invSlug))));
+  d.append(btn('main', 'REJOINDRE L’APPLICATION', () => { d.close(); show('amis'); setTimeout(() => $('pseudo').focus(), 300); }));
+  d.append(el('p', 'hint', ios ? 'Crée d’abord ton compte. Ensuite, dans Safari : Partager → « Sur l’écran d’accueil ».' : 'Aucun téléchargement sur une boutique : l’application s’ouvre dans le navigateur.'));
+  if (invPrompt) d.append(btn('soft', 'Installer l’application', () => invPrompt.prompt()));
+  d.showModal();
+}
+async function invPropose(){
+  const c = invCtx(); if (!c || !user || !profile || invAsking) return;
+  invAsking = true;
+  try {
+    const p = (await fs.getDoc(fs.doc(db, 'invitePublic', c.s))).data();
+    if (!p?.active || p.uid === user.uid) return invClear();
+    const me = user.uid, arrive = fs.doc(db, 'arrivals', me);
+    // chaque personne connectée via le lien est enregistrée une fois ; la règle refuse tout second enregistrement
+    await fs.setDoc(arrive, { to: p.uid, slug: c.s, at: fs.serverTimestamp(), asked: false, friend: false }).catch(() => {});
+    if (isFriend(p.uid)) return invClear();
+    document.querySelector('dialog.inv.land')?.close();
+    const d = invSheet('ask');
+    d.append(el('h3', '', 'Ajouter ' + p.name + ' en ami ?'), el('p', 'hint', 'Une demande sera envoyée. Une fois acceptée, chacun voit la progression de l’autre.'),
+      btn('main', 'Envoyer la demande', once(async () => {
+        try {
+          await setProfile({ sharing: true });
+          await fs.setDoc(fs.doc(db, 'requests', me + '_' + p.uid), { from: me, to: p.uid, name: profile.name, toName: p.name });
+          pushEvent({ type: 'req', to: p.uid });
+          await fs.updateDoc(arrive, { asked: true }).catch(() => {});
+          invClear(); d.close(); say('Demande envoyée ✅');
+        } catch { say('Demande impossible. Réessaie plus tard.'); }
+      })),
+      btn('soft', 'Non merci', () => { invClear(); d.close(); }));
+    d.showModal();
+  } catch {} finally { invAsking = false; }
+}
+const invCopy = t => navigator.clipboard.writeText(t).then(() => say('Copié ✅'), () => prompt('Copie ce lien :', t));
+async function invOpen(){
+  if (!user || !profile) return say('Connecte-toi d’abord.');
+  const d = invSheet('mine'), close = btn('soft', 'Fermer', () => d.close()); d.append(el('h3', '', 'Inviter des amis'));
+  d.showModal();
+  if (!admin) { d.append(el('p', 'hint', 'Le lien public est réservé à l’administrateur. Utilise « Inviter un ami » pour ton code personnel.'), close); return; }
+  try {
+    let s = mine.inv;
+    const create = async () => { const n = newCode(); await fs.setDoc(fs.doc(db, 'invitePublic', n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(fs.doc(db, 'users', user.uid), { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
+    s ||= await create();
+    const url = invUrl(s), msg = el('textarea'); msg.rows = 3; msg.maxLength = 200;
+    msg.value = localStorage.getItem('invMsg') || 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => localStorage.setItem('invMsg', msg.value);
+    const qr = el('div', 'iqr'), stats = el('div', 'istats');
+    d.append(el('p', 'ilink', url), msg, btn('main', 'Partager', () => navigator.share ? navigator.share({ text: msg.value, url }).catch(() => {}) : invCopy(msg.value + ' ' + url)),
+      btn('soft', 'Copier le lien', () => invCopy(url)),
+      btn('soft', 'QR code', () => { const draw = () => { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 16, scalable: true }); };
+        if (window.qrcode) return draw(); const j = el('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; j.onload = draw; j.onerror = () => say('QR code indisponible hors connexion.'); document.head.append(j); }),
+      qr, stats,
+      twice('link', 'Révoquer et créer un nouveau lien', async () => { try { await fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }); await create(); invOpen(); } catch { say('Révocation impossible.'); } }), close);
+    // suivi : totaux visibles ; les noms n'apparaissent que si on touche « inscrits »
+    const [p, snap] = await Promise.all([fs.getDoc(fs.doc(db, 'invitePublic', s)), fs.getDocs(fs.query(fs.collection(db, 'arrivals'), fs.where('to', '==', user.uid)))]);
+    const came = snap.docs.map(x => ({ id: x.id, ...x.data() })).sort((x, y) => (y.at?.seconds || 0) - (x.at?.seconds || 0));
+    const who = el('div', 'iwho'); who.hidden = true;
+    for (const [n, t] of [[p.data()?.opens || 0, 'ouvertures (lien actuel)'], [came.length, 'inscrits ›'], [came.filter(r => r.asked).length, 'demandes d’ami'], [came.filter(r => r.friend || isFriend(r.id)).length, 'devenus amis']]) {
+      const list = t === 'inscrits ›', x = el(list ? 'button' : 'div'); x.append(el('b', '', String(n)), el('span', '', t)); stats.append(x);
+      if (list) { x.type = 'button'; x.setAttribute('aria-expanded', 'false'); x.onclick = () => { who.hidden = !who.hidden; x.setAttribute('aria-expanded', String(!who.hidden)); if (!who.hidden) invWho(who, came); }; }
+    }
+    stats.after(who);
+  } catch { d.append(el('p', 'hint', 'Impossible : les nouvelles règles Firebase sont-elles publiées ?'), close); }
+}
+async function invWho(box, came){
+  if (box.dataset.ok) return;
+  box.dataset.ok = 1; box.textContent = '';
+  if (!came.length) return box.append(el('p', 'hint', 'Personne pour l’instant.'));
+  try {
+    const people = await Promise.all(came.map(async r => ({ id: r.id, name: (await fs.getDoc(fs.doc(db, 'directory', r.id))).data()?.name })));
+    for (const r of people) {
+      if (blocked.some(b => b.uid === r.id)) continue;
+      const row = el('div', 'row'), state = t => el('span', 'hint', t), name = r.name || 'Sans nom';
+      row.append(el('b', '', name));
+      if (isFriend(r.id)) row.append(state('Ami'));
+      else if (outgoing.some(o => o.to === r.id)) row.append(state('Demande envoyée'));
+      else if (incoming.some(o => o.from === r.id)) row.append(state('T’a fait une demande'));
+      else { const ask = btn('small', 'Demander', once(async () => {
+        try {
+          await setProfile({ sharing: true });
+          await fs.setDoc(fs.doc(db, 'requests', user.uid + '_' + r.id), { from: user.uid, to: r.id, name: profile.name, toName: name });
+          pushEvent({ type: 'req', to: r.id });
+          ask.replaceWith(state('Demande envoyée'));
+        } catch { ask.replaceWith(state('Impossible')); }
+      })); row.append(ask); }
+      box.append(row);
+    }
+  } catch { delete box.dataset.ok; box.append(el('p', 'hint', 'Chargement impossible. Réessaie.')); }
+}
+{ const row = el('div', 'list'), b = btn('ios', '🔗 Inviter des amis', invOpen); row.append(b); $('pg-main')?.append(row); }
+
 // Trouvable ou non
 // Visible dans la recherche : inscrit automatiquement, sans réglage
 let listing = false;
@@ -4203,6 +4314,7 @@ function renderRequests(){
           await setProfile({ sharing: true });
           await fs.setDoc(fs.doc(db, 'links', r.from + '_' + user.uid), { members: [r.from, user.uid], code: '' });
           await drop('requests', r.from + '_' + user.uid);
+          fs.updateDoc(fs.doc(db, 'arrivals', r.from), { friend: true }).catch(() => {});
           pushEvent({ type: 'acc', to: r.from });
           say('Vous êtes amis 🎉');
         } catch { say('Impossible d\u2019accepter cette demande.'); }
@@ -4847,6 +4959,8 @@ void main(){
    float sp=pow(max(dot(n,normalize(vec3(-.5,-.55,.67))),0.),38.);
    float sp2=smoothstep(.16,0.,length(U-vec2(.22,.62)));
    col+=sp+sp2*.6;al2=min(1.,al2+sp+sp2*.5);
+   float ca=pow(max(dot(n,normalize(vec3(.35,.7,.45))),0.),14.),rim=smoothstep(.66,.97,dist);
+   col=mix(col,vec3(.03,.24,.55),rim*.55)+vec3(.75,.97,1.)*ca*.7;al2=min(1.,al2+rim*.25+ca*.4);
    c=vec4(col*al2,al2)*m;}
  }else if(k<1.5||k>4.5&&k<5.5){ /* 1 : vapeur blanche, 5 : fumée sombre */
   float r=length(U);float n=ns(vec3(U*2.1+se*19.,T*.9+se*7.))*.65+ns(vec3(U*4.7-se*11.,T*1.4))*.35;
@@ -4952,11 +5066,12 @@ void main(){
 
   // une larme : elle gonfle au bord de l'œil, glisse sur la joue, puis se détache
   function weep(side, spurt) {
-    if (S.tears.length > 70) return;
+    if (S.tears.length > 230) return;
+    const I = clamp(S.vol / VOLUME), k = .5 + 2.8 * I, big = 1 + .25 * I;
     if (spurt) {
       const [x, y] = spot(side * .39, -.2, .6), [x2] = spot(side * .9, -.2, .6), out = Math.sign(x2 - x) || side;
-      S.tears.push({ state: 'fall', x, y, vx: out * rnd(45, 190), vy: -rnd(40, 230), r: rnd(.045, .075) * S.R, z: rnd(.1, 1), vol: 1 });
-    } else S.tears.push({ state: 'well', side, age: 0, off: rnd(.045, .11), r: rnd(.058, .09) * S.R, z: rnd(.15, .95), vol: 1.35 });
+      S.tears.push({ state: 'fall', x, y, vx: out * rnd(45, 190), vy: -rnd(40, 230), r: rnd(.045, .075) * S.R * big, z: rnd(.1, 1), vol: 1 / k });
+    } else S.tears.push({ state: 'well', side, age: 0, off: rnd(.045, .11), r: rnd(.058, .09) * S.R * big, z: rnd(.15, .95), vol: 1.35 / k });
   }
   function stepTears(dt) {
     const pace = S.speed, g = 1250;
@@ -5067,6 +5182,10 @@ void main(){
         P.yaw = .55 * w * amp; P.roll = -.08 * w; P.eo = 0; P.sq = 0; P.mo = .42 + .12 * Math.abs(w); P.pitch = .1;
         flow = 7; spurt = Math.abs(w) > .7 ? 10 : 0;
       }
+      const I = clamp(S.vol / VOLUME), more = .5 + 2.8 * I;
+      flow *= more; spurt = spurt * more + Math.max(0, I - .35) * 40;
+      P.mo = Math.min(1, P.mo + .35 * I); P.eo *= 1 - .6 * I; if (I > .65) P.sq = 1;
+      x += Math.sin(c * 24) * 3.5 * I * amp; P.sy -= .05 * I * Math.abs(Math.sin(c * 9)); P.pitch += .1 * I;
       if (m.age >= m.d) nextMood();
       S.nextTear -= dt * S.speed;
       if (S.nextTear <= 0) { S.side = -S.side; weep(S.side, false); S.nextTear = 1 / flow * rnd(.75, 1.25); }
@@ -5261,7 +5380,7 @@ void main(){
     end(); if (!id || !node) return;
     room = id; audio();
     G = graphics();
-    const r = node.getBoundingClientRect();
+    const r = (node.closest('.sleeper') || node).getBoundingClientRect();
     S = { tier, level: 0, gs: (tier ? .9 : .86) + .08 * Math.min(1, level / 24), power: POWER[tier], phase: 'intro', t: 0, s: 0, clock: 0, taps: 1, speed: 1, jolt: 0, scale: 1, slow: 0,
       tears: [], bits: [], rips: [], vol: 0, landed: 0, water: 0, alpha: 1, x_: 0, wet: 0, wetAt: null, grow: 0, fold: 0, kick: 0, mood: null, side: 1, acc: 0, nextTear: .1, nextBubble: 0, blinkAt: 2,
       ox: 0, oy: 0, x: 0, y: 0, sx: 1, sy: 1, x0: 0, y0: 0, hop: 0, hop2: 0, splashes: 0, hissed: 0,
@@ -5298,7 +5417,18 @@ void main(){
 // touchers d'affilée : 1 = il se réveille surpris, 5 = il s'énerve et parle, 10 = il pleure (sans message)
 const tapWait = new Set(), poke = { id: null, n: 0, timer: 0 };
 const moodOf = id => poke.id !== id || !poke.n ? 'sleep' : poke.n >= 5 ? 'angry' : 'wake';
-function hush(){ document.querySelectorAll('.fsay').forEach(n => n.remove()); document.getElementById('cbanner').classList.remove('parle'); }
+function hush(){
+  document.querySelectorAll('.fsay:not([data-bye])').forEach(n => { n.dataset.bye = 1; const a = n.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); if (a) a.onfinish = () => n.remove(); else n.remove(); });
+}
+function placeSay(){
+  const b = document.querySelector('.fsay.pet:not([data-bye])'), slot = document.querySelector('#cbanner .sleeper'); if (!b || !slot) return;
+  const r = slot.getBoundingClientRect(), W = document.documentElement.clientWidth, w = b.offsetWidth, h = b.offsetHeight, c = r.left + r.width / 2;
+  const left = Math.max(12, Math.min(W - w - 12, c - w / 2)), under = r.top - h - 14 < (window.visualViewport?.offsetTop || 0) + 8;
+  b.classList.toggle('under', under);
+  b.style.left = left + 'px'; b.style.top = (under ? r.bottom + 14 : r.top - h - 14) + 'px';
+  b.style.setProperty('--tail', Math.max(22, Math.min(w - 22, c - left)) + 'px');
+}
+addEventListener('resize', placeSay); window.visualViewport?.addEventListener('resize', placeSay); window.visualViewport?.addEventListener('scroll', placeSay);
 function paintMood(){
   const w = document.querySelector('#cbanner .sleeper'); if (!w) return;
   w.querySelector('img').src = shot(+w.dataset.tier, +w.dataset.level, moodOf(chatWith));
@@ -5309,14 +5439,7 @@ function speak(node, text){
   hush();
   const b = el('div', 'fsay', text); b.setAttribute('role', 'status');
   if (node.tagName === 'CANVAS') { b.classList.add('up'); document.getElementById('cstagebox').append(b); return; }
-  const slot = node.closest('.sleeper'), r = slot.getBoundingClientRect();
-  const who = new Image(); who.src = shot(+slot.dataset.tier, +slot.dataset.level, 'angry'); who.alt = ''; who.draggable = false;
-  who.onpointerup = () => tapFlame(chatWith, node, +slot.dataset.tier, +slot.dataset.level);
-  b.classList.add('out'); b.append(who); b.style.top = (r.bottom + 84) + 'px';
-  document.body.append(b); document.getElementById('cbanner').classList.add('parle');
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const w = who.getBoundingClientRect();   // il quitte sa place et vient se poser sur la bulle
-  who.animate([{ translate: (r.left + r.width / 2 - w.left - w.width / 2) + 'px ' + (r.top + r.height / 2 - w.top - w.height / 2) + 'px', scale: String(r.width / w.width) }, { translate: '0 0', scale: '1' }], { duration: 480, easing: 'cubic-bezier(.3,1.35,.5,1)' });
+  b.classList.add('pet'); document.body.append(b); placeSay();
 }
 function tapFlame(id, node, tier, level){
   if (crise.is(id)) return crise.tap();
@@ -5366,8 +5489,24 @@ function fireThumb(tier, level){
   const img = new Image(); img.src = shot(tier, level); img.alt = LOOKS[tier][0]; img.className = 'carimg'; return img;
 }
 // le compagnon de la discussion dort ; un toucher lance son gros chagrin
+const FIT = new Map();
+function fitPet(img, level){
+  let b = FIT.get(img.src);
+  if (!b) try {
+    const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d', { willReadFrequently: true }), k = N / Math.max(img.naturalWidth, img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    x.drawImage(img, (N - w) / 2, (N - h) / 2, w, h);
+    const d = x.getImageData(0, 0, N, N).data; let l = N, t = N, r = -1, bt = -1;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 90) { const p = i >> 2, px = p % N, py = p / N | 0; l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); bt = Math.max(bt, py); }
+    if (r < 0) return;
+    b = [(l + r + 1) / 2 / N, (t + bt + 1) / 2 / N, Math.max(r - l + 1, bt - t + 1) / N]; FIT.set(img.src, b);
+  } catch { return; }
+  const k = (.76 + .08 * Math.min(1, level / 24)) / b[2];
+  img.style.transform = `translate(${(.5 - b[0]) * k * 100}%,${(.5 - b[1]) * k * 100}%) scale(${k})`;
+}
 function sleeper(tier, level){
   const img = fireThumb(tier, level), wrap = el('span', 'sleeper');
+  img.addEventListener('load', () => fitPet(img, level));
   img.src = shot(tier, level, moodOf(chatWith)); wrap.append(img);
   setTimeout(() => { shot(tier, level, 'wake'); shot(tier, level, 'angry'); }, 500); /* prêts avant le premier toucher */ wrap.dataset.tier = tier; wrap.dataset.level = level;
   // on compte le toucher dès que le doigt se lève : un « click » peut se perdre sur iPhone (clavier qui se ferme)
@@ -5384,11 +5523,11 @@ function fireBanner(id){
   if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
   const mid = el('span', 'cprog'), done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === (st.tier >= 5 ? 3 : 2);
   const ratio = fmtN(st.today) + ' / ' + pompes(st.goal);
-  const head = el('span', 'chead2'), seal = el('i', 'cseal'); seal.innerHTML = SEAL;
-  head.append(seal, el('b', '', fmtN(st.today)), el('span', '', st.today > 1 ? 'pompes certifiées' : 'pompe certifiée'));
-  const sub = el('small', done ? 'ok' : risk ? 'warn' : '', done ? 'Objectif du jour atteint' : 'Encore ' + fmtN(st.goal - st.today) + ' pour l’objectif du jour');
-  const foot = el('span', 'cfootl'); foot.append(sub, el('em', '', fmtN(st.today) + ' / ' + fmtN(st.goal)));
-  mid.append(head, meter(st.today, st.goal), foot);
+  const bar = meter(st.today, st.goal), fill = bar.firstChild, pct = fill.style.width;
+  mid.append(el('b', 'ctit', 'Pompes certifiées'), bar, el('span', 'cnum', ratio));
+  if (done) mid.append(el('small', 'ok', 'Objectif du jour atteint'));
+  const from = box.dataset.room === id ? box.dataset.pct : '0%'; box.dataset.room = id; box.dataset.pct = pct;
+  if (from !== pct && !matchMedia('(prefers-reduced-motion:reduce)').matches) fill.animate?.([{ width: from }, { width: pct }], { duration: 900, easing: 'cubic-bezier(.22,1,.36,1)' });
   box.classList.toggle('done', done);
   box.classList.toggle('dia', st.tier === 5); box.classList.toggle('risk', risk);
   box.setAttribute('aria-label', palier(st) + ', pompes certifiées aujourd’hui : ' + ratio);
@@ -7759,6 +7898,34 @@ html body #cplay .cjouer:active{scale:.95}
 @keyframes fsayin{from{opacity:0;translate:0 -10px}}
 @media (prefers-reduced-motion:reduce){.fsay.out{animation:none}}
 .fsay.out::before{display:none}
+/* ── Bulle épurée, compagnon centré, parole au-dessus ── */
+html body #cbanner#cbanner#cbanner{display:grid;grid-template-columns:clamp(60px,20vw,76px) minmax(0,1fr) clamp(60px,20vw,76px);align-items:center;gap:8px;margin:4px 12px 8px;padding:8px;border-radius:30px;color:var(--ink);
+ border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);background:linear-gradient(170deg,color-mix(in srgb,#fff 14%,transparent),transparent 55%),color-mix(in srgb,var(--card) 84%,transparent);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 35%,transparent),0 10px 26px -18px #000a;-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+html body #cbanner#cbanner#cbanner:empty{display:none}
+html body #cbanner#cbanner .sleeper{width:100%;height:auto;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;
+ background:radial-gradient(circle at 32% 24%,#ffffff55,transparent 32%),radial-gradient(circle at 50% 65%,color-mix(in srgb,#ff8a3d 26%,transparent),color-mix(in srgb,var(--ink) 8%,transparent) 72%);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),inset 0 -6px 12px -6px #0004,0 6px 14px -8px #0008}
+html body #cbanner#cbanner#cbanner .carimg{width:100%;height:100%;margin:0;object-fit:contain;background:none;border-radius:0}
+html body #cbanner#cbanner .cprog{grid-column:2;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;text-align:center;min-width:0}
+html body #cbanner#cbanner .ctit{font:650 15px/1.2 system-ui}
+html body #cbanner#cbanner .cprog .bar{width:100%;max-width:180px;height:8px;margin:1px 0;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+html body #cbanner#cbanner .cnum{font:700 17px/1.1 var(--num);font-variant-numeric:tabular-nums}
+html body #cbanner#cbanner .cprog small.ok{font:600 12px/1.25 system-ui;white-space:normal;color:var(--ok)}
+.fsay.pet{animation:fsayin .28s ease-out both;transform-origin:var(--tail) 100%;color:var(--ink);text-align:center;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);
+ background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.fsay.pet::before{top:auto;bottom:-10px;rotate:180deg;background:var(--card)}
+.fsay.pet.under::before{top:-10px;bottom:auto;rotate:none}
+dialog.inv{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:22px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:30px;color:var(--ink);background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);text-align:center}
+dialog.inv::backdrop{background:#000a}
+.iwho .row{padding:8px 0}
+html body dialog.inv button{display:block;width:100%;min-height:48px;margin:8px 0 0;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
+html body dialog.inv button.main{background:var(--ink);color:var(--bg)}
+.inv .ilogo{width:84px;height:84px;border-radius:22px}.inv ul{text-align:left;padding-left:20px}.inv .iwarn{color:var(--part);font-weight:600}
+.ipets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ipets figure{margin:0;font-size:11px}.ipets img{width:100%;height:auto}
+.inv .ilink{word-break:break-all;user-select:all;-webkit-user-select:all}.inv textarea{box-sizing:border-box;width:100%;font:16px system-ui;color:inherit;background:var(--off);border:0;border-radius:16px;padding:10px}
+.iqr svg{width:200px;height:200px;margin-top:10px;background:#fff;border-radius:12px}
+.istats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.istats>*{background:var(--off);border-radius:18px;padding:10px}.istats button{border:0;margin:0;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}.istats b{display:block;font:700 28px var(--num)}.istats span{font-size:12px}
 .fsay.out img{position:absolute;right:-22px;bottom:calc(100% - 38px);width:140px;height:140px;pointer-events:auto;touch-action:manipulation;filter:drop-shadow(0 10px 12px #0006)}
 /* bouton Jouer */
 html body #cplay .cjouer{width:calc(100% - 40px);max-width:340px;min-height:62px;padding:8px 20px 8px 9px;gap:14px;text-align:left;background:var(--card);border:1px solid color-mix(in srgb,#ff8a3d 40%,transparent);box-shadow:inset 0 1px 0 var(--edge),0 14px 30px -18px #ff6a2b}
