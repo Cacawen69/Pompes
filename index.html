@@ -631,7 +631,7 @@ html body #pm #pmclose{display:block;float:none;position:sticky;top:0;width:100%
 html body #pm .pg>header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:0 0 16px;padding:0}
 #pm .pg>header b{text-align:center;font:700 19px system-ui}
 #pmhead>label{position:relative;border-radius:50%;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y;transition:scale .3s cubic-bezier(.3,1.5,.5,1)}
-#pmhead>label:active{scale:.95}#pmhead>label.holding{scale:1.07}
+#pmhead>label:active{scale:.95}
 #pmhead>label img{pointer-events:none;-webkit-touch-callout:none}
 #pmphoto{display:none!important}
 #pg-theme h2.skh{text-align:center;margin:22px 0 12px}
@@ -654,16 +654,18 @@ html body #pm #pmskins button:active{scale:.93}
 html body #crop button{flex:1;height:50px;margin:0;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
 html body #crop button.ok{background:#fff;color:#0b0f0d;box-shadow:inset 0 0 0 1px #0000001a,0 8px 20px -10px #0009}
 #crop input[type=range]{width:100%;margin:14px 0 0;accent-color:var(--ink);background:none;border:0;box-shadow:none}
-#crop[open],#photomenu[open]{animation:sheetin .34s cubic-bezier(.22,1,.36,1)}
+#crop[open]{animation:sheetin .34s cubic-bezier(.22,1,.36,1)}
 @keyframes sheetin{from{opacity:0;transform:translateY(18px) scale(.96)}}
-#photomenu{margin:auto auto calc(env(safe-area-inset-bottom) + 10px);width:min(420px,calc(100% - 20px));padding:0;border:0;background:none;color:var(--ink);overflow:visible}
-#photomenu::backdrop{background:#0008;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#photomenu div{border-radius:28px;overflow:hidden;border:1px solid var(--edge);background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
-html body #photomenu button{display:block;width:100%;height:58px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:500 17px system-ui}
-html body #photomenu div button+button{border-top:1px solid var(--line)}
-html body #photomenu button:active{background:var(--off)}
-html body #photomenu>button{margin-top:8px;border-radius:28px;background:var(--card);font-weight:700}
-@media (prefers-reduced-motion:reduce){#crop[open],#photomenu[open]{animation:none}}
+#peek{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0009;-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none}
+#peek::backdrop{background:transparent}
+#peek[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;animation:peekin .25s ease-out}
+@keyframes peekin{from{opacity:0}}
+#peek img{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;object-fit:cover;pointer-events:none;box-shadow:0 0 0 1px #ffffff40,0 30px 60px -20px #000c}
+html body #peek button{flex:none;height:44px;margin:0;padding:0 26px;border:1px solid #ffffff59;border-radius:99px;background:#ffffff26;box-shadow:inset 0 1px 0 #ffffff40;color:#fff;font:600 16px system-ui}
+html body #peek button:active{transform:scale(.95);background:#ffffff40}
+.ava,#mebtn,.fpic{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ava img{pointer-events:none}
+@media (prefers-reduced-motion:reduce){#crop[open],#peek[open]{animation:none}}
 </style>
 <style>
 html body #chat #composer:not([hidden]){display:flex;align-items:flex-end;gap:8px}
@@ -1026,24 +1028,26 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #inapp.show{transform:none;visibility:visible}#inapp>span:nth-child(2){flex:1}#inapp b,#inapp small{display:block}#inapp i{font-style:normal;color:var(--mute);font-size:22px}
 #inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
 /* amis : bulles, mise en avant et confirmation */
-#list{gap:8px}
-#list .card.friend{position:relative;display:flex;align-items:stretch;padding:0;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--card) 88%,transparent),color-mix(in srgb,var(--card) 68%,transparent));-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 0 1px 0 var(--edge),0 8px 22px -16px #0007;transition:transform .25s cubic-bezier(.32,.72,0,1),border-color .3s}
-#list .card.friend:has(.fbody:active){transform:scale(.975)}
+#list{gap:10px}
+#list .card.friend{position:relative;display:flex;align-items:stretch;padding:0;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(165deg,color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 58%,transparent));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--edge),0 10px 24px -20px #0009;transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .3s,border-color .3s}
+#list .card.friend:has(.fbody:active){transform:scale(.97);transition-duration:.1s}
 #amis #list button.fpic,#amis #list button.fbody{border:0;margin:0;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#amis #list button.fpic{position:relative;flex:none;display:grid;place-items:center;width:72px;min-height:72px;padding:0 6px 0 10px;transition:transform .2s}
+#amis #list button.fpic{flex:none;display:grid;place-items:center;width:76px;min-height:76px;padding:0 4px 0 12px;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
 #amis #list button.fpic:active{transform:scale(.9)}
-#list .friend .ava{width:50px;height:50px;box-shadow:0 0 0 1px var(--line),0 4px 10px -6px #0008}
-#amis #list button.fbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:8px 16px 8px 6px;text-align:left;font:inherit}
-.fl1{display:flex;align-items:baseline;gap:8px;min-width:0}
-.fl1 b{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list .friend .fl1 .flame{font-size:13px;line-height:1.2;padding-top:0;padding-bottom:0;margin:0}
-.fl1 .when{flex:none;font-size:12px;color:var(--mute)}
-#list .friend .preview{margin:0;font-size:14px;line-height:1.3}
-.fmeta{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#list .friend .bar{display:block;height:3px;margin-top:3px;border-radius:9px;overflow:hidden}
-#list .friend .bar i{display:block;height:100%}
-#list .card.fresh{border-color:#ff453a55;background:color-mix(in srgb,#ff453a 7%,var(--card));box-shadow:inset 0 1px 0 #ffffff80,0 8px 22px -14px #ff453a80}
-#list .card.fresh .fpic::after{content:'';position:absolute;right:7px;top:calc(50% - 26px);width:11px;height:11px;border-radius:50%;background:#ff3b30;border:2px solid var(--card)}
+#list .friend .ava{width:52px;height:52px;box-shadow:0 0 0 1px var(--line),0 6px 14px -8px #0009}
+#amis #list button.fbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:10px 20px 10px 10px;text-align:left;font:inherit}
+.fl1{display:flex;align-items:center;gap:10px;min-width:0}
+.fl1 b{flex:1;min-width:0;font:600 17px/1.3 system-ui;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fire{flex:none;display:flex;align-items:center;gap:4px;font:600 15px/1 var(--num);font-variant-numeric:tabular-nums}
+.fire i{width:11px;height:14px;background:linear-gradient(#ffd36a,#ff6a2b 55%,#d22d12);-webkit-mask:var(--fm) center/contain no-repeat;mask:var(--fm) center/contain no-repeat}
+.fire.off{color:var(--mute)}.fire.off i{background:var(--mute);opacity:.55}
+.news{font:500 13px/1.35 system-ui;color:#409cff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .friend .bar{display:block;height:4px;margin-top:8px;border-radius:9px;overflow:hidden;background:var(--off);box-shadow:none}
+#list .friend .news+.bar{margin-top:6px}
+#list .friend .bar i{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+#list .card.fresh{border-color:#409cff66;background:linear-gradient(165deg,color-mix(in srgb,#409cff 17%,var(--card)),color-mix(in srgb,#409cff 7%,var(--card)));box-shadow:inset 0 1px 0 var(--edge),0 10px 26px -18px #409cffcc}
+#list .card.fresh .fl1 b{font-weight:800}
+@media (max-width:350px){#amis #list button.fpic{width:64px;padding:0 2px 0 10px}#list .friend .ava{width:46px;height:46px}#amis #list button.fbody{padding:10px 14px 10px 6px}.news{font-size:11px;letter-spacing:-.01em}}
 #list .card.pop{animation:fpop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes fpop{from{transform:scale(.96);opacity:.5}}
 #rmsheet{width:min(340px,88vw);border:1px solid var(--line);border-radius:30px;padding:22px;background:var(--card);color:var(--ink);text-align:center}
@@ -3167,6 +3171,8 @@ function avatar(d){
 }
 
 const shownFresh = new Set();
+// ce qui est arrivé, jamais le contenu
+const newsOf = m => 'Vous a envoyé ' + (m.text.startsWith('💪 POMPES CERTIFIÉES :') ? 'des pompes certifiées' : m.audio ? 'un message vocal' : m.photo || (m.expired && !m.text) ? 'une photo' : 'un nouveau message');
 function renderList(){
   const box = $('list'); box.textContent = '';
   const when = id => unread(id) ? lastMsg.get(id).msg.ms : 0, label = id => friends.get(id).data?.name || '';
@@ -3177,18 +3183,16 @@ function renderList(){
     const card = el('section', 'card friend' + (unread(id) ? ' fresh' : ''));
     if (unread(id) && !shownFresh.has(id)) card.classList.add('pop');
     unread(id) ? shownFresh.add(id) : shownFresh.delete(id);
-    const name = d?.name || 'Ami', m = d && lastMsg.get(id)?.msg;
+    const name = d?.name || 'Ami', news = d && unread(id) ? newsOf(lastMsg.get(id).msg) : '';
     const body = btn('fbody', '', () => openChat(id));
-    body.setAttribute('aria-label', 'Conversation avec ' + name + (unread(id) ? ', nouveau message' : ''));
-    if (!d) body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…'));
+    if (!d) { body.setAttribute('aria-label', 'Conversation'); body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…')); }
     else {
-      const s = friendStats(d), line = el('span', 'fl1'), bar = el('span', 'bar'), i = el('i');
-      line.append(el('b', '', name), el('span', 'flame', flameTag(id)));
-      if (m) line.append(el('small', 'when', new Date(m.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
-      i.style.width = 100 * s.share + '%'; bar.append(i); bar.title = pct(s.share) + ' de l’objectif';
-      body.append(line,
-        el('span', 'preview' + (unread(id) ? ' new' : ''), m ? (m.from === user.uid ? 'Toi : ' : '') + (m.audio ? '🎙 Message vocal' : m.text || '📷 Photo') : 'Écrire un message'),
-        el('span', 'fmeta', 'Jour ' + s.day + ' · ' + fmt(s.total) + ' pompes · ' + s.ok + ' validés'), bar);
+      const s = friendStats(d), fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), bar = el('span', 'bar'), i = el('i');
+      fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
+      line.append(el('b', '', name), fire);
+      i.style.width = 100 * s.share + '%'; if (s.total) i.style.minWidth = '5px'; bar.append(i);
+      body.append(line); if (news) body.append(el('span', 'news', news)); body.append(bar);
+      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + pct(s.share) + ' du défi' + (news ? ', ' + news : ''));
       const pic = btn('fpic', '', () => openFriend(id));
       pic.setAttribute('aria-label', 'Profil de ' + name); pic.append(avatar(d)); card.append(pic);
     }
@@ -3362,26 +3366,41 @@ $('photo').onchange = async () => {
   try { await applyCrop(await prepPhoto(file)); }
   catch { const p = await squarePhoto(file); if (p) await setProfile({ photo: p }).catch(() => say('Photo non enregistrée.')); }   // format non recadrable
 };
-function photoMenu(){
-  const d = el('dialog'), box = el('div'); d.id = 'photomenu'; d.setAttribute('aria-label', 'Photo de profil');
+// Appui long sur une photo : elle grossit. Seule la mienne propose « Recadrer ».
+function peek(from, src, own){
+  const d = el('dialog'), img = el('img'); d.id = 'peek'; d.tabIndex = -1; d.setAttribute('aria-label', 'Photo agrandie');
+  img.alt = ''; img.src = src; d.append(img);
   const close = () => { d.close(); d.remove(); };
-  if (profile?.photo) box.append(btn('', 'Recadrer la photo', () => { close(); const o = origin(); applyCrop(o?.src || profile.photo, o?.view).catch(() => say('Recadrage impossible.')); }));
-  box.append(btn('', 'Choisir une nouvelle photo', () => { close(); $('photo').click(); }));
-  d.append(box, btn('', 'Annuler', close)); d.onclick = e => { if (e.target === d) close(); }; d.oncancel = () => d.remove();
-  document.body.append(d); d.showModal();
+  if (own) d.append(btn('', 'Recadrer', () => { close(); const o = origin(); applyCrop(o?.src || profile.photo, o?.view).catch(() => say('Recadrage impossible.')); }));
+  let armed = false;                       // le relâchement de l'appui long ne referme pas la photo
+  d.onpointerdown = e => armed = e.target === d; d.onclick = e => { if (armed && e.target === d) close(); }; d.oncancel = () => d.remove();
+  document.body.append(d); d.showModal(); d.focus();
+  // la photo grandit depuis sa place d'origine
+  const a = from.getBoundingClientRect(), z = img.getBoundingClientRect();
+  if (z.width && !calm()) img.animate([{ transform: `translate(${a.x + a.width / 2 - z.x - z.width / 2}px,${a.y + a.height / 2 - z.y - z.height / 2}px) scale(${a.width / z.width})` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1.2,.36,1)' });
+  // mon original est sur ce téléphone : version nette plutôt que la vignette
+  const o = own && origin();
+  if (o?.view) loadImg(o.src).then(full => {
+    const c = el('canvas'), side = Math.min(full.width, full.height) / o.view.z; c.width = c.height = 720;
+    c.getContext('2d').drawImage(full, o.view.cx - side / 2, o.view.cy - side / 2, side, side, 0, 0, 720, 720); img.src = c.toDataURL('image/jpeg', .9);
+  }).catch(() => {});
 }
 {
-  const face = $('pmhead').firstElementChild; let timer = 0, long = false, x0 = 0, y0 = 0;
-  const stop = () => { clearTimeout(timer); face.classList.remove('holding'); };
-  face.addEventListener('pointerdown', e => {
-    long = false; stop(); if (!user) return; x0 = e.clientX; y0 = e.clientY;
-    timer = setTimeout(() => { long = true; face.classList.add('holding'); navigator.vibrate?.(12); }, 420);
-  });
-  face.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { long = false; stop(); } });
-  face.addEventListener('pointercancel', () => { long = false; stop(); });
-  // le menu s'ouvre au relâchement : le doigt ne touche pas un bouton par accident
-  face.addEventListener('pointerup', () => { stop(); if (long) setTimeout(photoMenu, 30); });
-  face.addEventListener('click', e => { if (long || !user) e.preventDefault(); long = false; });
+  let timer = 0, x0 = 0, y0 = 0, swallow = false;
+  const stop = () => clearTimeout(timer);
+  addEventListener('pointerdown', e => {
+    stop(); swallow = false;
+    const zone = e.target.closest?.('#pmhead>label,#mebtn,.fpic,.ava'); if (!zone || e.target.closest('#peek')) return;
+    const face = zone.matches('.ava') ? zone : zone.querySelector('.ava'), pic = face?.querySelector('img'); if (!pic) return;
+    const own = !!zone.closest('#pmhead,#mebtn'); if (own && !user) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => { swallow = true; navigator.vibrate?.(12); peek(face, pic.src, own); }, 420);
+  }, true);
+  addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); }, true);
+  addEventListener('pointerup', stop, true); addEventListener('pointercancel', stop, true); addEventListener('scroll', stop, true);
+  // après un appui long, le toucher ne déclenche ni conversation, ni profil, ni choix de photo
+  addEventListener('click', e => { if (swallow && !e.target.closest?.('#peek button')) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  $('pmhead').firstElementChild.addEventListener('click', e => { if (!user) e.preventDefault(); });
 }
 
 // Accepter une invitation
