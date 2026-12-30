@@ -1187,8 +1187,10 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 .grr.sad span{display:block;font-size:38px;line-height:1.25;animation:bawl .22s linear infinite alternate}
 @keyframes bawl{from{translate:-4px 0;rotate:-4deg}to{translate:4px 2px;rotate:4deg}}
 @media (prefers-reduced-motion:reduce){.grr.sad span{animation:none}}
-.tear{position:fixed;z-index:9998;pointer-events:none;border-radius:0 50% 50% 50%;background:radial-gradient(circle at 65% 65%,#fff,#7cc8ff 45%,#2f8ee0);rotate:0deg}
 @keyframes grr{from{scale:.4;opacity:0}}
+#crisefx{position:fixed;inset:0;width:100%;height:100%;z-index:9998;pointer-events:none}
+#criseface{position:fixed;left:0;top:0;z-index:9997;pointer-events:none;transform-origin:50% 50%}
+#criseface[hidden]{display:none}
 .psay,.pcount,.psweat{position:absolute;z-index:5;pointer-events:none}
 .psay{left:50%;top:10px;translate:-50% 0;width:max-content;max-width:86%;padding:8px 16px 10px;border-radius:20px;background:#fff;border:2px solid #69b8f5;color:#14406b;font:800 15px/1.3 system-ui;text-align:center;box-shadow:0 10px 26px -10px #0009;animation:grr .35s cubic-bezier(.3,1.7,.6,1)}
 .psay span{display:block;font-size:36px;line-height:1.2}
@@ -4327,7 +4329,7 @@ function openChat(id){
     markSeen(id); markRead();
   }, () => { closeChat(); say('Cette conversation n\u2019est plus disponible.'); });
 }
-function closeChat(){ try { vReset(); vPlaying?.pause(); vNodes.clear(); } catch {} const cb = $('cbanner'); cb.textContent = ''; cb.dataset.key = ''; cb.onclick = null; stopExtras(); chatStop?.(); chatStop = null; chatWith = null; $('chat').hidden = true; if (!infoFor) document.documentElement.classList.remove('chatting'); $('msgs').textContent = ''; $('text').value = ''; grow(); unlockPage(); renderList(); renderGroups(); }
+function closeChat(){ crise.end(); try { vReset(); vPlaying?.pause(); vNodes.clear(); } catch {} const cb = $('cbanner'); cb.textContent = ''; cb.dataset.key = ''; cb.onclick = null; stopExtras(); chatStop?.(); chatStop = null; chatWith = null; $('chat').hidden = true; if (!infoFor) document.documentElement.classList.remove('chatting'); $('msgs').textContent = ''; $('text').value = ''; grow(); unlockPage(); renderList(); renderGroups(); }
 $('cback').onclick = closeChat;
 $('cinfo').onclick = () => openInfo(chatWith);
 const grow = () => { const t = $('text'); t.style.height = 'auto'; t.style.height = Math.min(Math.max(t.scrollHeight, 44), 120) + 'px'; $('composer').classList.toggle('typing', !!t.value.trim()); };
@@ -4494,7 +4496,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R,K0,K1,K2;uniform float T,Y,P,S,E,G,W,D,A;uniform vec3 H,M,L;
+uniform vec2 R,K0,K1,K2;uniform float T,Y,P,S,E,G,W,D,A,C;uniform vec3 H,M,L;
 float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float cone(vec3 p,vec3 a,vec3 b,float r,float s){vec3 v=b-a;float h=clamp(dot(p-a,v)/dot(v,v),0.,1.);return length(p-a-v*h)-mix(r,s,pow(h,.8));}
 float hs(vec3 p){p=fract(p*.3183099+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -4545,16 +4547,16 @@ void main(){
    vec2 f=p.xy;vec3 ink=L*.35;float c=0.,x=abs(f.x);
    float bl=smoothstep(.13,0.,length(f-vec2(sign(f.x)*.45,-.43)));col=mix(col,vec3(1,.25,.3),bl*(S<.5?.25:.5));
    if(A<.5&&((S<.5&&W<.5)||E<=.15||(S>3.5&&f.x>0.&&W<.5))){vec2 q=vec2(x-.25,f.y+(S>3.5&&E>=0.?.28:.2));c=max(c,aa(abs(length(q)-.11)-.018)*step(q.y*(S>3.5&&E>=0.?-1.:1.),0.));}
-   if(A>1.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.1,.12),vec2(.42,-.01))-.034));
+   if(A>1.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.1,.12+.08*C),vec2(.42,-.01-.05*C))-.034-.014*C));
    else if(A>.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.07,-.08),vec2(.43,.1))-.05));
    else if(S>.5&&S<1.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.15,.05),vec2(.35,.04))-.022));
    if(A<.5&&S>1.5&&S<2.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.09,-.04),vec2(.41,.09))-.038));
    if(A<.5&&S>3.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.11,.04),vec2(.39,.04))-.028));
    col=mix(col,ink,c);
-   if(A>1.5){c=aa(min(seg(vec2(x,f.y),vec2(.36,-.13),vec2(.17,-.22)),seg(vec2(x,f.y),vec2(.36,-.31),vec2(.17,-.22)))-.032);col=mix(col,ink*.5,c);
-    vec2 q=f-vec2(sin(T*31.)*.014,-.6);q.y+=sin(q.x*48.+T*30.)*.01;float cr=length(q/vec2(1.12,1.05+.3*sin(T*14.)))-.19;col=mix(col,vec3(.12,.01,.03),aa(cr));col=mix(col,vec3(1.,.4,.45),aa(cr)*aa(length((q-vec2(0,-.1))/vec2(1.5,1))-.06));
+   if(A>1.5){vec2 w=(vec2(x,f.y)-vec2(.265,-.22))/(1.+.3*C)+vec2(.265,-.22);c=aa(min(seg(w,vec2(.36,-.13),vec2(.17,-.22)),seg(w,vec2(.36,-.31),vec2(.17,-.22)))-.032);col=mix(col,ink*.5,c);
+    vec2 q=f-vec2(sin(T*31.)*.014*(1.+2.*C),-.6-.04*C);q.y+=sin(q.x*48.+T*30.)*.01;float cr=length(q/vec2(1.12,1.05+.3*sin(T*14.)))-.19*(1.+.65*C);col=mix(col,vec3(.12,.01,.03),aa(cr));col=mix(col,vec3(1.,.4,.45),aa(cr)*aa(length((q-vec2(0,-.1))/vec2(1.5,1))-.06));
     float tx=abs(x-.29-.03*sin(f.y*13.+T*7.))-.025,in_=step(f.y,-.27)*smoothstep(-.95,-.78,f.y),fl=pow(.5+.5*sin(f.y*24.+T*9.),4.);
-    col=mix(col,vec3(.55,.83,1.)+fl*.4,aa(tx-.075-.028*fl)*in_*.96);}
+    col=mix(col,vec3(.55,.83,1.)+fl*.4,aa(tx-.075-.028*fl-.05*C)*in_*.96);}
    else if(A>.5)col=mix(col,vec3(.09,.01,0),aa(abs(length(f-vec2(0,-.68))-.17)-.03)*step(-.6,f.y));
    else if(W>.5)col=mix(col,vec3(.08,.02,.01),aa(length((f-vec2(0,-.5))/vec2(1,1.25))-.085));
    else if(S<.5||E<0.)col=mix(col,vec3(.08,.02,.01),aa(length((f-vec2(0,-.52))/vec2(1,1.2))-.06));
@@ -4587,10 +4589,10 @@ function rig(cv){
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   const U=n=>gl.getUniformLocation(pr,n);
-  return (t,level,yaw,pitch,time,blink,wake=0,det=0,mad=0)=>{
+  return (t,level,yaw,pitch,time,blink,wake=0,det=0,mad=0,cri=0)=>{
     const k=TIPS[t]; gl.viewport(0,0,cv.width,cv.height);
     gl.uniform2f(U('R'),cv.width,cv.height); [0,1,2].forEach(i=>gl.uniform2f(U('K'+i),k[i*2],k[i*2+1]));
-    [['D',det],['T',time],['Y',yaw],['P',pitch],['S',t],['E',blink],['W',wake],['A',mad],['G',(t?.9:.86)+.08*Math.min(1,level/24)]].forEach(([n,v])=>gl.uniform1f(U(n),v));
+    [['D',det],['T',time],['Y',yaw],['P',pitch],['S',t],['E',blink],['W',wake],['A',mad],['C',cri],['G',(t?.9:.86)+.08*Math.min(1,level/24)]].forEach(([n,v])=>gl.uniform1f(U(n),v));
     ['H','M','L'].forEach((n,i)=>gl.uniform3fv(U(n),hex(ART[t][i])));
     gl.drawArrays(gl.TRIANGLES,0,3);
   };
@@ -4613,27 +4615,8 @@ function poke(){ const now=Date.now(); if(now-poked.at>=4000||poked.where!==chat
   if(n===10){ poked.until=now+4000; return 'cry'; }
   if(now<poked.until)return 'sob';
   return n<5?'wake':n===5?'shout':'angry'; }
-let crier=null;
-function hush(){ document.querySelectorAll('.tear').forEach(t=>t.remove()); try{crier?.disconnect();}catch{} crier=null; }
-function tears(anchor){
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const r=anchor.getBoundingClientRect(), big=r.height>150, z=big?1:.45;
-  for(let i=0;i<240;i++){ const d=document.createElement('i'), side=i%2?1:-1, size=(10+i*7%15)*z, far=(30+i*37%120)*z; d.className='tear';
-    d.style.cssText=`left:${r.left+r.width/2+side*r.width*(big?.11:.17)-size/2}px;top:${r.top+r.height*.58}px;width:${size}px;height:${size}px`; document.body.append(d);
-    d.animate([{transform:'rotate(45deg) scale(.4)',translate:'0 0',opacity:0},{opacity:1,offset:.1},{translate:`${side*far*.6}px ${-(15+i*13%60)*z}px`,offset:.35},{transform:'rotate(45deg) scale(1)',translate:`${side*far}px ${(90+i*29%150)*z}px`,opacity:0}],{duration:850,delay:i*16,easing:'ease-in',fill:'both'}).onfinish=()=>d.remove(); }
-}
-let ac=null;
-function wail(){ try{ ac||=new (window.AudioContext||window.webkitAudioContext)(); ac.resume();
-  const out=ac.createGain(), band=ac.createBiquadFilter(), t=ac.currentTime; band.type='bandpass'; band.frequency.value=1150; band.Q.value=1.1; band.connect(out); out.gain.value=.16; out.connect(ac.destination); crier=out;
-  for(let i=0;i<6;i++){ const o=ac.createOscillator(), g=ac.createGain(), v=ac.createOscillator(), depth=ac.createGain(), at=t+i*.66; o.type='sawtooth'; v.frequency.value=8; depth.gain.value=22; v.connect(depth).connect(o.frequency);
-    o.frequency.setValueAtTime(430,at); o.frequency.linearRampToValueAtTime(690-i%2*60,at+.18); o.frequency.exponentialRampToValueAtTime(340,at+.58);
-    g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(1,at+.07); g.gain.setValueAtTime(1,at+.38); g.gain.linearRampToValueAtTime(0,at+.6);
-    o.connect(g).connect(band); o.start(at); v.start(at); o.stop(at+.62); v.stop(at+.62); }
-}catch{} }
-// grosse crise de larmes : sanglots, fontaines et cris, sans un mot
-function weep(el,box){ hush(); sob(el); tears(box); wail(); navigator.vibrate?.([120,60,120,60,120,60,200,80,200]); }
 function grumble(anchor,kind){
-  const fury=kind==='fury'; if(fury)hush();
+  const fury=kind==='fury';
   document.querySelector('.grr')?.remove();
   const b=document.createElement('div'), r=anchor.getBoundingClientRect(); b.className=fury?'grr fury':'grr'; b.setAttribute('role','status'); b.textContent=fury?'JE VAIS TE CRAMER LES SOURCILS, ESPÈCE D’ABRUTI ! 🤬':'Tais-toi, laisse-moi dormir ! 💢'; document.body.append(b);
   const w=b.offsetWidth, h=b.offsetHeight, x=Math.max(10,Math.min(innerWidth-w-10,r.left+r.width/2-w/2)), big=r.height>150, below=!big&&r.top<h+70;
@@ -4641,36 +4624,278 @@ function grumble(anchor,kind){
   b.style.setProperty('--tail',Math.max(18,Math.min(w-18,r.left+r.width/2-x))+'px');
   navigator.vibrate?.([40,50,40,50,90]); setTimeout(()=>b.remove(),3400);
 }
-const sob=el=>{ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate([{transform:'none'},{transform:'translateY(7px) scale(.93,.88)',offset:.3},{transform:'translateY(3px) scale(.95,.92)',offset:.5},{transform:'translateY(8px) scale(.92,.87) rotate(5deg)',offset:.7},{transform:'none'}],{duration:420,iterations:11,easing:'ease-in-out'}); };
 const shake=el=>{ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate([0,-9,9,-8,8,-5,5,0].map(x=>({transform:`translateX(${x}px) rotate(${x/3}deg)`})),{duration:650,iterations:2}); };
+// ───── Crise de larmes des flammes : de pire en pire, et elle ne finit qu'en quittant la discussion ─────
+// Tout reste en mémoire : rien n'est enregistré, ni sur l'appareil ni dans la base.
+const crise = (() => {
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const clamp = v => Math.max(0, Math.min(1, v)), soft = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const PITCH = [1, 1.2, .86, 1.08, .76];   // Braise, simple, bronze, argent, or
+  let pitchOf = 1, room = null, raf = 0, T = 0, last = 0, i = 0, jolt = 0, phrase = null, prev = '';
+  let ac = null, comp = null, noise = null, live = null;   // live : la seule phrase sonore en cours
+  let fx = null, pen = null, face = null, draw = null, cvFace = null, moved = null, hidden = null, drops = [], words = [];
+
+  // ── son : une voix synthétisée, une phrase à la fois ──
+  function hush() {
+    if (!live) return;
+    live.nodes.forEach(n => { try { n.stop(); } catch {} }); try { live.bus.disconnect(); } catch {} live = null;
+  }
+  function audio() {
+    try {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+        noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let n = 0; n < d.length; n++) d[n] = Math.random() * 2 - 1;
+      }
+      if (ac.state !== 'running') ac.resume()?.catch?.(() => {});
+    } catch { ac = null; }
+  }
+  // un cri : hauteur qui glisse (f), deux résonances qui ouvrent la bouche (« ou » → « in »), vibrato
+  function voice(at, dur, f, vol, vib, open = 1) {
+    const o = ac.createOscillator(), v = ac.createOscillator(), depth = ac.createGain(), g = ac.createGain();
+    o.type = 'sawtooth'; v.frequency.value = rnd(6, 9); depth.gain.value = vib; v.connect(depth).connect(o.frequency);
+    f.forEach((x, n) => n ? o.frequency.linearRampToValueAtTime(x, at + dur * n / (f.length - 1)) : o.frequency.setValueAtTime(x, at));
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + Math.min(.08, dur / 3)); g.gain.setValueAtTime(vol, at + dur * .7); g.gain.linearRampToValueAtTime(0, at + dur);
+    for (const [a, b, q] of [[380, 850, 4], [850, 2300, 6]]) {
+      const band = ac.createBiquadFilter(); band.type = 'bandpass'; band.Q.value = q;
+      band.frequency.setValueAtTime(a, at); band.frequency.linearRampToValueAtTime(a + (b - a) * open, at + dur * .55); o.connect(band); band.connect(g);
+    }
+    g.connect(live.bus); o.start(at); v.start(at); o.stop(at + dur + .02); v.stop(at + dur + .02); live.nodes.push(o, v);
+  }
+  function sniff(at, dur, vol) {
+    const s = ac.createBufferSource(), band = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise; band.type = 'bandpass'; band.Q.value = 2.5; band.frequency.setValueAtTime(900, at); band.frequency.linearRampToValueAtTime(2800, at + dur);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + dur * .7); g.gain.linearRampToValueAtTime(0, at + dur);
+    s.connect(band).connect(g).connect(live.bus); s.start(at); s.stop(at + dur + .02); live.nodes.push(s);
+  }
+  // les répliques : durée, mot affiché, gestuelle, et à partir de quelle intensité elles sortent
+  const SAY = {
+    snif:   { min: 0,   max: .5, word: ['snif…', 'snif snif', 'mmh…'], d: () => 1.1,
+      play: (t, p) => { sniff(t, .18, .5); sniff(t + .26, .22, .6); voice(t + .55, .5, [330 * p, 420 * p, 300 * p], .5, 10, .3); } },
+    ouin:   { min: 0,   max: 2,  word: ['ouin…', 'ouin ouin !', 'OUIN OUIN !'], d: () => .42 * (2 + Math.round(2 * i)),
+      play: (t, p, d) => { for (let k = 0; k * .42 < d - .1; k++) voice(t + k * .42, .36, [360 * p, (520 + 40 * k) * p, 340 * p], .8, 14 + 20 * i); } },
+    sanglot:{ min: .12, max: 2,  word: ['bou-hou-hou', 'hu… hu… huu !', 'BOUHOUHOUUU'], d: () => 1.9,
+      play: (t, p) => { for (let k = 0; k < 7; k++) voice(t + k * .17, .12, [(640 - 45 * k) * p, (500 - 40 * k) * p], .75, 8, .5); sniff(t + 1.35, .4, .8); } },
+    hurle:  { min: .28, max: 2,  word: ['OUIIIIN !', 'OUUUIIIIIN !!', 'OUAAAAAAAH !!!'], d: () => 1.6 + 2.2 * i,
+      play: (t, p, d) => { voice(t, d, [380 * p, 760 * p, 700 * p, 820 * p, 360 * p], .9, 20 + 45 * i); if (i > .7) voice(t + .05, d - .05, [285 * p, 570 * p, 520 * p, 610 * p, 270 * p], .45, 30); } },
+    couine: { min: .5,  max: 2,  word: ['iiiiih !', 'HIIIIIII !!', 'kwiiiiii !!'], d: () => 1.3,
+      play: (t, p) => { voice(t, .25, [500 * p, 1250 * p], .65, 20); voice(t + .25, .7, [1250 * p, 1400 * p, 900 * p], .6, 90); sniff(t + 1, .28, .8); } },
+    sirene: { min: .68, max: 2,  word: ['OUIN-OUIN-OUIN-OUIN !!', 'AU SECOUUUUURS !', 'BOUAAAAAH !!!'], d: () => 2.7,
+      play: (t, p) => voice(t, 2.6, [420, 880, 440, 920, 460, 980, 480, 1040, 380].map(x => x * p), .9, 35) }
+  };
+  function next(quiet) {
+    let names = Object.keys(SAY).filter(k => k !== prev && i >= SAY[k].min && i <= SAY[k].max);
+    if (jolt > .9 && i > .28) names = ['hurle'];
+    const kind = names[Math.random() * names.length | 0], s = SAY[kind], d = s.d(); prev = kind; hush();
+    phrase = { kind, d, age: 0, side: Math.random() < .5 ? -1 : 1 };
+    words.push({ text: s.word[Math.min(2, i * 3 | 0)], age: 0, life: 1.3 + i, x: rnd(-.5, .5), tilt: rnd(-.2, .2) });
+    if (quiet || !ac || ac.state !== 'running') return;
+    const bus = ac.createGain(); bus.gain.value = .12 + .6 * i; bus.connect(comp); live = { bus, nodes: [] };
+    s.play(ac.currentTime + .02, pitchOf * (1 + .22 * i) * rnd(.93, 1.08), d);
+  }
+
+  // ── image ──
+  function ensure() {
+    if (!fx) { fx = document.createElement('canvas'); fx.id = 'crisefx'; fx.setAttribute('aria-hidden', 'true'); pen = fx.getContext('2d'); document.body.append(fx); }
+    if (!cvFace) { cvFace = document.createElement('canvas'); cvFace.width = cvFace.height = 360; draw = rig(cvFace); }   // préparé une seule fois
+    if (!face) {
+      if (draw) face = cvFace; else face = new Image();
+      face.id = 'criseface'; face.setAttribute('aria-hidden', 'true'); document.body.append(face);
+    }
+  }
+  function restore() {
+    if (moved) { moved.style.transform = ''; moved = null; }
+    if (hidden) { hidden.style.visibility = ''; hidden = null; }
+    if (face) face.hidden = true;
+  }
+  // où est la flamme à l'écran ? null = caché : on met la crise en pause (ni image ni son)
+  function where() {
+    if (document.hidden || !$('cam').hidden || !$('punish').hidden || document.getElementById('jeu') || document.querySelector('.mview')) return null;
+    let node = null, big = false;
+    if (!$('cview').hidden && fireRoom === room) { node = document.querySelector('#cbig canvas'); big = true; if (!node) return null; }
+    else if (!$('cview').hidden || !$('info').hidden || chatWith !== room) return null;
+    else node = document.querySelector('#cbanner .sleeper img');
+    if (!node || !node.offsetWidth) return null;
+    return { node, big, box: big ? node.parentElement : node };
+  }
+  const talking = () => !!(vr.rec || vBusy || (vr.audio && !vr.audio.paused) || (vPlaying && !vPlaying.paused));
+
+  function frame(now) {
+    if (!room) return;
+    if (chatWith !== room && fireRoom !== room) return end();   // on a quitté la discussion
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    const at = where();
+    if (!at) { restore(); hush(); phrase = null; drops = []; words = []; pen.clearRect(0, 0, fx.width, fx.height); return; }
+    T += dt; jolt = Math.max(0, jolt - dt * .8); i = soft(-6, 48, T) * .97 + .03 * jolt;
+    const quiet = talking(); if (quiet) hush();
+    if (phrase) phrase.age += dt;
+    if (!phrase || phrase.age > phrase.d + (1 - i) * .45 + .05) next(quiet);
+    render(now / 1000, dt, at);
+  }
+
+  function render(s, dt, at) {
+    const still = calm.matches, W = innerWidth, H = innerHeight, q = Math.min(2, devicePixelRatio || 1);
+    if (fx.width !== Math.round(W * q) || fx.height !== Math.round(H * q)) { fx.width = Math.round(W * q); fx.height = Math.round(H * q); }
+    pen.setTransform(q, 0, 0, q, 0, 0); pen.clearRect(0, 0, W, H);
+
+    // gestuelle : elle suit la réplique en cours
+    const k = phrase.kind, a = phrase.age, p = clamp(a / phrase.d), on = a < phrase.d ? Math.sin(Math.PI * p) ** .35 : 0, amp = .35 + i;
+    let dx = 0, dy = 0, sx = 1, sy = 1, rot = 0;
+    if (k === 'snif') { sy += .08 * Math.sin(a * 5) * on; sx -= .04 * Math.sin(a * 5) * on; rot = .05 * phrase.side * on; }
+    if (k === 'ouin') { const b = Math.abs(Math.sin(a / .42 * Math.PI)); dy = -.13 * b * amp * on; sy += .1 * b * amp * on; sx -= .07 * b * amp * on; rot = .16 * Math.sin(a / .84 * Math.PI) * amp * on; }
+    if (k === 'sanglot') { const b = Math.abs(Math.sin(a / .17 * Math.PI)); dy = .08 * b * on; sy -= .11 * b * amp * on; sx += .08 * b * amp * on; }
+    if (k === 'hurle') { sy += .24 * amp * on; sx -= .1 * amp * on; dy = -.08 * amp * on; rot = .09 * Math.sin(a * 4) * amp * on; }
+    if (k === 'couine') { dy = -.45 * Math.abs(Math.sin(p * Math.PI * 3)) * amp * on; rot = phrase.side * p * Math.PI * 2 * soft(.75, .95, i); }
+    if (k === 'sirene') {   // caprice par terre
+      rot = phrase.side * 1.15 * soft(0, .2, p) * (1 - soft(.82, 1, p)) + .22 * Math.sin(a * 19) * on; dx = .28 * Math.sin(a * 7) * on; sy -= .08 * on; sx += .1 * on; }
+    const shiver = (.008 + .055 * i * i) * (1 + jolt);
+    dx += shiver * Math.sin(s * 47) + shiver * .5 * Math.sin(s * 71); dy += shiver * .6 * Math.sin(s * 59); rot += shiver * Math.sin(s * 37);
+    if (still) { dx = dy = rot = 0; sx = sy = 1; }
+
+    const look = at.node.closest('.sleeper, #cbig canvas'), tier = +(at.big ? look.dataset.t : look.dataset.tier) || 0, level = +look.dataset.level || 0; pitchOf = PITCH[tier];
+
+    // le corps : dans la discussion il grossit et envahit l'écran ; dans la vue 3D il remue sur place
+    const r = at.box.getBoundingClientRect(), w = r.width, h = r.height;
+    let size = Math.min(w, h), cx = r.left + w / 2, cy = r.top + h / 2, zoom = 1 + (still ? 0 : .08 * i);
+    if (!at.big) {
+      const g = still ? 0 : soft(.25, 1, i), target = Math.min(W * .58, H * .3, size * 4);
+      zoom = 1 + (Math.max(size, target) / size - 1) * g;
+      cx += (W / 2 - cx) * g; cy += ((cy > H / 2 ? r.top - target * .5 : r.bottom + target * .55) - cy) * g;
+    }
+    if (at.big) { dx *= .4; dy *= .4; }   // en grand, il reste dans son cadre
+    const bx = cx + dx * size * zoom, by = cy + dy * size * zoom, zx = zoom * sx, zy = zoom * sy;
+    const pose = (ox, oy) => `translate(${ox}px,${oy}px) rotate(${rot}rad) scale(${zx},${zy})`;
+    if (at.big) {
+      if (hidden) { hidden.style.visibility = ''; hidden = null; } face.hidden = true; moved = at.node;
+      at.node.style.transform = pose(bx - cx, by - cy);
+    } else {
+      if (moved) { moved.style.transform = ''; moved = null; }
+      if (hidden !== at.node) { if (hidden) hidden.style.visibility = ''; hidden = at.node; at.node.style.visibility = 'hidden'; }
+      face.hidden = false; face.style.width = face.style.height = size + 'px'; face.style.transform = pose(bx - size / 2, by - size / 2);
+      if (!draw) { const src = shot(tier, level, 'cry'); if (face.src !== src) face.src = src; }
+      draw?.(tier, level, .12 * Math.sin(s * 1.7) * i, .04 - .16 * on * (k === 'hurle' ? 1 : .2), s % 600, 0, 0, 0, 2, i);
+    }
+    // position d'un point du visage après la pose (en fraction du compagnon)
+    const spot = (fxp, fyp) => { const x = (fxp - .5) * size * zx, y = (fyp - .5) * size * zy, c = Math.cos(rot), n = Math.sin(rot); return [bx + x * c - y * n, by + x * n + y * c]; };
+    const U = Math.max(.7, size * zoom / 110);
+
+    if (!still) {
+      // l'inondation monte, sans jamais cacher la lecture
+      const water = H - H * .2 * soft(18, 100, T);
+      if (water < H - 2) {
+        for (const [off, alpha, speed] of [[0, .2, 1.6], [9, .16, -2.3]]) {
+          pen.beginPath(); pen.moveTo(0, H);
+          for (let x = 0; x <= W + 12; x += 12) pen.lineTo(x, water + off + (4 + 7 * i) * Math.sin(x / 34 + s * speed * 2) + (on > .8 ? 3 * Math.sin(x / 11 + s * 9) : 0));
+          pen.lineTo(W, H); pen.fillStyle = `rgba(62,160,235,${alpha})`; pen.fill();
+        }
+      }
+      // larmes : gouttes, puis jets, puis geysers
+      for (const side of [-1, 1]) {
+        const [ex, ey] = spot(.5 + side * .1, .6);
+        let n = dt * (3 + 42 * i * i + 30 * jolt) * (.4 + on); n = (n | 0) + (Math.random() < n % 1);
+        for (; n > 0 && drops.length < 240; n--) {
+          const geyser = i > .75 && k === 'hurle' && Math.random() < .5;
+          drops.push({ x: ex, y: ey, vx: side * rnd(30 + 60 * i, 60 + 220 * i) * (geyser ? .5 : 1), vy: -rnd(20, 60 + 250 * i) * (geyser ? 2.1 : 1), r: rnd(1.5, 2.4 + 2.4 * i) * Math.min(1.5, U), life: 2.6 });
+        }
+        if (i > .5) {   // fontaine continue
+          const reach = Math.min(W * .42, (40 + 90 * soft(.5, 1, i)) * U), sway = Math.sin(s * 11 + side) * 8 * U;
+          pen.beginPath(); pen.moveTo(ex, ey); pen.quadraticCurveTo(ex + side * reach * .55, ey - reach * (.5 + .4 * on) + sway, ex + side * reach, ey + reach * .55);
+          pen.lineCap = 'round'; pen.lineWidth = 7 * U * soft(.5, .9, i); pen.strokeStyle = '#4fb0f5cc'; pen.stroke(); pen.lineWidth *= .35; pen.strokeStyle = '#e8f7ffdd'; pen.stroke();
+        }
+      }
+      drops = drops.filter(d => {
+        d.life -= dt; d.vy += 620 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+        if (d.y > water && d.vy > 0) { if (d.r > 3) { d.vy *= -.25; d.r *= .55; d.vx *= .6; d.y = water; } else return false; }
+        if (d.life <= 0 || d.y > H + 20) return false;
+        const ang = Math.atan2(d.vy, d.vx);
+        pen.beginPath(); pen.ellipse(d.x, d.y, d.r * 1.55, d.r, ang, 0, 7); pen.fillStyle = '#56b6f7'; pen.fill();
+        pen.beginPath(); pen.arc(d.x + Math.cos(ang) * d.r * .4, d.y + Math.sin(ang) * d.r * .4, d.r * .35, 0, 7); pen.fillStyle = '#fff'; pen.fill();
+        return true;
+      });
+      // ondes de choc pendant les hurlements
+      if (i > .6 && (k === 'hurle' || k === 'sirene')) {
+        const [mx, my] = spot(.5, .72);
+        for (let n = 0; n < 3; n++) { const v = (s * 1.8 + n / 3) % 1; pen.beginPath(); pen.arc(mx, my, size * zoom * (.3 + .7 * v), 0, 7); pen.lineWidth = 3; pen.strokeStyle = `rgba(120,200,255,${(1 - v) * .6 * on})`; pen.stroke(); }
+      }
+    } else drops = [];
+
+    // les cris écrits
+    const [tx, ty] = spot(.5, .08); pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.lineJoin = 'round';
+    words = words.filter(o => {
+      o.age += dt; const v = o.age / o.life; if (v >= 1) return false;
+      let px = 13 + 25 * i; pen.font = `900 ${px}px system-ui`; const long = pen.measureText(o.text).width;
+      if (long > W * .86) { px *= W * .86 / long; pen.font = `900 ${px}px system-ui`; }
+      const half = Math.min(long, W * .86) / 2 + 8, x = Math.max(half, Math.min(W - half, tx + o.x * size * zoom + (still ? 0 : Math.sin(s * 40) * 3 * i)));
+      const y = Math.max(60, ty - (still ? 6 : 6 + 46 * v));
+      pen.save(); pen.translate(x, y); pen.rotate(still ? 0 : o.tilt); pen.scale(1, 1); pen.globalAlpha = Math.min(1, (1 - v) * 2.5);
+      pen.lineWidth = px / 4; pen.strokeStyle = '#fff'; pen.strokeText(o.text, 0, 0); pen.fillStyle = i > .7 ? '#d7261a' : '#1c5fa8'; pen.fillText(o.text, 0, 0); pen.restore();
+      return true;
+    });
+  }
+
+  // ── commandes ──
+  function start(id) {
+    if (room === id) return tap();
+    end(); if (!id) return;
+    room = id; T = 0; i = 0; jolt = 0; prev = ''; last = performance.now();
+    audio(); ensure(); face.hidden = true;
+    document.querySelector('.grr')?.remove(); navigator.vibrate?.([120, 60, 120, 60, 200]);
+    raf = requestAnimationFrame(frame);
+  }
+  function tap() {   // le toucher ne console pas : il aggrave
+    if (!room) return;
+    audio(); jolt = 1; T += 2.5; phrase = null; navigator.vibrate?.([60, 40, 60]);
+  }
+  function end() {
+    if (!room) return;
+    room = null; cancelAnimationFrame(raf); raf = 0; phrase = null; drops = []; words = [];
+    hush(); try { ac?.close()?.catch?.(() => {}); } catch {} ac = comp = noise = null;
+    restore(); face?.remove(); face = null; fx?.remove(); fx = pen = null;
+    poked.n = poked.until = 0; document.querySelector('.grr')?.remove();   // au retour, Braise a tout oublié
+    navigator.vibrate?.(0);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!room) return;
+    if (document.hidden) { hush(); phrase = null; ac?.suspend()?.catch?.(() => {}); } else { last = performance.now(); ac?.resume()?.catch?.(() => {}); }
+  });
+  addEventListener('pagehide', end);
+  addEventListener('pointerdown', () => { if (room && ac && ac.state !== 'running' && !document.hidden) audio(); }, true);   // iOS après un passage en arrière-plan
+  return { start, tap, end, is: id => !!room && room === id, get level() { return room ? i : 0; }, get sound() { return { context: ac?.state ?? null, voices: live ? 1 : 0 }; } };
+})();
 function flame3d(box){
   const cv=document.createElement('canvas'), wait=document.createElement('span'); box.textContent=''; box.append(cv,wait);
   wait.className='prep'; wait.setAttribute('role','status'); wait.textContent='Préparation du compagnon…';
   let draw=null, pending=true;
   // on laisse l'écran s'afficher avant de préparer le rendu 3D
   requestAnimationFrame(()=>setTimeout(()=>{ draw=rig(cv); pending=false; wait.remove(); if(!draw)box.innerHTML=flameSvgArt(t,level); },30));
-  let moveAt=0,t=0,level=0,yaw=0,pitch=.04,speed=0,raf=0,last=0,drag=null,moved=0,tapped=0,scale=1,slow=0,woke=-1e9,mad=-1e9,hurt=false;
+  let moveAt=0,t=0,level=0,yaw=0,pitch=.04,speed=0,raf=0,last=0,drag=null,moved=0,tapped=0,scale=1,slow=0,woke=-1e9,mad=-1e9;
   // dort par défaut ; au toucher : sursaut, yeux grands ouverts environ 3 s, puis il se rendort
-  const face=now=>{ if(now-mad<(hurt?5200:3600))return hurt?[0,0,2]:[.68,0,1]; const a=now-woke, soft=x=>x*x*(3-2*x); if(a>4400)return [-1,0];
+  const face=now=>{ if(now-mad<3600)return [.68,0,1]; const a=now-woke, soft=x=>x*x*(3-2*x); if(a>4400)return [-1,0];
     const open=a<140?1.35*soft(a/140):a<700?1.35:a<1000?1.35-.35*soft((a-700)/300):a<3100?((a-2000)%900>0&&(a-2000)%900<150&&a>2000?Math.abs((a-2000)%900-75)/75:1):1-soft((a-3100)/1300);
     return [Math.max(0,open),a<1200||t===0||t===4?1:0]; };
   const loop=now=>{ raf=requestAnimationFrame(loop); const dt=now-last; if((dt<32&&!drag&&now-woke>4500)||document.documentElement.matches('.sliding,.paging'))return; last=now;
     slow=dt>55&&dt<500?slow+1:0; if(slow>8&&scale>.45){ scale*=.8; slow=0; }          // iPhone modeste : on allège un peu
     if(!drag){ yaw+=speed; speed*=.92; }
     const s=Math.round(Math.min(800,cv.clientWidth*Math.min(2,devicePixelRatio||1))*scale*(drag?.8:1)); if(s&&cv.width!==s)cv.width=cv.height=s;
-    const [eyes,surprise,anger]=face(now); cv.style.scale=eyes<0?String(1+.014*Math.sin(now/650)):'1';
-    draw?.(t,level,yaw,pitch,now/1000%600,eyes,surprise,0,anger||0); };
+    const sobbing=box.id==='cbig'&&crise.is(chatWith||fireRoom); cv.dataset.t=t; cv.dataset.level=level;
+    const [eyes,surprise,anger]=sobbing?[0,0,2]:face(now); cv.style.scale=eyes<0?String(1+.014*Math.sin(now/650)):'1';
+    draw?.(t,level,yaw,pitch,now/1000%600,eyes,surprise,0,anger||0,sobbing?crise.level:0); };
   cv.style.touchAction='none';
   cv.onpointerdown=e=>{ if(drag)return; drag=[e.clientX,e.clientY,e.pointerId]; moved=0; speed=0; cv.setPointerCapture(e.pointerId); };
   cv.onpointermove=e=>{ if(!drag||e.pointerId!==drag[2])return; const x=e.clientX-drag[0], y=e.clientY-drag[1]; moved+=Math.abs(x)+Math.abs(y); speed=-x*.012; yaw+=speed; pitch=Math.max(-.4,Math.min(.55,pitch-y*.006)); drag=[e.clientX,e.clientY,e.pointerId]; moveAt=e.timeStamp; };
   cv.onpointerup=e=>{ if(!drag||e.pointerId!==drag[2])return; drag=null; if(e.timeStamp-moveAt>90)speed=0; if(moved>8)return; speed=0; const now=Date.now();
     if(now-tapped<320){ yaw=0; pitch=.04; } tapped=now; navigator.vibrate?.(8);
+    const room=chatWith||fireRoom;
+    if(crise.is(room)){ cv.getAnimations().forEach(a=>a.cancel()); crise.tap(); return; }
     const k=poke(); if(k==='sob')return; woke=performance.now(); document.querySelector('.grr')?.remove(); cv.getAnimations().forEach(a=>a.cancel());
-    if(k!=='wake'){ mad=woke; hurt=k==='cry'; if(hurt){ weep(cv,box); } else { shake(cv); if(k==='shout'||k==='fury')grumble(box,k); } return; }
+    if(k==='cry'){ mad=-1e9; crise.start(room); return; }
+    if(k!=='wake'){ mad=woke; { shake(cv); if(k==='shout'||k==='fury')grumble(box,k); } return; }
     mad=-1e9; if(!matchMedia('(prefers-reduced-motion:reduce)').matches)cv.animate([{transform:'none'},{transform:'scale(1.12,.86)',offset:.1},{transform:'translateY(-30px) scale(.92,1.12)',offset:.32},{transform:'translateY(-24px) rotate(-4deg)',offset:.45},{transform:'translateY(0) scale(1.09,.9) rotate(3deg)',offset:.68},{transform:'translateY(-6px) scale(.98,1.03) rotate(-1deg)',offset:.84},{transform:'none'}],{duration:900,easing:'cubic-bezier(.3,.6,.3,1)'}); };
   cv.onpointercancel=cv.onlostpointercapture=e=>{ if(drag&&e.pointerId===drag[2])drag=null; };
   return { set(n,l=0){ if(n!==t){ yaw=0; speed=.22; } t=n; level=l; if(!draw&&!pending)box.innerHTML=flameSvgArt(n,l); },
-    start(){ if(!raf&&(draw||pending))raf=requestAnimationFrame(loop); }, stop(){ hush(); cancelAnimationFrame(raf); raf=0; woke=mad=-1e9; poked.n=poked.until=0; document.querySelector('.grr')?.remove(); } };
+    start(){ if(!raf&&(draw||pending))raf=requestAnimationFrame(loop); }, stop(){ cancelAnimationFrame(raf); raf=0; woke=mad=-1e9; poked.n=poked.until=0; document.querySelector('.grr')?.remove(); } };
 }
 // ── affichage ──
 function fireThumb(tier, level){
@@ -4679,15 +4904,17 @@ function fireThumb(tier, level){
 // le compagnon de la discussion dort ; un toucher le réveille, surpris, puis il se rendort
 function sleeper(tier, level){
   const img = fireThumb(tier, level), wrap = el('span', 'sleeper'); let timer = 0;
-  img.src = shot(tier, level, 'sleep'); wrap.append(img);
+  img.src = shot(tier, level, 'sleep'); wrap.append(img); wrap.dataset.tier = tier; wrap.dataset.level = level;
   wrap.onclick = e => {
-    e.stopPropagation(); const k = poke(); if (k === 'sob') return; clearTimeout(timer); navigator.vibrate?.(12);
+    e.stopPropagation();
+    if (crise.is(chatWith)) return crise.tap();
+    const k = poke(); if (k === 'sob') return; clearTimeout(timer); navigator.vibrate?.(12);
     document.querySelector('.grr')?.remove(); img.getAnimations().forEach(a => a.cancel());
-    img.src = shot(tier, level, k === 'cry' ? 'cry' : k === 'wake' ? 'wake' : 'angry'); wrap.classList.remove('awake'); void wrap.offsetWidth;
+    img.src = shot(tier, level, k === 'wake' ? 'wake' : 'angry'); wrap.classList.remove('awake'); void wrap.offsetWidth;
+    if (k === 'cry') return crise.start(chatWith);
     if (k === 'wake') wrap.classList.add('awake');
-    else if (k === 'cry') { weep(img, wrap); }
     else { shake(img); if (k === 'shout' || k === 'fury') grumble(wrap, k); }
-    timer = setTimeout(() => { wrap.classList.remove('awake'); img.src = shot(tier, level, 'sleep'); }, k === 'cry' ? 5400 : 3700);
+    timer = setTimeout(() => { wrap.classList.remove('awake'); img.src = shot(tier, level, 'sleep'); }, 3700);
   };
   return wrap;
 }
@@ -4710,8 +4937,8 @@ function fireCard(id){
 }
 let fireRoom = null, fireView = null, preview = null, histOpen = false;
 const $c = x => document.getElementById(x);
-function openFire(id){ $c('cview').getAnimations().forEach(a => a.id === 'out' && a.cancel()); fireRoom = id; preview = null; histOpen = false; $c('cview').hidden = false; document.documentElement.classList.add('petting'); $c('cscroll').scrollTop = 0; $c('cbody').dataset.key = ''; fireView?.reset(); paintFire(); }
-function closeFire(){ fireRoom = null; document.documentElement.classList.remove('petting'); const v = $c('cview'), done = () => { if (!fireRoom) { v.hidden = true; fireView?.stop(); } v.getAnimations().forEach(a => a.id === 'out' && a.cancel()); };
+function openFire(id){ $c('cview').getAnimations().forEach(a => a.id === 'out' && a.cancel()); fireRoom = id; preview = null; histOpen = false; $c('cview').hidden = false; document.documentElement.classList.add('petting'); $c('cscroll').scrollTop = 0; $c('cbody').dataset.key = ''; fireView?.reset?.(); paintFire(); }
+function closeFire(){ if (chatWith !== fireRoom) crise.end(); fireRoom = null; document.documentElement.classList.remove('petting'); const v = $c('cview'), done = () => { if (!fireRoom) { v.hidden = true; fireView?.stop(); } v.getAnimations().forEach(a => a.id === 'out' && a.cancel()); };
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return done(); v.animate([{}, { opacity: 0, transform: 'translateY(24px) scale(.98)' }], { duration: 220, easing: 'ease-in', fill: 'forwards', id: 'out' }).onfinish = done; }
 function paintFire(){
   const id = fireRoom; if (!id) return;
