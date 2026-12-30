@@ -111,6 +111,9 @@ html.sliding,html.paging{overflow-x:hidden}
 html.paging .sec{pointer-events:none;will-change:transform}
 #moi,#amis{touch-action:pan-y pinch-zoom}   /* le vertical défile, l'horizontal change de rubrique */
 html.sliding main{pointer-events:none;will-change:transform,opacity}
+html.sliding main>*{flex-shrink:0}
+html body .caps.follow button{color:var(--mute)}
+html body .caps.follow button.hot{color:var(--bg)}
 html.paging #account>[aria-hidden]>*{will-change:transform}
 /* pendant une transition : pas de flou de verre à recalculer à chaque image */
 html:is(.sliding,.paging) :is(main,.sec,[aria-hidden]) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -846,7 +849,7 @@ html body #certme:active{transform:scale(.97)}
     <div id="seg" class="caps" role="tablist"><button type="button" class="on" data-sec="secFriends">Amis</button><button type="button" data-sec="secGroups">Groupes</button><button type="button" data-sec="secFlames">Flammes 🔥</button></div>
     <div id="secGroups" class="sec" hidden>
       <div id="grouplist"></div>
-      <section class="card"><h3>NOUVEAU GROUPE</h3><form id="groupform"><input type="text" id="gname" maxlength="30" autocomplete="off" placeholder="Nom du groupe" aria-label="Nom du groupe"><button type="submit" class="main">Créer le groupe</button></form></section>
+      <details class="newgroup"><summary><i aria-hidden="true">+</i>Nouveau groupe</summary><form id="groupform"><input type="text" id="gname" maxlength="30" autocomplete="off" placeholder="Nom du groupe" aria-label="Nom du groupe"><button type="submit" class="main">Créer le groupe</button></form></details>
     </div>
     <div id="secFlames" class="sec" hidden><div id="flamelist"></div><p class="hint" style="text-align:center">Chaque jour, au moins deux personnes envoient un message.</p></div>
     <div id="secFriends" class="sec">
@@ -869,7 +872,7 @@ html body #certme:active{transform:scale(.97)}
 </div>
 </main>
 <div id="chat" hidden>
-  <div id="chead"><button type="button" id="cback" aria-label="Retour">‹</button><div id="cwho"></div><span class="flame" id="cflame"></span><button type="button" id="cinfo" aria-label="Flamme et membres">ⓘ</button></div>
+  <div id="chead"><button type="button" id="cback" aria-label="Retour">‹</button><div id="cwho"></div><span class="flame" id="cflame"></span><button type="button" id="cinfo" aria-label="Flamme et membres"></button></div>
   <div id="msgs" aria-live="polite"></div>
   <div id="cbanner"></div>
   <form id="composer"><button type="button" id="certbtn" aria-label="Pompes certifiées"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19" cy="7.5" r="2"/><path d="M3 17l13.5-6M16 11.5V19M3 19h18"/></svg></button><div class="cfield"><textarea rows="1" id="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Message" aria-label="Message"></textarea><button type="button" id="micbtn" aria-label="Message vocal"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button type="submit" id="sendbtn" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
@@ -1075,6 +1078,47 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #rmsheet button{display:block;width:100%;margin-top:10px}#rmsheet .main{background:#d92d20;color:#fff}
 .danger{color:#d92d20!important}
 @media (prefers-reduced-motion:reduce){#list .card.friend{animation:none!important;transition:none}}
+/* Groupes : la carte du groupe domine, la création reste secondaire */
+#amis #grouplist .card.friend.group{align-items:flex-start;border-radius:30px;border-color:color-mix(in srgb,var(--ok) 32%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--c2) 38%,var(--card)),var(--card) 70%);box-shadow:inset 0 1px 0 var(--edge),0 16px 34px -22px #0009}
+#amis #grouplist .card.group button.fpic{width:80px;padding:16px 0 0 16px;min-height:80px;align-content:start}
+#grouplist .friend.group button.fpic .ava{width:62px;height:62px;font-size:24px;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px color-mix(in srgb,var(--ok) 65%,transparent)}
+#amis #grouplist .card.group button.fbody{padding:16px 14px 14px 12px}
+.gtop{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:64px;min-width:0}
+.group .fl1 b{font-size:21px;font-weight:700}
+.group .fl1 .fire{font-size:17px;padding:5px 10px;border-radius:99px;background:var(--off)}
+.gwho{display:flex;align-items:center;font:500 13px system-ui;color:var(--mute)}
+#grouplist .friend .gwho .ava{width:24px;height:24px;font-size:11px;margin-right:-6px;box-shadow:0 0 0 2px var(--card)}
+.gwho>span:last-child{margin-left:14px}
+.group .news{margin-top:8px}
+#grouplist .dstate.gtotal{margin:12px 0 0 -68px;padding:10px 14px;gap:8px;border-radius:18px;background:color-mix(in srgb,var(--ok) 11%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 24%,transparent);font-size:13px;color:var(--ink)}
+#grouplist .gtotal>span:last-child{display:flex;align-items:baseline;gap:4px;white-space:normal}
+#grouplist .gtotal strong{font:700 24px/1 var(--num);color:color-mix(in srgb,var(--ok) 75%,var(--ink))}
+#grouplist .gtotal .tick{color:var(--ok)}#grouplist .gtotal .tick svg{width:19px;height:19px}
+.newgroup{align-self:center;max-width:100%}
+.newgroup[open]{align-self:stretch}
+.newgroup summary{display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;margin:0 auto;min-height:44px;padding:0 17px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--mute);font:600 14px system-ui;list-style:none;cursor:pointer}
+.newgroup summary::-webkit-details-marker{display:none}
+.newgroup summary i{font:400 20px/1 system-ui;transition:transform .25s}
+.newgroup[open] summary i{transform:rotate(45deg)}
+.newgroup form{margin-top:10px}
+/* Certifications : médaille d’abord, couleurs tirées de chaque thème (--ok, --c1, --c2) */
+html #msgs .bubble.cert{min-width:220px;max-width:80%;padding:10px 11px 7px;border:1px solid color-mix(in srgb,var(--ok) 42%,var(--line));background:linear-gradient(150deg,color-mix(in srgb,var(--c1) 34%,var(--card)),var(--card) 55%,color-mix(in srgb,var(--c2) 30%,var(--card)))}
+html #msgs .bubble.cert .cbig{margin:9px 0 0;padding:12px 12px 10px;border-radius:17px;background:color-mix(in srgb,var(--ok) 11%,var(--card));box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
+html #msgs .bubble.cert .cnum{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;gap:8px 7px}
+html #msgs .bubble.cert .cnum strong{font-size:36px;color:color-mix(in srgb,var(--ok) 75%,var(--ink))}
+html #msgs .bubble.cert .cnum span{font-size:16px;font-weight:700;color:var(--ink)}
+html #msgs .bubble.cert .cnum .medal{grid-column:1/-1;justify-self:center;width:48px;height:48px;margin:15px 0 0;font-size:23px;box-shadow:inset 0 0 0 3px #ffffff80,inset 0 -3px 5px #0003,0 0 0 1px var(--c),0 0 0 5px color-mix(in srgb,var(--b) 30%,transparent),0 7px 14px -5px #0007}
+html #msgs .bubble.cert .cnum .medal::before{left:10px;width:28px;height:23px;bottom:calc(100% - 8px)}
+.sleeper{position:relative;flex:none;display:grid;-webkit-tap-highlight-color:transparent}
+.sleeper.awake img{animation:startle .6s cubic-bezier(.3,1.5,.6,1)}
+.sleeper.awake::after{content:'!';position:absolute;top:-10px;right:-3px;font:900 22px/1 system-ui;color:#ffb02e;text-shadow:0 1px 3px #0008;animation:pop .35s cubic-bezier(.3,1.6,.6,1)}
+@keyframes startle{25%{transform:scale(1.14,.84)}55%{transform:translateY(-9px) scale(.94,1.1)}80%{transform:scale(1.05,.95)}}
+@media (prefers-reduced-motion:reduce){.sleeper.awake img,.sleeper.awake::after{animation:none}}
+/* Braise à la place du « i » */
+html body #chat button#cinfo{display:grid;place-items:center;background:color-mix(in srgb,var(--ok) 13%,var(--card));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px color-mix(in srgb,var(--ok) 36%,transparent)}
+#cinfo .carimg{width:38px;height:38px;margin:0;object-fit:contain;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.newgroup summary i{transition:none}}
+
 </style>
 <style>#pm .pmh{margin:14px 16px 6px;font-size:13px;font-weight:600;color:var(--mute);text-align:left}
 /* ── Flammes collectives : mêmes codes verre que le compagnon ── */
@@ -2919,7 +2963,7 @@ function capsule(box){
   // ressort : x = position, w = largeur, g = transformation en bulle (0 à 1)
   const l = { x: 0, vx: 0, tx: 0, w: 0, g: 0, vg: 0, tg: 0, frame: 0, last: 0 };
   const index = () => Math.max(0, tabs.findIndex(t => t.classList.contains('on')));
-  let g = null, swallow = 0;
+  let g = null, swallow = 0, held = false;
   const paint = () => {
     const speed = calm() ? 0 : Math.min(Math.abs(l.vx) / 2600, .18);
     glass.style.width = l.w + 'px';
@@ -2949,11 +2993,16 @@ function capsule(box){
   const sync = snap => {
     const i = index(), b = tabs[i];
     tabs.forEach((t, k) => { if (k === i) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-    if (g?.armed || !b.offsetWidth) return;
+    if (g?.armed || held || !b.offsetWidth) return;
     const first = !l.w;
     l.w = b.offsetWidth; l.tx = b.offsetLeft;
     if (snap || first) { l.x = l.tx; l.vx = 0; paint(); } else run();
   };
+
+  const spot = p => { const a = Math.floor(p), b = Math.min(tabs.length - 1, a + 1); return tabs[a].offsetLeft + (tabs[b].offsetLeft - tabs[a].offsetLeft) * (p - a); };
+  box.follow = p => { if (!tabs[0].offsetWidth) return; held = true; box.classList.add('follow'); l.w = tabs[0].offsetWidth; l.x = l.tx = spot(p); l.vx = 0; hot(Math.round(p)); paint(); };
+  box.land = p => { if (!held) return; l.tx = spot(p); hot(p); run(); };
+  box.free = () => { if (!held) return; held = false; box.classList.remove('follow'); hot(-1); sync(); };
 
   // Geste : un glissement horizontal prend la bulle tout de suite, un appui maintenu aussi.
   // Toucher bref = clic normal ; mouvement vertical = la page défile. Une seule rubrique par geste.
@@ -2961,23 +3010,21 @@ function capsule(box){
   const main = box.id === 'tabs';
   const aim = () => {
     if (main) return tabDrop(g.x, g.x0, g.v);
-    const dx = g.x - g.x0, dy = g.y - g.y0;
-    const flick = Math.abs(dx) > 18 && Math.abs(g.v) > .35 && Math.sign(g.v) === Math.sign(dx);
-    if (!(flick || Math.abs(dx) > Math.min(l.w * .45, 46)) || Math.abs(dx) < Math.abs(dy)) return g.from;
-    return Math.max(0, Math.min(tabs.length - 1, g.from + Math.sign(dx)));
+    const r = box.getBoundingClientRect();
+    return Math.max(0, Math.min(tabs.length - 1, Math.floor((g.x - r.left) / (r.width / tabs.length))));
   };
   const arm = () => {
     if (!g || g.armed) return;
     clearTimeout(g.timer); sync(true);
     g.armed = true; g.from = index(); g.base = l.x;
-    l.tg = 1; box.classList.add('lifted'); hot(g.from); run();
+    box.classList.add('lifted', 'follow'); hot(g.from); run();
     try { box.setPointerCapture(g.id); } catch {}
-    if (main) drag();   // la bulle vient sous le doigt, même posé sur l'autre onglet
+    drag();   // la bulle vient sous le doigt, même posé sur un autre onglet
   };
   const drag = () => {
     const at = k => tabs[Math.max(0, Math.min(tabs.length - 1, k))].offsetLeft;
-    const lo = at(main ? 0 : g.from - 1), hi = at(main ? tabs.length - 1 : g.from + 1), give = over => 12 * (1 - Math.exp(-over / 55));   // butée élastique
-    let p = main ? g.x - box.getBoundingClientRect().left - box.clientLeft - l.w / 2 : g.base + (g.x - g.x0);
+    const lo = at(0), hi = at(tabs.length - 1), give = over => 12 * (1 - Math.exp(-over / 55));   // butée élastique
+    let p = g.x - box.getBoundingClientRect().left - box.clientLeft - l.w / 2;
     if (p < lo) p = lo - give(lo - p); else if (p > hi) p = hi + give(p - hi);
     l.tx = p; hot(aim()); run();
   };
@@ -2987,7 +3034,7 @@ function capsule(box){
     if (!g.armed) { g = null; return; }
     const from = g.from, to = commit ? aim() : from;
     g = null; swallow = performance.now() + 450;    // pas de clic parasite après le geste
-    l.tg = 0; box.classList.remove('lifted'); hot(-1);
+    box.classList.remove('lifted', 'follow'); hot(-1);
     if (to !== from) {
       // la page tourne déjà sous le doigt : la bulle se pose tout de suite, la rotation termine le changement
       if (main && document.documentElement.classList.contains('sliding')) tabs.forEach((t, k) => t.classList.toggle('on', k === to));
@@ -3097,15 +3144,20 @@ $('tabAmis').onclick = () => show('amis');
       face(a.into, s > 0 ? '100%' : '0', -s * (1 - p) * w, -s * (1 - p) * 72, .5 * (1 - p)),
       [a.dim, { opacity: Math.sin(Math.PI * p) * .45 }]];     // fond assombri pour détacher le cube
   };
+  // la bulle blanche avance au même rythme que la page sous le doigt
+  const lensAt = (a, p) => a.flat2d ? ['seg', a.from - 1 + (a.to - a.from) * p] : ['tabs', +(a.from > 0) + (+(a.to > 0) - +(a.from > 0)) * p];
   let painting = 0;
-  const draw = p => { for (const [el, css] of frames(g, p)) Object.assign(el.style, css); };
+  const draw = p => {
+    for (const [el, css] of frames(g, p)) Object.assign(el.style, css);
+    if (!g.cap) { const [id, pos] = lensAt(g, p); $(id).follow(pos); }
+  };
   const paint = () => { painting ||= requestAnimationFrame(() => { painting = 0; if (g?.ghost && !busy) draw(g.p); }); };
   const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '28px', boxShadow: '0 24px 60px #0007' });
   const start = () => {
     document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
     if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();   // referme le clavier
     g.y = scrollY; g.p = 0;
-    const to = g.from - g.s;
+    const to = g.from - g.s; g.to = to;
     g.flat2d = g.from > 0 && to > 0;
     if (g.flat2d) {                                        // le titre et la capsule ne bougent pas
       const src = secOf(g.from), box = src.getBoundingClientRect(), top = $('seg').getBoundingClientRect().bottom + 4;
@@ -3137,6 +3189,7 @@ $('tabAmis').onclick = () => show('amis');
     const from = a.p, to = ok ? 1 : 0, time = 220 + 240 * Math.abs(to - from);
     const steps = [0, .25, .5, .75, 1].map(k => frames(a, from + (to - from) * k));
     const anims = steps[0].map(([el], i) => el.animate(steps.map(f => f[i][1]), { duration: time, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }));
+    if (!a.cap) { const [id, pos] = lensAt(a, to); $(id).land(pos); }
     anims[0].onfinish = () => {
       draw(to);
       if (a.flat2d) { a.ghost.remove(); a.into.style.transform = ''; }
@@ -3145,6 +3198,7 @@ $('tabAmis').onclick = () => show('amis');
       if (ok) navigator.vibrate?.(8); else if (a.flat2d) pick(a.from);
       if (ok && !a.flat2d) show(a.into.id, true); else if (!ok) scrollTo(0, a.y);
       anims.forEach(x => x.cancel());
+      $('tabs').free(); $('seg').free();
       g = null; busy = false;
     };
   };
@@ -3683,10 +3737,15 @@ function renderGroups(){
     pic.setAttribute('aria-label', 'Flamme et membres de ' + g.name); pic.append(avatar(g));
     const line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), state = el('span', 'dstate gtotal' + (total ? ' ok' : ''));
     fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
-    line.append(el('b', '', g.name), fire); body.append(line);
+    line.append(el('b', '', g.name), fire);
+    const top = el('span', 'gtop'), who = el('span', 'gwho'), ids = g.members || [];
+    for (const u of ids.slice(0, 4)) who.append(avatar((u === user.uid ? profile : friends.get(u)?.data) || { name: g.names?.[u] }));
+    who.append(el('span', '', ids.length + (ids.length > 1 ? ' membres' : ' membre')));
+    top.append(line, who); body.append(top);
     if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', newsText)); body.append(n); }
     if (total) state.append(icon('<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>', 'tick'));
-    state.append(el('span', '', count)); body.append(state);
+    const txt = el('span'); if (total) txt.append(el('strong', '', fmt(total)), el('span', '', count.slice(fmt(total).length))); else txt.textContent = count;
+    state.append(txt); body.append(state);
     body.setAttribute('aria-label', 'Conversation du groupe ' + g.name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + count + (news ? ', ' + newsText : ''));
     card.append(pic, body); box.append(card);
   }
@@ -3697,7 +3756,7 @@ $('groupform').onsubmit = async ev => {
   try {
     const ref = fs.doc(fs.collection(db, 'groups'));
     await fs.setDoc(ref, { name, photo: '', owner: user.uid, members: [user.uid], names: { [user.uid]: profile.name } });
-    $('gname').value = ''; say('Groupe créé. Ajoute des amis.'); openInfo('g:' + ref.id);
+    $('gname').value = ''; $('groupform').parentNode.open = false; say('Groupe créé. Ajoute des amis.'); openInfo('g:' + ref.id);
   } catch { say('Impossible de créer le groupe.'); }
 };
 const setGroup = (g, data) => fs.updateDoc(fs.doc(db, 'groups', g.id), data).catch(() => say('Modification refusée.'));
@@ -4150,7 +4209,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R,K0,K1,K2;uniform float T,Y,P,S,E,G;uniform vec3 H,M,L;
+uniform vec2 R,K0,K1,K2;uniform float T,Y,P,S,E,G,W;uniform vec3 H,M,L;
 float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float cone(vec3 p,vec3 a,vec3 b,float r,float s){vec3 v=b-a;float h=clamp(dot(p-a,v)/dot(v,v),0.,1.);return length(p-a-v*h)-mix(r,s,pow(h,.8));}
 float hs(vec3 p){p=fract(p*.3183099+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -4163,8 +4222,8 @@ vec2 map(vec3 p){
  b=sm(b,cone(q,vec3(.34,-.18,0),vec3(K2,-.05),.3,.01),.14);
  b=sm(b,cone(q,vec3(0,-.2,-.3),vec3(.1,K0.y*.6,-.5),.35,.01),.14);
  vec2 r=vec2(b,1);
- if(S>.5&&E>.15){vec3 e=vec3(abs(p.x)-.25,p.y+.22,p.z-.58);vec3 rad=vec3(.15,.19*E,.11);
-  if(!(S>3.5&&p.x>0.)){float d=(length(e/rad)-1.)*min(.11,rad.y);if(d<r.x)r=vec2(d,2);}}
+ if((S>.5||W>.5)&&E>.15){vec3 e=vec3(abs(p.x)-.25,p.y+.22,p.z-.58);vec3 rad=vec3(.15,.19*E,.11);
+  if(!(S>3.5&&p.x>0.&&W<.5)){float d=(length(e/rad)-1.)*min(.11,rad.y);if(d<r.x)r=vec2(d,2);}}
  if(S>3.5){vec3 c=p-vec3(0,.17+p.x*.08,0);float h=.09+.15*pow(abs(cos(atan(c.x,c.z)*2.5)),5.);
   float d=max(abs(length(c.xz)-.43)-.028,max(-c.y,c.y-h))*.7;if(d<r.x)r=vec2(d,3);
   float j=length(p-vec3(0,.23,.45))-.055;if(j<r.x)r=vec2(j,4);}
@@ -4199,12 +4258,13 @@ void main(){
   if(h.y==1.&&p.z>.15){
    vec2 f=p.xy;vec3 ink=L*.35;float c=0.,x=abs(f.x);
    float bl=smoothstep(.13,0.,length(f-vec2(sign(f.x)*.45,-.43)));col=mix(col,vec3(1,.25,.3),bl*(S<.5?.25:.5));
-   if(S<.5||E<=.15||(S>3.5&&f.x>0.)){vec2 q=vec2(x-.25,f.y+(S>3.5?.28:.2));c=max(c,aa(abs(length(q)-.11)-.018)*step(q.y*(S>3.5?-1.:1.),0.));}
+   if((S<.5&&W<.5)||E<=.15||(S>3.5&&f.x>0.&&W<.5)){vec2 q=vec2(x-.25,f.y+(S>3.5&&E>=0.?.28:.2));c=max(c,aa(abs(length(q)-.11)-.018)*step(q.y*(S>3.5&&E>=0.?-1.:1.),0.));}
    if(S>.5&&S<1.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.15,.05),vec2(.35,.04))-.022));
    if(S>1.5&&S<2.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.09,-.04),vec2(.41,.09))-.038));
    if(S>3.5)c=max(c,aa(seg(vec2(x,f.y),vec2(.11,.04),vec2(.39,.04))-.028));
    col=mix(col,ink,c);
-   if(S<.5)col=mix(col,vec3(.08,.02,.01),aa(length((f-vec2(0,-.52))/vec2(1,1.2))-.06));
+   if(W>.5)col=mix(col,vec3(.08,.02,.01),aa(length((f-vec2(0,-.5))/vec2(1,1.25))-.085));
+   else if(S<.5||E<0.)col=mix(col,vec3(.08,.02,.01),aa(length((f-vec2(0,-.52))/vec2(1,1.2))-.06));
    else if(S>2.5&&S<3.5)col=mix(col,ink,aa(abs(length(f-vec2(0,-.34))-.18)-.022)*step(f.y,-.46));
    else{vec2 q=f-vec2(0,-.46);if(S<2.5&&S>1.5)q.y-=q.x*.22;
     float mo=max(length(q/vec2(1.15,S>1.5&&S<2.5?.7:1.))-.165,q.y);
@@ -4233,20 +4293,20 @@ function rig(cv){
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   const U=n=>gl.getUniformLocation(pr,n);
-  return (t,level,yaw,pitch,time,blink)=>{
+  return (t,level,yaw,pitch,time,blink,wake=0)=>{
     const k=TIPS[t]; gl.viewport(0,0,cv.width,cv.height);
     gl.uniform2f(U('R'),cv.width,cv.height); [0,1,2].forEach(i=>gl.uniform2f(U('K'+i),k[i*2],k[i*2+1]));
-    [['T',time],['Y',yaw],['P',pitch],['S',t],['E',blink],['G',(t?.9:.86)+.08*Math.min(1,level/24)]].forEach(([n,v])=>gl.uniform1f(U(n),v));
+    [['T',time],['Y',yaw],['P',pitch],['S',t],['E',blink],['W',wake],['G',(t?.9:.86)+.08*Math.min(1,level/24)]].forEach(([n,v])=>gl.uniform1f(U(n),v));
     ['H','M','L'].forEach((n,i)=>gl.uniform3fv(U(n),hex(ART[t][i])));
     gl.drawArrays(gl.TRIANGLES,0,3);
   };
 }
 const shots=new Map(); let still=null, stillCv=null;
-function shot(t,level=0){
-  const key=t+'|'+Math.min(24,level);
+function shot(t,level=0,mood=''){
+  const key=t+'|'+Math.min(24,level)+mood;
   if(!shots.has(key)){
     if(!stillCv){ stillCv=document.createElement('canvas'); stillCv.width=stillCv.height=720; still=rig(stillCv); }
-    if(still){ still(t,level,-.18,.04,1.3,1); shots.set(key,stillCv.toDataURL()); }
+    if(still){ still(t,level,-.18,.04,1.3,mood==='sleep'?-1:mood==='wake'?1.3:1,mood==='wake'?1:0); shots.set(key,stillCv.toDataURL()); }
     else shots.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flameSvgArt(t,level)));
   }
   return shots.get(key);
@@ -4278,12 +4338,24 @@ function flame3d(box){
 function fireThumb(tier, level){
   const img = new Image(); img.src = shot(tier, level); img.alt = LOOKS[tier][0]; img.className = 'carimg'; return img;
 }
+// le compagnon de la discussion dort ; un toucher le réveille, surpris, puis il se rendort
+function sleeper(tier, level){
+  const img = fireThumb(tier, level), wrap = el('span', 'sleeper'); let timer = 0;
+  img.src = shot(tier, level, 'sleep'); wrap.append(img);
+  wrap.onclick = e => {
+    e.stopPropagation(); clearTimeout(timer); navigator.vibrate?.(12);
+    img.src = shot(tier, level, 'wake'); wrap.classList.remove('awake'); void wrap.offsetWidth; wrap.classList.add('awake');
+    timer = setTimeout(() => { wrap.classList.remove('awake'); img.src = shot(tier, level, 'sleep'); }, 3700);
+  };
+  return wrap;
+}
 function fireBanner(id){
+  const info = document.getElementById('cinfo'); if (!info.firstElementChild) info.replaceChildren(fireThumb(0, 0));
   const box = document.getElementById('cbanner'), r = roomFire(id), st = r.st, key = [id, r.level, st.total, st.today, st.tier, st.streak, st.under].join();
   if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
   const mid = el('span', 'cprog'), done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === 2;
   mid.append(el('b', '', palier(st) + ' · ' + todayText(st)), meter(st.today, st.goal), el('small', '', nextText(st)), el('small', done ? 'ok' : risk ? 'warn' : '', careText(st)));
-  box.append(fireThumb(st.tier, r.level), mid); box.onclick = () => openFire(id);
+  box.append(sleeper(st.tier, r.level), mid); box.onclick = () => openFire(id);
   // petite fête, une seule fois par discussion et par jour
   if (done && chatWith === id) { const k = 'pompesObjectif_' + user.uid + '_' + id, day = flameDay(Date.now()) + '-' + st.goal; try { if (localStorage.getItem(k) !== day) { localStorage.setItem(k, day); box.classList.remove('reached'); void box.offsetWidth; box.classList.add('reached'); say('Objectif du jour atteint ✅'); } } catch {} }
 }
@@ -4565,6 +4637,8 @@ cq('camok').onclick = closeCam;
 cq('camsend').onclick = () => openGive(cam.result?.id, cam.room);
 cq('certbtn').onclick = () => openCam(chatWith);
 cq('certme').onclick = () => openCam(null);
+// toucher la bulle « Certifiées » de l'accueil lance la caméra, sans rien changer à son apparence
+const dbub = document.querySelector('.daily .dcert'); dbub.style.webkitTapHighlightColor = 'transparent'; dbub.onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
   else if (cam.stream && cam.started && !cam.run) { cq('camvideo').play().catch(() => {}); resume(); }
@@ -4833,7 +4907,7 @@ function paintMedals(root, id){
   for (const node of root.querySelectorAll('[data-who]')) {
     const m = won.get(node.dataset.who); let tag = node.querySelector(':scope > .medal');
     if (!m) { tag?.remove(); continue; }
-    if (!tag) { tag = el('i', 'medal'); tag.setAttribute('role', 'img'); node.append(tag); }
+    if (!tag) { tag = el('i', 'medal'); tag.setAttribute('role', 'img'); node.classList.contains('cnum') ? node.prepend(tag) : node.append(tag); }
     const cls = 'medal r' + (m.rank + 1); if (tag.className !== cls) { tag.className = cls; tag.textContent = m.rank + 1; tag.setAttribute('aria-label', MEDALS[m.rank]); }
     tag.title = MEDALS[m.rank] + ' · ' + m.n + ' pompes certifiées envoyées ici';
   }
