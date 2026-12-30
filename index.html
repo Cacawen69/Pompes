@@ -717,6 +717,16 @@ html[data-palette=noel] #days{--g1:#429166;--g2:#2d724c;--b1:#dbae5e;--b2:#bd8f4
 html body #days .d:is(.ok,.part,.now):not(.liquid){box-shadow:inset 0 1px 1px #ffffff55,inset 0 -2px 4px #00000018,0 3px 7px -5px #0008;border-color:#ffffff40}
 html body #days .d.now:not(.liquid){border-color:#fff;box-shadow:0 0 0 2px var(--ink),inset 0 -2px 4px #00000018}
 </style>
+<style>
+:where(#cbanner){position:relative}#cbanner .cprog{padding-right:58px}
+#cbanner .jeubtn{position:absolute;right:8px;top:50%;translate:0 -50%;min-height:30px;padding:5px 10px;border-radius:99px;font:600 12px/1 system-ui;color:inherit;background:linear-gradient(150deg,rgba(255,255,255,.32),rgba(255,255,255,.06) 55%),var(--glass);border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 8px rgba(0,0,0,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#cbanner .jeubtn::after{content:'';position:absolute;inset:-8px}
+#jeu{position:fixed;inset:0;z-index:9999;background:#222a4c;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#jeu canvas:first-child{position:absolute;inset:0;width:100%;height:100%}#jeu canvas+canvas{position:absolute;left:0;top:0;pointer-events:none}
+#jeu button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,24,48,.42);color:#fff;font-size:19px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#jeu button+button{left:auto;right:14px}
+#jeu p{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0;text-align:center;color:#fff;font:500 13px system-ui;text-shadow:0 1px 4px #000;pointer-events:none}
+</style>
 </head>
 <body>
 <main id="moi">
@@ -4343,7 +4353,7 @@ function fireBanner(id){
   if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
   const mid = el('span', 'cprog'), done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === 2;
   mid.append(el('b', '', palier(st) + ' · ' + todayText(st)), meter(st.today, st.goal), el('small', '', nextText(st)), el('small', done ? 'ok' : risk ? 'warn' : '', careText(st)));
-  box.append(sleeper(st.tier, r.level), mid); box.onclick = () => openFire(id);
+  box.append(sleeper(st.tier, r.level), mid, jeu.button(st.tier, r.level)); box.onclick = () => openFire(id);
   // petite fête, une seule fois par discussion et par jour
   if (done && chatWith === id) { const k = 'pompesObjectif_' + user.uid + '_' + id, day = flameDay(Date.now()) + '-' + st.goal; try { if (localStorage.getItem(k) !== day) { localStorage.setItem(k, day); box.classList.remove('reached'); void box.offsetWidth; box.classList.add('reached'); say('Objectif du jour atteint ✅'); } } catch {} }
 }
@@ -4406,6 +4416,115 @@ function paintFire(){
 }
 $c('cclose').onclick = closeFire;
 document.addEventListener('visibilitychange', () => { if (document.hidden) fireView?.stop(); else if (fireRoom) fireView?.start(); });
+// ───── Jeu plein écran : 100 % local, rien n'est enregistré ─────
+const jeu = (() => {
+  let B, P = [], ui, gl, U, G, fc, fgl, draw, raf = 0, last = 0, F, drag, tier = 0, lvl = 0, from = '', q = 1, slow = 0, frame = 0;
+  const A = [0, .9, 2], CY = 4.2, CZ = 9, CP = Math.cos(.2), SP = Math.sin(.2), rnd = (a, b) => a + Math.random() * (b - a);
+  const add = (x, y, z, w, hh, d, c, m = 0, k = 0, fix = 0) => B.push({ p: [x, y, z], o: [x, y, z], s: [w, hh, d], c, m, k, fix, hp: 3, v: null, a: 0, hot: 0 });
+  function house(x, z, n, r) {
+    for (let j = 0; j < r; j++) for (let i = 0; i < n; i++) add(x + (i - (n - 1) / 2) * .9, .3 + j * .6, z, .88, .58, 2, j % 2 ? '#a9713f' : '#8f5c31');
+    const top = r * .6;
+    for (let j = 0; j < 3; j++) add(x, top + .25 + j * .42, z, n * .9 + .6 - j * n * .26, .4, 2.5 - j * .5, j % 2 ? '#7a3f28' : '#93492c');
+    add(x, .65, z + 1.05, .8, 1.3, .12, '#4a2a16'); add(x + .22, .65, z + 1.13, .1, .1, .06, '#ffd36a', 2);
+    for (const s of [-1, 1]) { const wx = x + s * (n * .9 / 2 - .6), wy = top - .75;
+      add(wx, wy, z + 1.04, .7, .7, .08, '#ffcf73', 2); add(wx, wy, z + 1.1, .07, .72, .05, '#5b351c'); add(wx, wy, z + 1.1, .72, .07, .05, '#5b351c');
+      add(x + s * n * .45, top / 2, z + 1.02, .18, top, .18, '#5b351c'); }
+    add(x, top - .06, z + 1.02, n * .9 + .2, .16, .2, '#5b351c'); add(x + n * .25, top + 1.2, z - .3, .4, .9, .4, '#6d4a35');
+  }
+  function tree(x, z, s) { add(x, .6 * s, z, .35 * s, 1.2 * s, .35 * s, '#6b4226', 0, 0, 1);
+    for (let j = 0; j < 3; j++) add(x, (1.45 + j * .65) * s, z, (1.9 - j * .42) * s, 1.15 * s, (1.9 - j * .42) * s, ['#2f6b45', '#397a4d', '#478a57'][j], 1, 1, 1); }
+  function reset() {
+    B = []; P = []; add(0, -.3, -10, 60, .6, 44, '#557a46', 3, 0, 1);
+    for (let i = 0; i < 9; i++) add(Math.sin(i) * .3, .01, 1 - i, 1.3, .03, .7, '#b59a72', 3, 0, 1);
+    house(0, -9, 6, 5); house(-4.6, -7, 3, 3); house(4.6, -7.5, 3, 4); house(-3.5, -15, 3, 4); house(4, -16, 4, 3);
+    [[-7, -5, 1.1], [6.8, -4, .9], [-6.5, -12, 1.6], [7, -11, 1.5], [-1.5, -17, 1.8], [1.5, -19, 2.1], [-8, -19, 2.4], [8.5, -18, 2.2], [-3.2, -3, .6], [3.4, -2.5, .5]].forEach(t => tree(...t));
+    for (let i = 0; i < 7; i++) add(-18 + i * 6, 0, -30 - i % 2 * 3, 9, 7 + i % 3 * 2, 2, '#4d6b78', 3, 1, 1);
+    park();
+  }
+  const park = () => F = { p: [...A], v: null, t: 0 };
+  const VS = 'attribute vec3 p,n;uniform vec3 T,S;uniform vec2 K;uniform float a;varying vec3 vn,w,l;void main(){float c=cos(a),s=sin(a);mat3 R=mat3(c,s,0,-s,c,0,0,0,1);w=R*(p*S)+T;l=p*S;vn=R*n;vec3 v=w-vec3(0,4.2,9);v.yz=mat2(.980,-.199,.199,.980)*v.yz;gl_Position=vec4(v.x/K.x,v.y/K.y,-1.004*v.z-.2,-v.z);}';
+  const FS = 'precision mediump float;uniform vec3 C;uniform float m,al,hot,t;varying vec3 vn,w,l;void main(){vec3 c=C,n=normalize(vn);if(m<.5){float g=sin(l.y*38.+sin(l.x*5.+w.x)*2.5+l.z*9.);c*=.9+.12*g;c*=1.-.25*step(.93,fract(l.y*3.3));}else if(m<1.5||m>2.5){c*=.92+.1*sin(w.x*7.)*sin(w.y*9.+w.z*6.);}float d=.5+.6*max(dot(n,normalize(vec3(-.5,.8,.6))),0.);if(m!=2.)c*=d;c=mix(c,vec3(1.,.45,.08)*(1.+.3*sin(t*11.+w.y*8.)),hot*.65);if(al>=1.)c=mix(c,vec3(.18,.2,.34),smoothstep(12.,45.,9.-w.z));gl_FragColor=vec4(c*al,al);}';
+  function setup() {
+    const cv = ui.querySelector('canvas'); gl = cv.getContext('webgl', { antialias: true }); if (!gl) return false;
+    const pr = gl.createProgram();
+    for (const [ty, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }
+    gl.bindAttribLocation(pr, 0, 'p'); gl.bindAttribLocation(pr, 1, 'n'); gl.linkProgram(pr); gl.useProgram(pr);
+    U = Object.fromEntries('T S K a C m al hot t'.split(' ').map(k => [k, gl.getUniformLocation(pr, k)]));
+    const make = v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); return [b, v.length / 6]; };
+    const box = [], cone = [];
+    for (let x = 0; x < 3; x++) for (const s of [-.5, .5]) for (const [u, w] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) { const v = [0,0,0], n = [0,0,0]; v[x] = s; n[x] = s * 2; v[(x+1)%3] = u - .5; v[(x+2)%3] = w - .5; box.push(...v, ...n); }
+    for (let i = 0; i < 10; i++) { const a = i * .6283, b = a + .6283, m = a + .314; for (const v of [[Math.sin(a)/2, -.5, Math.cos(a)/2], [Math.sin(b)/2, -.5, Math.cos(b)/2], [0, .5, 0]]) cone.push(...v, Math.sin(m) * .9, .45, Math.cos(m) * .9); }
+    G = [make(box), make(cone)]; gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enable(gl.DEPTH_TEST); return true;
+  }
+  let bound;
+  function one(T, S, c, m = 0, k = 0, a = 0, al = 1, hot = 0) {
+    if (bound !== k) { bound = k; gl.bindBuffer(gl.ARRAY_BUFFER, G[k][0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); }
+    gl.uniform3fv(U.T, T); gl.uniform3fv(U.S, S); gl.uniform3fv(U.C, typeof c === 'string' ? hex(c) : c); gl.uniform1f(U.m, m); gl.uniform1f(U.a, a); gl.uniform1f(U.al, al); gl.uniform1f(U.hot, hot); gl.drawArrays(gl.TRIANGLES, 0, G[k][1]);
+  }
+  const lens = () => { const r = ui.clientWidth / ui.clientHeight, x = Math.max(.42, .55 * r); return [x, x / r]; };
+  const spark = (p, n, force, size) => { for (let i = 0; i < n && P.length < 160; i++) P.push({ p: [...p], v: [rnd(-1,1) * force, rnd(-.3,1.4) * force, rnd(-1,1) * force], c: hex(ART[tier][i % 3]), s: rnd(.5,1) * size, life: 1 }); };
+  function hit() {
+    const R = .75 + tier * .38 + Math.min(lvl, 24) * .015;
+    for (const b of B) { if (b.m === 3) continue; const d = Math.hypot(...b.p.map((v, i) => Math.max(0, Math.abs(v - F.p[i]) - b.s[i] / 2))); if (d > R) continue;
+      b.hot = 1.5 + tier * .7; if (b.fix) continue; b.hp -= 1 + (tier > 2) + (d < R / 3);
+      if (b.hp <= 0 && !b.v) b.v = [(b.p[0] - F.p[0]) * 2 + rnd(-1,1), rnd(1, 3 + tier), rnd(-2, 1)]; else b.c = b.c === '#8f5c31' || b.c === '#a9713f' ? '#6e4526' : b.c; }
+    spark(F.p, 22 + tier * 14, 2 + tier, .12 + tier * .035);
+    if (tier > 1) P.push({ p: [...F.p], v: [0,0,0], c: hex(ART[tier][1]), s: R, life: .5, wave: 1 });
+    navigator.vibrate?.(15 + tier * 8); F.v = null; F.t = .8;
+  }
+  const aim = () => drag ? [-drag[0] * 9, Math.max(1, drag[1] * 13 + 2), -9 - Math.min(1, Math.hypot(...drag)) * 9] : null;
+  function loop(now) {
+    raf = requestAnimationFrame(loop); const dt = Math.min(.033, (now - last) / 1000 || .016); slow = now - last > 40 ? slow + 1 : 0; last = now; frame++;
+    if (slow > 10 && q > .55) { q *= .8; slow = 0; }
+    const cv = gl.canvas, d = Math.min(2, devicePixelRatio || 1) * q, W = Math.round(ui.clientWidth * d), H = Math.round(ui.clientHeight * d);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    if (F.v) { F.v[1] -= 9 * dt; F.p = F.p.map((v, i) => v + F.v[i] * dt);
+      spark(F.p, tier > 2 ? 3 : 1, .3 + tier * .1, .08 + tier * .02);
+      const touch = F.p[1] < .25 || B.some(b => b.m !== 3 && b.p.every((v, i) => Math.abs(v - F.p[i]) < b.s[i] / 2 + .25));
+      if (touch) hit(); else if (F.p[2] < -28 || Math.abs(F.p[0]) > 16) park();
+    } else if (F.t > 0 && (F.t -= dt) <= 0) park();
+    const [kx, ky] = lens(); gl.viewport(0, 0, W, H); gl.clearColor(.13, .16, .3, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform2f(U.K, kx, ky); gl.uniform1f(U.t, now / 1000 % 100); gl.disable(gl.BLEND); gl.depthMask(true);
+    for (const b of B) { if (b.gone) continue; b.hot = Math.max(0, b.hot - dt);
+      if (b.v) { b.v[1] -= 10 * dt; b.p = b.p.map((v, i) => v + b.v[i] * dt); b.a += b.v[0] * dt; if (b.p[1] < .12) { b.p[1] = .12; b.v = b.v.map(v => v * .4); if (Math.abs(b.v[1]) < .5) b.v = [0,0,0]; } }
+      one(b.p, b.s, b.c, b.m, b.k, b.a, 1, Math.min(1, b.hot)); }
+    for (const x of [-1.1, 1.1]) { one([x, .45, 2], [.18, 1.1, .18], '#6b4226'); one([x, 1.05, 2], [.26, .16, .26], ART[tier][1], 2); }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+    if (!F.v && F.t <= 0) for (const x of [-1.1, 1.1]) for (let i = 1; i < 14; i++) one(A.map((v, j) => [x, 1.05, 2][j] + (F.p[j] - [x, 1.05, 2][j]) * i / 14), [.06, .06, .06], ART[tier][1], 2, 0, now / 300, .9);
+    const v = aim(); if (v) for (let i = 1; i < 12; i++) { const s = i * .08; one([F.p[0] + v[0] * s, F.p[1] + v[1] * s - 4.5 * s * s, F.p[2] + v[2] * s], [.09, .09, .09], '#ffffff', 2, 0, 0, .6); }
+    P = P.filter(o => (o.life -= dt * (o.wave ? 1.4 : .9)) > 0);
+    for (const o of P) { o.v[1] -= (tier > 3 ? 1 : 4) * dt * !o.wave; o.p = o.p.map((v, i) => v + o.v[i] * dt);
+      if (o.wave) { const r = o.s * (1.5 - o.life * 2); for (let i = 0; i < 20; i++) { const a = i * .314; one([o.p[0] + Math.cos(a) * r, o.p[1] + Math.sin(a) * r, o.p[2] + .5], [.16, .16, .16], o.c, 2, 0, a, o.life); } }
+      else { const s = o.s * o.life; one(o.p, [s, s * (tier > 1 ? 2 : 1), s], o.c, 2, tier > 2 ? 1 : 0, o.life * 6, o.life); } }
+    // le compagnon : le même modèle 3D que dans la discussion, posé sur sa position projetée
+    const x = F.p[0], yy = F.p[1] - CY, zz = F.p[2] - CZ, y = CP * yy + SP * zz, z = -SP * yy + CP * zz, size = 1.3 / (-z * ky) * ui.clientHeight / 2;
+    fc.style.width = fc.style.height = size + 'px'; fc.style.opacity = F.t > 0 ? 0 : 1;
+    fc.style.transform = `translate(${(x / (-z * kx) + 1) / 2 * ui.clientWidth - size / 2}px,${(1 - y / (-z * ky)) / 2 * ui.clientHeight - size / 2}px)`;
+    if (frame % 2) draw?.(tier, lvl, F.v ? F.v[0] * .08 : -.18, .04, now / 1000 % 600, now % 4300 < 170 ? .2 : 1, F.v ? 1 : 0);
+  }
+  const run = () => { if (!raf && ui && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }, halt = () => { cancelAnimationFrame(raf); raf = 0; };
+  document.addEventListener('visibilitychange', () => document.hidden ? halt() : run());
+  function close() { if (!ui) return; halt(); const old = ui, g = [gl, fc.getContext('webgl')]; ui = null; drag = null;
+    old.animate([{ clipPath: 'circle(150% at ' + from + ')' }, { clipPath: 'circle(0% at ' + from + ')' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { old.remove(); g.forEach(c => c?.getExtension('WEBGL_lose_context')?.loseContext()); }; }
+  function open(t, l, e) { if (ui) return; tier = t; lvl = l; const r = e.currentTarget.getBoundingClientRect(); from = (r.x + r.width / 2) + 'px ' + (r.y + r.height / 2) + 'px';
+    ui = el('div'); ui.id = 'jeu'; ui.setAttribute('role', 'dialog'); ui.setAttribute('aria-label', 'Jeu du compagnon');
+    ui.innerHTML = '<canvas></canvas><canvas></canvas><button type="button" aria-label="Quitter le jeu">✕</button><button type="button" aria-label="Reconstruire le village">↺</button><p></p>';
+    const [, f, quit, again, tag] = ui.children; fc = f; fc.width = fc.height = 300; tag.textContent = LOOKS[tier][0] + ' · tire et relâche';
+    document.body.append(ui); if (!B) reset(); else park(); bound = null;
+    if (!setup()) { ui.remove(); ui = null; return say('Le jeu 3D n’est pas disponible sur cet appareil.'); }
+    draw = rig(fc); quit.onclick = close; again.onclick = reset;
+    let start;
+    ui.onpointerdown = e => { if (e.target.tagName === 'BUTTON' || F.v || F.t > 0) return; start = [e.clientX, e.clientY]; drag = [0, 0]; ui.setPointerCapture(e.pointerId); };
+    ui.onpointermove = e => { if (!drag) return; let x = (e.clientX - start[0]) / 150, y = (e.clientY - start[1]) / 150; const k = Math.max(1, Math.hypot(x, y)); drag = [x / k, y / k]; F.p = [A[0] + drag[0] * 1.3, A[1] - drag[1] * .8, A[2] + Math.hypot(...drag)]; };
+    ui.onpointerup = () => { if (!drag) return; if (Math.hypot(...drag) > .15) { F.v = aim(); navigator.vibrate?.(10); } else park(); drag = null; };
+    ui.onpointercancel = () => { drag = null; park(); };
+    for (const n of ['touchstart', 'touchmove', 'touchend']) ui.addEventListener(n, e => e.stopPropagation(), { passive: true });
+    ui.animate([{ clipPath: 'circle(0% at ' + from + ')' }, { clipPath: 'circle(150% at ' + from + ')' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    run();
+  }
+  function button(t, l) { const b = btn('jeubtn', '✦ Jeu', e => { e.stopPropagation(); open(t, l, e); }); return b; }
+  return { button, close };
+})();
 window.__auto = { unlockAt, collective, progression };
 // ───── Pompes certifiées : la caméra analyse sur l'appareil, aucune image n'est gardée ni envoyée ─────
 const POSE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
