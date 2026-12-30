@@ -645,16 +645,19 @@ html body #pm #pmskins button:active{scale:.93}
 @media (prefers-reduced-motion:reduce){#pm .pg{animation:none!important}}
 </style>
 <style>
-#crop{margin:auto;width:min(340px,calc(100% - 32px));padding:20px 18px 18px;border:1px solid var(--edge);border-radius:40px;background:color-mix(in srgb,var(--card) 86%,transparent);color:var(--ink);text-align:center;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 1px #fff5,0 30px 60px -20px #000a}
-#crop::backdrop{background:#000a;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#crop b{display:block;font:700 20px system-ui}
-#crop p{margin:4px 0 14px;color:var(--mute);font:14px system-ui}
-#crop canvas{display:block;width:100%;aspect-ratio:1;border-radius:28px;touch-action:none;cursor:grab;background:#000}
-#crop div{display:flex;gap:10px;margin-top:16px}
-html body #crop button{flex:1;height:50px;margin:0;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
-html body #crop button.ok{background:#fff;color:#0b0f0d;box-shadow:inset 0 0 0 1px #0000001a,0 8px 20px -10px #0009}
-#crop input[type=range]{width:100%;margin:14px 0 0;accent-color:var(--ink);background:none;border:0;box-shadow:none}
-#crop[open]{animation:sheetin .34s cubic-bezier(.22,1,.36,1)}
+#crop{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#07090bf2;color:#fff;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#crop[open]{display:flex;flex-direction:column;animation:sheetin .34s cubic-bezier(.22,1,.36,1)}
+#crop::backdrop{background:#000c;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#crop>p{flex:none;margin:0;padding:calc(env(safe-area-inset-top) + 14px) 24px 8px;text-align:center;color:#ffffffa8;font:14px/1.35 system-ui}
+#crop .stage{flex:1;min-height:0;position:relative;margin-top:env(safe-area-inset-top)}
+#crop>p+.stage{margin-top:0}
+#crop canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#crop canvas:focus-visible{box-shadow:inset 0 0 0 2px #7fd4ff}
+#crop footer{display:flex;gap:10px;flex:none;width:100%;max-width:440px;margin:0 auto;box-sizing:border-box;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px)}
+html body #crop button{height:50px;margin:0;border:1px solid #ffffff38;border-radius:99px;background:#ffffff1f;box-shadow:inset 0 1px 0 #ffffff40,inset 3px 0 8px -5px #7fd4ff,inset -3px 0 8px -5px #ff8fd8;color:#fff;font:600 16px system-ui}
+html body #crop footer button{flex:1}
+html body #crop button.ok{background:#fff;color:#0b0f0d}
+html body #crop button:active{transform:scale(.96)}
 @keyframes sheetin{from{opacity:0;transform:translateY(18px) scale(.96)}}
 #peek{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0009;-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none}
 #peek::backdrop{background:transparent}
@@ -1028,26 +1031,33 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #inapp.show{transform:none;visibility:visible}#inapp>span:nth-child(2){flex:1}#inapp b,#inapp small{display:block}#inapp i{font-style:normal;color:var(--mute);font-size:22px}
 #inapp .ava{width:40px;height:40px;flex:none;border-radius:99px;overflow:hidden;display:grid;place-items:center}#inapp img{width:100%;height:100%;object-fit:cover}
 /* amis : bulles, mise en avant et confirmation */
-#list{gap:10px}
-#list .card.friend{position:relative;display:flex;align-items:stretch;padding:0;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(165deg,color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 58%,transparent));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--edge),0 10px 24px -20px #0009;transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .3s,border-color .3s}
+#list{gap:8px}
+#list .card.friend{position:relative;display:flex;align-items:stretch;padding:0;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(165deg,color-mix(in srgb,var(--card) 80%,transparent),color-mix(in srgb,var(--card) 58%,transparent));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--edge),inset 10px 0 18px -16px #7fd4ff,inset -10px 0 18px -16px #ff8fd8,0 10px 24px -20px #0009;transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .3s,border-color .3s}
 #list .card.friend:has(.fbody:active){transform:scale(.97);transition-duration:.1s}
 #amis #list button.fpic,#amis #list button.fbody{border:0;margin:0;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#amis #list button.fpic{flex:none;display:grid;place-items:center;width:76px;min-height:76px;padding:0 4px 0 12px;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+#amis #list button.fpic{flex:none;display:grid;place-items:center;width:66px;min-height:68px;padding:0 0 0 12px;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
 #amis #list button.fpic:active{transform:scale(.9)}
-#list .friend .ava{width:52px;height:52px;box-shadow:0 0 0 1px var(--line),0 6px 14px -8px #0009}
-#amis #list button.fbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:10px 20px 10px 10px;text-align:left;font:inherit}
+#list .friend .ava{width:50px;height:50px;box-shadow:0 0 0 1px var(--line),0 6px 14px -8px #0009}
+#amis #list button.fbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:10px 16px 9px 12px;text-align:left;font:inherit}
 .fl1{display:flex;align-items:center;gap:10px;min-width:0}
-.fl1 b{flex:1;min-width:0;font:600 17px/1.3 system-ui;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fire{flex:none;display:flex;align-items:center;gap:4px;font:600 15px/1 var(--num);font-variant-numeric:tabular-nums}
-.fire i{width:11px;height:14px;background:linear-gradient(#ffd36a,#ff6a2b 55%,#d22d12);-webkit-mask:var(--fm) center/contain no-repeat;mask:var(--fm) center/contain no-repeat}
+.fl1 b{flex:1;min-width:0;font:600 16.5px/1.25 system-ui;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fire{flex:none;display:flex;align-items:center;gap:3px;font:600 14px/1 var(--num);font-variant-numeric:tabular-nums}
+.fire i{width:10px;height:13px;background:linear-gradient(#ffd36a,#ff6a2b 55%,#d22d12);-webkit-mask:var(--fm) center/contain no-repeat;mask:var(--fm) center/contain no-repeat}
 .fire.off{color:var(--mute)}.fire.off i{background:var(--mute);opacity:.55}
-.news{font:500 13px/1.35 system-ui;color:#409cff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list .friend .bar{display:block;height:4px;margin-top:8px;border-radius:9px;overflow:hidden;background:var(--off);box-shadow:none}
-#list .friend .news+.bar{margin-top:6px}
+.news,.dstate{display:flex;align-items:center;gap:5px;min-width:0}
+.news>span:last-child,.dstate>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.news{margin-top:2px;font:600 12.5px/1.35 system-ui;color:#0a6fdb}
+.dstate{margin-top:5px;font:500 12px/1.3 system-ui;color:var(--mute);font-variant-numeric:tabular-nums}
+.dstate.ok{color:var(--ok)}
+.nico,.tick{flex:none;display:flex}.nico svg{width:13px;height:13px}.tick svg{width:12px;height:12px}
+:root[data-theme="dark"] .news{color:#6cb4ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .news{color:#6cb4ff}}
+#list .friend .bar{display:block;height:4px;margin-top:7px;border-radius:9px;overflow:hidden;background:var(--off);box-shadow:none}
+#list .friend .news+.bar{margin-top:5px}
 #list .friend .bar i{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.22,1,.36,1)}
-#list .card.fresh{border-color:#409cff66;background:linear-gradient(165deg,color-mix(in srgb,#409cff 17%,var(--card)),color-mix(in srgb,#409cff 7%,var(--card)));box-shadow:inset 0 1px 0 var(--edge),0 10px 26px -18px #409cffcc}
+#list .card.fresh{border-color:#409cff66;background:linear-gradient(165deg,color-mix(in srgb,#409cff 15%,var(--card)),color-mix(in srgb,#409cff 6%,var(--card)));box-shadow:inset 0 1px 0 var(--edge),0 10px 26px -18px #409cffcc}
 #list .card.fresh .fl1 b{font-weight:800}
-@media (max-width:350px){#amis #list button.fpic{width:64px;padding:0 2px 0 10px}#list .friend .ava{width:46px;height:46px}#amis #list button.fbody{padding:10px 14px 10px 6px}.news{font-size:11px;letter-spacing:-.01em}}
+@media (max-width:350px){#amis #list button.fpic{width:58px;padding-left:10px}#list .friend .ava{width:44px;height:44px}#amis #list button.fbody{padding:9px 12px 8px 10px}.news{font-size:11px;letter-spacing:-.015em}.dstate{font-size:11px}}
 #list .card.pop{animation:fpop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes fpop{from{transform:scale(.96);opacity:.5}}
 #rmsheet{width:min(340px,88vw);border:1px solid var(--line);border-radius:30px;padding:22px;background:var(--card);color:var(--ink);text-align:center}
@@ -3171,10 +3181,29 @@ function avatar(d){
 }
 
 const shownFresh = new Set();
-// ce qui est arrivé, jamais le contenu
-const newsOf = m => 'Vous a envoyé ' + (m.text.startsWith('💪 POMPES CERTIFIÉES :') ? 'des pompes certifiées' : m.audio ? 'un message vocal' : m.photo || (m.expired && !m.text) ? 'une photo' : 'un nouveau message');
+// ce qui est arrivé, jamais le contenu : [icône, texte]
+const newsOf = m => m.text.startsWith('💪 POMPES CERTIFIÉES :') ? ['cert', 'Vous a envoyé des pompes certifiées'] : m.audio ? ['mic', 'Vous a envoyé un message vocal'] : m.photo || (m.expired && !m.text) ? ['photo', 'Vous a envoyé une photo'] : ['msg', 'Vous a envoyé un message'];
+const NEWS_ICONS = {
+  msg: '<path d="M21 11.5a8.4 8.4 0 01-12.3 7.4L3 21l2.1-5.2A8.4 8.4 0 1121 11.5z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
+  cert: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
+  photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/>' };
+const icon = (path, cls) => { const w = el('span', cls); w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; return w; };
+// état du jour d'un ami, toujours tourné positivement
+function dayStatus(s){
+  if (s.total >= P.MAX) return { ok: true, text: 'Défi 2027 terminé 🎉' };
+  const pre = P.iso() < P.START ? 'Essai · ' : '', label = pre + 'Jour ' + s.day;
+  if (s.ok >= s.day) return { ok: true, text: label + ' validé' };
+  const done = s.total - s.day * (s.day - 1) / 2;   // pompes comptées pour le jour en cours
+  // des jours précédents restent à compléter : on encourage, sans parler d'échec
+  if (done < 0) return { ok: false, text: label + (s.total ? ' · en route, pas à pas' : ' · prêt à se lancer') };
+  const left = s.day - done;
+  if (done && left <= Math.max(1, Math.round(s.day * .2))) return { ok: false, text: label + ' · plus que ' + left + ' !' };
+  return { ok: false, text: label + ' · ' + done + '/' + s.day + (s.day > 1 ? ' pompes' : ' pompe') };
+}
+let listDay = '';
 function renderList(){
-  const box = $('list'); box.textContent = '';
+  const box = $('list'); box.textContent = ''; listDay = P.iso();
   const when = id => unread(id) ? lastMsg.get(id).msg.ms : 0, label = id => friends.get(id).data?.name || '';
   const ids = [...friends.keys()].sort((a, b) => when(b) - when(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
   if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut de Moi, pour inviter un ami.'));
@@ -3183,23 +3212,30 @@ function renderList(){
     const card = el('section', 'card friend' + (unread(id) ? ' fresh' : ''));
     if (unread(id) && !shownFresh.has(id)) card.classList.add('pop');
     unread(id) ? shownFresh.add(id) : shownFresh.delete(id);
-    const name = d?.name || 'Ami', news = d && unread(id) ? newsOf(lastMsg.get(id).msg) : '';
+    const name = d?.name || 'Ami', news = d && unread(id) ? newsOf(lastMsg.get(id).msg) : null;
     const body = btn('fbody', '', () => openChat(id));
     if (!d) { body.setAttribute('aria-label', 'Conversation'); body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : 'Chargement…')); }
     else {
-      const s = friendStats(d), fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), bar = el('span', 'bar'), i = el('i');
+      const s = friendStats(d), st = dayStatus(s), fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), bar = el('span', 'bar'), i = el('i'), state = el('span', 'dstate' + (st.ok ? ' ok' : ''));
       fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
       line.append(el('b', '', name), fire);
       i.style.width = 100 * s.share + '%'; if (s.total) i.style.minWidth = '5px'; bar.append(i);
-      body.append(line); if (news) body.append(el('span', 'news', news)); body.append(bar);
-      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + pct(s.share) + ' du défi' + (news ? ', ' + news : ''));
+      body.append(line);
+      if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', news[1])); body.append(n); }
+      if (st.ok) state.append(icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'tick'));
+      state.append(el('span', '', st.text));
+      body.append(bar, state);
+      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + pct(s.share) + ' du défi, ' + st.text + (news ? ', ' + news[1] : ''));
       const pic = btn('fpic', '', () => openFriend(id));
       pic.setAttribute('aria-label', 'Profil de ' + name); pic.append(avatar(d)); card.append(pic);
     }
     card.append(body);
-        box.append(card);
+    box.append(card);
   }
 }
+// nouveau jour sans recharger : le statut des amis suit
+const newDay = () => { if (!document.hidden && listDay && P.iso() !== listDay) { renderList(); renderFriend(); } };
+setInterval(newDay, 30000); document.addEventListener('visibilitychange', newDay);
 
 function openFriend(id){ opened = id; $('vmanage').open = false; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
 function closeFriend(){ opened = null; closeFriendPet(); $('home').hidden = false; $('view').hidden = true; }
@@ -3354,35 +3390,67 @@ async function squarePhoto(file){
     return c.toDataURL('image/jpeg', .7);
   } catch { say('Cette photo n\u2019a pas pu être ajoutée.'); return ''; }
 }
-const originKey = () => 'pompesPhoto_' + user.uid;
-const origin = () => { try { const o = JSON.parse(localStorage.getItem(originKey())); return o && o.out === profile?.photo ? o : null; } catch { return null; } };
+// Original gardé sans retouche : en haute définition sur ce téléphone, en copie allégée sur le compte (privé).
+const originKey = () => 'pompesPhoto_' + user.uid, originUrl = () => './photo-original-' + user.uid;
+let originMem = null;
+async function origin(){
+  const fits = o => o && o.src && o.out === profile?.photo;
+  if (originMem?.uid === user.uid && fits(originMem)) return originMem;
+  try { const r = await (await caches.open('pompes-photo')).match(originUrl()), o = r && await r.json(); if (fits(o)) return o; } catch {}
+  if (fits(mine?.photoOrig)) return mine.photoOrig;
+  try { const o = JSON.parse(localStorage.getItem(originKey())); if (fits(o)) return o; } catch {}   // ancienne version de l'appli
+  return null;
+}
+async function keepOrigin(o){
+  const uid = user.uid, url = originUrl();
+  originMem = { uid, ...o };
+  try { await (await caches.open('pompes-photo')).put(url, new Response(JSON.stringify(o))); localStorage.removeItem('pompesPhoto_' + uid); } catch {}
+  try {
+    const c = await shrinkOriginal(o);
+    if (user?.uid !== uid || profile?.photo !== o.out) return;
+    mine = { ...mine, photoOrig: c };
+    await fs.setDoc(fs.doc(db, 'users', uid), { photoOrig: c }, { merge: true });
+  } catch (e) { console.warn('original', e?.code || e); say('Photo enregistrée. L\u2019original reste seulement sur ce téléphone.'); }
+}
 async function applyCrop(src, view){
   const r = await cropPhoto(src, view); if (!r) return;
-  try { localStorage.setItem(originKey(), JSON.stringify({ src, out: r.out, view: r.view })); } catch {}
-  await setProfile({ photo: r.out }).catch(() => say('Photo non enregistrée.'));
+  // si la base refuse une grande image, on essaie plus petit
+  const sizes = [[640, .9], [512, .88], [384, .86], [256, .85], [128, .82]];
+  for (let n = 0; n < sizes.length; n++) {
+    const out = r.render(...sizes[n]);
+    if (profile) profile.photo = out;
+    const o = { src, w: r.w, h: r.h, out, view: r.view };
+    originMem = { uid: user.uid, ...o };
+    try {
+      await setProfile({ photo: out });
+      await keepOrigin(o); say('Photo enregistrée.'); return;
+    } catch (e) { if (n === sizes.length - 1 || !['permission-denied', 'invalid-argument', 'resource-exhausted'].includes(e?.code)) { say('Photo non enregistrée.'); return; } }
+  }
 }
 $('photo').onchange = async () => {
   const file = $('photo').files[0]; $('photo').value = ''; if (!file || !user) return;
-  try { await applyCrop(await prepPhoto(file)); }
-  catch { const p = await squarePhoto(file); if (p) await setProfile({ photo: p }).catch(() => say('Photo non enregistrée.')); }   // format non recadrable
+  let src;
+  try { src = await prepPhoto(file); }
+  catch { const p = await squarePhoto(file); if (p) await setProfile({ photo: p }).catch(() => say('Photo non enregistrée.')); return; }   // format non recadrable
+  await applyCrop(src).catch(() => say('Recadrage impossible.'));
 };
 // Appui long sur une photo : elle grossit. Seule la mienne propose « Recadrer ».
 function peek(from, src, own){
   const d = el('dialog'), img = el('img'); d.id = 'peek'; d.tabIndex = -1; d.setAttribute('aria-label', 'Photo agrandie');
   img.alt = ''; img.src = src; d.append(img);
   const close = () => { d.close(); d.remove(); };
-  if (own) d.append(btn('', 'Recadrer', () => { close(); const o = origin(); applyCrop(o?.src || profile.photo, o?.view).catch(() => say('Recadrage impossible.')); }));
+  if (own) d.append(btn('', 'Recadrer', async () => { close(); const o = await origin(); applyCrop(o?.src || profile.photo, o && await viewFor(o)).catch(() => say('Recadrage impossible.')); }));
   let armed = false;                       // le relâchement de l'appui long ne referme pas la photo
   d.onpointerdown = e => armed = e.target === d; d.onclick = e => { if (armed && e.target === d) close(); }; d.oncancel = () => d.remove();
   document.body.append(d); d.showModal(); d.focus();
   // la photo grandit depuis sa place d'origine
   const a = from.getBoundingClientRect(), z = img.getBoundingClientRect();
   if (z.width && !calm()) img.animate([{ transform: `translate(${a.x + a.width / 2 - z.x - z.width / 2}px,${a.y + a.height / 2 - z.y - z.height / 2}px) scale(${a.width / z.width})` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1.2,.36,1)' });
-  // mon original est sur ce téléphone : version nette plutôt que la vignette
-  const o = own && origin();
-  if (o?.view) loadImg(o.src).then(full => {
-    const c = el('canvas'), side = Math.min(full.width, full.height) / o.view.z; c.width = c.height = 720;
-    c.getContext('2d').drawImage(full, o.view.cx - side / 2, o.view.cy - side / 2, side, side, 0, 0, 720, 720); img.src = c.toDataURL('image/jpeg', .9);
+  // mon original est disponible : version nette plutôt que la vignette
+  if (own) origin().then(async o => {
+    if (!o?.view) return;
+    const full = await loadImg(o.src), v = await viewFor(o);
+    img.src = renderCrop(full, v, 900, .92);
   }).catch(() => {});
 }
 {
@@ -5415,59 +5483,135 @@ window.__rest = () => rest.length;
 })();
 </script>
 <script>
-// Recadrage de la photo de profil : glisser pour placer, pincer ou curseur pour zoomer
+// Recadrage de la photo de profil : le cercle est fixe, la photo se déplace et s'agrandit derrière lui
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-// image entière, réduite à 1280 px : gardée sur le téléphone pour pouvoir recadrer plus tard
+const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const hq = c => { const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return g; };
+// image entière redimensionnée (jamais recadrée), sur fond blanc pour les images transparentes
+function scaled(img, max){
+  const f = Math.min(1, max / Math.max(img.width, img.height)), c = newCanvas(Math.round(img.width * f), Math.round(img.height * f)), g = hq(c);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
 async function prepPhoto(file){
   const url = URL.createObjectURL(file);
-  try {
-    const img = await loadImg(url), f = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-    c.width = Math.round(img.width * f); c.height = Math.round(img.height * f); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', .85);
-  } finally { URL.revokeObjectURL(url); }
+  try { return scaled(await loadImg(url), 2048).toDataURL('image/jpeg', .92); }
+  finally { URL.revokeObjectURL(url); }
 }
-// renvoie { out : vignette 128 px, view : position et zoom } ou null si on annule
+// view = { z : zoom par rapport au plus grand carré, cx, cy : centre en pixels de l'original }
+async function viewFor(o){
+  if (!o.view || !o.w) return o.view;
+  const img = await loadImg(o.src), f = img.width / o.w;
+  return { z: o.view.z, cx: o.view.cx * f, cy: o.view.cy * f };
+}
+// copie allégée de l'original pour le compte (220 000 caractères au plus)
+async function shrinkOriginal(o){
+  const img = await loadImg(o.src);
+  let src = o.src, w = img.width, h = img.height;
+  for (const [max, q] of [[1600, .86], [1440, .82], [1280, .8], [1080, .8], [900, .78], [720, .75]]) {
+    if (src.length <= 220000) break;
+    const c = scaled(img, max); src = c.toDataURL('image/jpeg', q); w = c.width; h = c.height;
+  }
+  const f = w / img.width;
+  return { src, w, h, out: o.out, view: { z: o.view.z, cx: o.view.cx * f, cy: o.view.cy * f } };
+}
+// accentuation légère : seulement les détails existants, halos limités
+function sharpen(g, n, amount){
+  const data = g.getImageData(0, 0, n, n), p = data.data, o = new Uint8ClampedArray(p);
+  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+    const i = (y * n + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      const k = i + c, diff = o[k] - (o[k - 4] + o[k + 4] + o[k - n * 4] + o[k + n * 4]) / 4;
+      if (Math.abs(diff) > 2) p[k] = o[k] + Math.max(-14, Math.min(14, diff * amount));
+    }
+  }
+  g.putImageData(data, 0, 0);
+}
+// le carré qui entoure le cercle, sans jamais agrandir au-delà des pixels d'origine
+function renderCrop(img, view, max, quality){
+  const side = Math.min(img.width, img.height) / view.z;
+  const n = Math.max(128, Math.min(max, Math.round(side)));
+  const sx = Math.max(0, Math.min(img.width - side, view.cx - side / 2)), sy = Math.max(0, Math.min(img.height - side, view.cy - side / 2));
+  // réduction par moitiés successives : plus nette qu'en une seule fois
+  let size = Math.max(n, Math.round(side)), c = newCanvas(size, size);
+  hq(c).drawImage(img, sx, sy, side, side, 0, 0, size, size);
+  while (size > n) {
+    const next = Math.max(n, Math.round(size / 2)), d = newCanvas(next, next);
+    hq(d).drawImage(c, 0, 0, size, size, 0, 0, next, next); c = d; size = next;
+  }
+  if (side > n * 1.2) sharpen(c.getContext('2d'), n, .35);
+  return c.toDataURL('image/jpeg', quality);
+}
+// renvoie { view, w, h, render(taille, qualité) } ou null si on annule
 async function cropPhoto(src, view){
-  const img = await loadImg(src);
+  const img = await loadImg(src), iw = img.width, ih = img.height, short = Math.min(iw, ih);
   const d = document.createElement('dialog'); d.id = 'crop'; d.setAttribute('aria-label', 'Recadrer la photo');
-  d.innerHTML = '<b>Recadrer</b><p>Glisse et pince pour ajuster</p><canvas width="720" height="720"></canvas><input type="range" min="1" max="5" step="0.01" aria-label="Zoom"><div><button type="button">Annuler</button><button type="button" class="ok">Valider</button></div>';
-  document.body.append(d);
-  const cv = d.querySelector('canvas'), g = cv.getContext('2d'), range = d.querySelector('input');
-  const S = 720, M = 36, D = S - 2 * M, min = D / Math.min(img.width, img.height);
-  let k = min * Math.min(5, Math.max(1, view?.z || 1)), x = S / 2 - (view?.cx ?? img.width / 2) * k, y = S / 2 - (view?.cy ?? img.height / 2) * k;
-  // le cercle reste toujours entièrement couvert par la photo
+  d.innerHTML = '<div class="stage"><canvas aria-label="Photo à cadrer : pince pour zoomer, glisse pour déplacer" tabindex="0"></canvas></div>'
+    + '<footer><button type="button" class="no">Annuler</button><button type="button" class="ok">Enregistrer</button></footer>';
+  // seul cas où un mot est utile : il ne reste que la vignette, on ne peut pas dézoomer plus loin
+  if (short < 400) d.insertAdjacentHTML('afterbegin', '<p>Pour voir toute la photo, choisis-la à nouveau avec « Changer la photo ».</p>');
+  document.body.append(d); d.showModal(); d.querySelector('canvas').focus({ preventScroll: true });
+  const stage = d.querySelector('.stage'), cv = d.querySelector('canvas'), g = cv.getContext('2d');
+  let W = 0, H = 0, D = 0, k = 1, x = 0, y = 0, kmin = 1, kmax = 2, fit = 1;
+  const clampK = n => Math.min(kmax, Math.max(kmin, n));
+  const state = () => ({ z: short * k / D, cx: (W / 2 - x) / k, cy: (H / 2 - y) / k });
   const draw = () => {
-    x = Math.min(M, Math.max(S - M - img.width * k, x)); y = Math.min(M, Math.max(S - M - img.height * k, y));
-    g.clearRect(0, 0, S, S); g.drawImage(img, x, y, img.width * k, img.height * k);
-    g.fillStyle = '#000a'; g.beginPath(); g.rect(0, 0, S, S); g.arc(S / 2, S / 2, D / 2, 2 * Math.PI, 0, true); g.fill();
-    g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(S / 2, S / 2, D / 2, 0, 2 * Math.PI); g.stroke();
-    range.value = k / min;
+    // le cercle reste toujours entièrement couvert par la photo
+    x = Math.min((W - D) / 2, Math.max((W + D) / 2 - iw * k, x));
+    y = Math.min((H - D) / 2, Math.max((H + D) / 2 - ih * k, y));
+    const r = cv.width / W;
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+    g.imageSmoothingQuality = 'high'; g.drawImage(img, x, y, iw * k, ih * k);
+    g.fillStyle = 'rgba(6,8,10,.68)'; g.beginPath(); g.rect(0, 0, W, H); g.arc(W / 2, H / 2, D / 2, 0, 2 * Math.PI, true); g.fill('evenodd');
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(W / 2, H / 2, D / 2 + 1, 0, 2 * Math.PI); g.stroke();
   };
-  const zoom = (n, cx, cy) => { n = Math.min(min * 5, Math.max(min, n)); x = cx - (cx - x) * n / k; y = cy - (cy - y) * n / k; k = n; };
-  const pts = new Map(), at = e => { const r = cv.getBoundingClientRect(), f = S / r.width; return [(e.clientX - r.left) * f, (e.clientY - r.top) * f]; };
-  cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, at(e)); };
+  const place = v => { k = clampK(v.z * D / short); x = W / 2 - v.cx * k; y = H / 2 - v.cy * k; draw(); };
+  const whole = () => ({ z: short * fit / D, cx: iw / 2, cy: ih / 2 });   // la photo entière, centrée
+  const layout = v => {
+    const b = stage.getBoundingClientRect(); if (!b.width || !b.height) return;
+    W = b.width; H = b.height;
+    const dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    fit = Math.min(W / iw, H / ih);
+    const widest = Math.min(W - 32, H - 24, 420);
+    D = Math.max(widest * .45, Math.min(widest, short * fit));
+    kmin = D / short; kmax = Math.max(kmin * 2.5, Math.min(kmin * 8, D / 160));
+    fit = clampK(fit);
+    place(v || whole());
+  };
+  layout(view);
+  const watcher = new ResizeObserver(() => { const b = stage.getBoundingClientRect(); if (Math.abs(b.width - W) > 1 || Math.abs(b.height - H) > 1) layout(W ? state() : view); });
+  watcher.observe(stage);
+  // zoom autour d'un point : ce qui est sous les doigts reste sous les doigts
+  const zoom = (n, cx, cy) => { n = clampK(n); x = cx - (cx - x) * n / k; y = cy - (cy - y) * n / k; k = n; };
+  const pts = new Map(), at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+  cv.onpointerdown = e => { e.preventDefault(); if (pts.size >= 2) return; try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, at(e)); };
   cv.onpointermove = e => {
     const old = pts.get(e.pointerId); if (!old) return;
     const now = at(e), other = [...pts].find(([id]) => id !== e.pointerId)?.[1];
     if (other) {
-      zoom(k * Math.hypot(now[0] - other[0], now[1] - other[1]) / (Math.hypot(old[0] - other[0], old[1] - other[1]) || 1), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
+      const was = Math.hypot(old[0] - other[0], old[1] - other[1]), is = Math.hypot(now[0] - other[0], now[1] - other[1]);
       x += (now[0] - old[0]) / 2; y += (now[1] - old[1]) / 2;
+      if (was > 8 && is > 8) zoom(k * is / was, (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
     } else { x += now[0] - old[0]; y += now[1] - old[1]; }
     pts.set(e.pointerId, now); draw();
   };
-  cv.onpointerup = cv.onpointercancel = e => pts.delete(e.pointerId);
+  cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = e => pts.delete(e.pointerId);
   cv.onwheel = e => { e.preventDefault(); zoom(k * Math.exp(-e.deltaY / 400), ...at(e)); draw(); };
-  range.oninput = () => { zoom(min * range.value, S / 2, S / 2); draw(); };
-  draw(); d.showModal();
+  cv.onkeydown = e => {
+    const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
+    if (step) { x += step[0]; y += step[1]; } else if (e.key === '+' || e.key === '=') zoom(k * 1.1, W / 2, H / 2); else if (e.key === '-') zoom(k / 1.1, W / 2, H / 2); else return;
+    e.preventDefault(); draw();
+  };
+  // Safari : pas de zoom de la page pendant le recadrage
+  for (const t of ['gesturestart', 'gesturechange', 'touchmove']) d.addEventListener(t, e => e.preventDefault(), { passive: false });
+  d.querySelector('.no').onclick = () => d.close('');
+  d.querySelector('.ok').onclick = () => d.close('ok');
   return new Promise(done => {
     d.onclose = () => {
-      d.remove(); if (d.returnValue !== 'ok') return done(null);
-      const c = document.createElement('canvas'); c.width = c.height = 128;
-      const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(img, (M - x) / k, (M - y) / k, D / k, D / k, 0, 0, 128, 128);
-      done({ out: c.toDataURL('image/jpeg', .82), view: { z: k / min, cx: (S / 2 - x) / k, cy: (S / 2 - y) / k } });
+      watcher.disconnect(); d.remove(); if (d.returnValue !== 'ok') return done(null);
+      const v = state();
+      done({ view: v, w: iw, h: ih, render: (max, q) => renderCrop(img, v, max, q) });
     };
-    const [no, ok] = d.querySelectorAll('button');
-    no.onclick = () => d.close(''); ok.onclick = () => d.close('ok');
   });
 }
 </script>
