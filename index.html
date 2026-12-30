@@ -345,6 +345,10 @@ html.petting{overflow:hidden}
 #camnum{position:absolute;top:8px;left:0;right:0;text-align:center;font:700 90px/1 var(--num);text-shadow:0 2px 12px #000}
 #camready{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 26px;border-radius:999px;font:800 26px var(--num);color:#fff;background:linear-gradient(#fff3,#fff1);backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 #fff6,0 8px 24px #0006}
 #camready[hidden]{display:none}
+.hrow{padding:14px 18px;margin-bottom:8px;border-radius:22px;background:var(--group);font-variant-numeric:tabular-nums}
+.hrow b{display:block;font-size:16px}.hrow small{display:block;margin-top:3px;opacity:.6;font-size:13px}
+#camtime{position:absolute;top:106px;left:50%;translate:-50% 0;padding:7px 16px;border-radius:99px;font:700 26px/1 var(--num);font-variant-numeric:tabular-nums;color:#fff9;background:linear-gradient(#ffffff30,#ffffff12);backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 #fff6,0 6px 18px #0005;transition:color .3s,scale .3s cubic-bezier(.3,1.6,.6,1);scale:.94}
+#camtime.on{color:#fff;scale:1}
 #camwhy{position:absolute;bottom:10px;left:10px;right:10px;text-align:center;padding:8px;border-radius:18px;background:#0009}
 #knees{position:absolute;left:16px;right:16px;top:34%;padding:20px;border-radius:28px;text-align:center;font:700 20px/1.3 system-ui;background:#ffffffd9;color:#111;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #fff;animation:petin .35s,shake .5s .35s 2}
 @keyframes shake{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
@@ -498,6 +502,7 @@ html body .chead div .medal,html body .row .medal{opacity:1}
 #msgs .bubble.cert .cbig em{font-size:10px;margin-top:1px}
 #msgs .bubble.cert .cbig{margin:4px 0 0}
 #msgs .bubble.cert .cbig strong{font-size:25px}
+.cnum span{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #msgs .bubble.cert .cnum .medal{width:19px;height:19px;font-size:11px}
 /* lu par · réactions */
 #msgs .bubble{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -898,7 +903,7 @@ html body #certme:active{transform:scale(.97)}
 <div id="cam" hidden role="dialog" aria-label="Pompes certifiées">
   <header><button type="button" class="round" id="camclose" aria-label="Fermer">×</button><b>POMPES CERTIFIÉES</b><span class="round" style="visibility:hidden"></span></header>
   <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camerr" role="alert"></p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Réessayer</button></div>
-  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camwhy"></div><div id="camload" role="status"><i></i>Préparation…</div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
+  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camtime" role="timer" aria-label="Chronomètre">00:00</div><div id="camwhy"></div><div id="camload" role="status"><i></i>Préparation…</div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
     <div class="row"><button type="button" class="big2" id="camend">Terminer</button></div></div>
   <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend">ENVOYER MES POMPES CERTIFIÉES</button><button type="button" class="big2" id="camok">Terminer</button></div>
 </div>
@@ -1115,12 +1120,15 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 <div class="list"><button type="button" class="ios" data-page="pg-add"><em style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></em><span>Ajouter un ami</span></button><button type="button" class="ios" data-page="pg-code"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg></em><span>Inviter un ami</span></button></div>
 <p class="foot">Ton activité est toujours partagée avec tes amis, et ton pseudo apparaît dans la recherche.</p>
 <div id="blocked"></div></div>
+<h3 class="pmh">Mes séances</h3>
+<div class="list"><button type="button" class="ios" data-page="pg-hist" id="histrow"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg></em><span>Historique des pompes certifiées</span></button></div>
 <h3 class="pmh">Réglages</h3>
 <div class="list"><button type="button" class="ios" data-page="pg-notif"><em style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/></svg></em><span>Notifications</span></button><button type="button" class="ios" data-page="pg-theme"><em style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18"/></svg></em><span>Apparence</span></button></div>
 <button type="button" id="logout">Se déconnecter</button>
 </div>
 <div class="pg" id="pg-add" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Ajouter un ami</b></header><form id="searchform"><input type="text" id="search" maxlength="30" autocomplete="off" enterkeyhint="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo"><button type="submit" class="soft">Rechercher</button></form><div id="results"></div><form id="codeform"><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Code reçu d'un ami" aria-label="Code reçu d'un ami"><button type="submit" class="soft">Ajouter</button></form></div>
 <div class="pg" id="pg-code" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Inviter un ami</b></header><p id="mycode"></p><p class="foot" id="codehint"></p><button type="button" class="main" id="enable">Activer le partage</button><button type="button" class="main" id="invite">Envoyer une invitation</button><button type="button" class="soft" id="copy">Copier mon code</button></div>
+<div class="pg" id="pg-hist" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Historique</b></header><div id="histlist"></div></div>
 <div class="pg" id="pg-notif" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Notifications</b></header><div class="pmgroup"><button type="button" class="pmrow" role="switch" id="pmall"><span>Recevoir les notifications</span><i></i></button></div><small id="pmnote"></small><h2>Me prévenir pour</h2><div class="pmgroup" id="pmkinds"></div><small id="pmsrv"></small></div>
 <div class="pg" id="pg-theme" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Apparence</b></header><div class="pmgroup" id="pmtheme" role="radiogroup" aria-label="Thème">
     <button type="button" role="radio" data-t="light"><i>☀︎</i>Clair</button><button type="button" role="radio" data-t="dark"><i>☾</i>Sombre</button><button type="button" role="radio" data-t="auto"><i>◐</i>Auto</button>
@@ -1533,7 +1541,7 @@ window.pompes = {
   iso, dayNumber, validated, doneFor, MAX, START, buildCalendar, paintCells,
   entries: () => entries,
   total: () => sum(counted(entries, iso())),
-  add(id, n){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now() }; save(); },
+  add(id, n, dur){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now(), ...(dur ? { s: dur } : {}) }; save(); },
   merge(remote){ const next = merge(entries, remote); if (JSON.stringify(next) !== JSON.stringify(entries)) { entries = next; writeLocal(); render(); } },
   replace(next){ entries = next; writeLocal(); render(); }
 };
@@ -3639,12 +3647,12 @@ function watchMessages(){
     v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => { v.recent = snap.docs.map(readMsg); paintNotifs(); }, () => {}));
     v.stops.push(fs.onSnapshot(fs.query(sub(id, 'days'), fs.orderBy('day', 'desc'), fs.limit(900)), snap => { v.marks = snap.docs.map(d => d.data()); paintRooms(); }, () => {}));
     watchCar(id, v);
-    v.stops.push(fs.onSnapshot(sub(id, 'restores'), snap => { v.restores = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); }, () => {}));
+    v.stops.push(fs.onSnapshot(sub(id, 'restores'), snap => { v.restores = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); }, () => {}));
   }
   paintUnread(); paintRooms();
 }
 function watchCar(id, v){
-  v.stops.push(fs.onSnapshot(sub(id, 'certs'), snap => { v.certs = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); if (chatWith === id) markCerts(); }, () => {}));
+  v.stops.push(fs.onSnapshot(sub(id, 'certs'), snap => { v.certs = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); if (chatWith === id) markCerts(); }, () => {}));
   v.stops.push(fs.onSnapshot(fs.doc(db, ...pathOf(id), 'car', 'main'), snap => { v.brand = snap.exists() ? snap.data().brand : null; paintRooms(); }, () => {}));
 }
 const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || []).map(c => [c.id, c])), box = document.getElementById('msgs'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -4334,7 +4342,7 @@ function paintFire(){
   block('JOURS DE GRÂCE', el('p', '', st.used + ' utilisé' + (st.used > 1 ? 's' : '') + ' · ' + (3 - st.used) + ' restant' + (3 - st.used > 1 ? 's' : '')), el('p', 'hint', 'Série : ' + st.series + ' j · record ' + st.best + ' j · remise à zéro le ' + next.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
   const log = [...(lastMsg.get(id)?.certs || [])].sort((a, b) => b.ms - a.ms).slice(0, 15);
   if (st.events.length) block('PALIERS', ...[...st.events].reverse().slice(0, 12).map(e => el('p', 'hint', (e.down ? 'Retour au palier ' : 'Palier débloqué : ') + e.tier + ' · ' + dayText(e.day))));
-  block('HISTORIQUE', ...(log.length ? log.map(c => el('p', 'hint', who(c.uid) + ' : ' + c.n + ' pompes, ' + dayText(c.day))) : [el('p', 'hint', 'Aucune séance certifiée pour l’instant.')]));
+  block('HISTORIQUE', ...(log.length ? log.map(c => el('p', 'hint', who(c.uid) + ' : ' + c.n + ' pompes' + shownDur(c) + ', ' + dayText(c.day))) : [el('p', 'hint', 'Aucune séance certifiée pour l’instant.')]));
 }
 $c('cclose').onclick = closeFire;
 document.addEventListener('visibilitychange', () => { if (document.hidden) fireView?.stop(); else if (fireRoom) fireView?.start(); });
@@ -4428,7 +4436,34 @@ function repCounter(){
     }
     return s;
   };
-  s.restart = () => { s.phase = 'wait'; top = low = null; };
+  // Chrono : départ confirmé de la 1re pompe, daté au début du mouvement. Ne change rien au comptage.
+  s.startAt = null;
+  let hist = [], strong = [];
+  const onset = i => { while (i > 0 && (hist[i].drop > .04 || hist[i].bend > 7)) i--; return hist[i].ms; };
+  const core = s.push;
+  s.push = (lm, ms, aspect, world) => {
+    core(lm, ms, aspect, world);
+    if (!s.go) return s;
+    if (s.count) {   // pompe comptée avant confirmation (très rapide) : on date quand même son début
+      if (s.startAt == null && hist.length) s.startAt = onset(hist.reduce((m, x, i) => x.drop > hist[m].drop ? i : m, 0));
+      hist = []; return s;
+    }
+    if (!s.ok || s.phase === 'wait' || !top) { strong = []; return s; }
+    hist = hist.filter(x => ms - x.ms < 6000);
+    const x = { ms, ang, hgt, sho };
+    hist.push(x);
+    const A = Math.max(...hist.map(v => v.ang)), H = Math.max(...hist.map(v => v.hgt)), S = Math.min(...hist.map(v => v.sho));
+    x.bend = A - ang; x.drop = (H - hgt) / H; x.move = (sho - S) / H;
+    // les poignets sont des appuis : ils doivent rester en place
+    const planted = Object.entries(top.wr).every(([i, w]) => !lm?.[+i + 4] || Math.hypot(lm[+i + 4].x * (aspect ?? .75) - w[0], lm[+i + 4].y - w[1]) < arm * .25);
+    if (x.bend >= 28 && x.drop >= .2 && x.move >= .15 && planted && bad === 0) strong.push(ms); else strong = [];
+    if (s.startAt == null && strong.length >= 4 && ms - strong[0] >= 140) {
+      const t = onset(hist.length - 1);
+      if (ms - t >= 220) s.startAt = t;   // un saut instantané des points n'est pas un mouvement
+    } else if (s.startAt != null && x.drop < .06 && x.bend < 10) s.startAt = null;   // remonté sans pompe : faux départ annulé
+    return s;
+  };
+  s.restart = () => { s.phase = 'wait'; top = low = null; hist = []; strong = []; if (!s.count) s.startAt = null; };
   return s;
 }
 
@@ -4440,7 +4475,7 @@ async function loadDetector(){
   return lib.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1 });
 }
 function openCam(room){
-  Object.assign(cam, { room, started: false, readySince: null, run: false, spent: 0, counter: repCounter(), result: null, last: -1 });
+  Object.assign(cam, { room, started: false, readySince: null, run: false, spent: 0, counter: repCounter(), t0: null, result: null, last: -1 });
   cq('cam').hidden = false; document.documentElement.classList.add('petting');
   cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true; cq('camdenied').hidden = true;
   cq('camwhere').textContent = room ? 'Pour : ' + roomName(room) : 'Pour ton suivi personnel';
@@ -4458,6 +4493,7 @@ function camPanel(msg, denied){
 async function startCam(){
   stopCam(); const run = cam.run_id = (cam.run_id || 0) + 1, stale = () => run !== cam.run_id;
   cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camload').hidden = false; cq('camready').hidden = true; cq('knees').hidden = true;
+  cam.t0 = null; cam.spent = 0; paintClock(0);
   cq('camnum').textContent = ''; cq('camwhy').textContent = 'Téléphone au sol, sur ton côté, à environ 2 m.'; cq('camend').disabled = true;
   cq('camdraw').width = cq('camdraw').width;
   try {
@@ -4477,8 +4513,17 @@ async function startCam(){
     else camPanel('La détection n’a pas pu démarrer. Vérifie ta connexion.');
   }
 }
-function resume(){ cam.run = true; cam.start = performance.now(); cam.counter.restart(); }
-function pause(){ if (!cam.run) return; cam.run = false; cam.spent += performance.now() - cam.start; cq('knees').hidden = true; }
+const chronoMs = now => cam.spent + (cam.run && cam.t0 != null ? now - cam.t0 : 0);
+const shownDur = c => c.dur > 0 && !String(c.id).endsWith('-r') ? ' en ' + durText(c.dur) : '';
+const clock = sec => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+const durText = sec => sec < 60 ? sec + ' s' : Math.floor(sec / 60) + ' min ' + String(sec % 60).padStart(2, '0') + ' s';
+function paintClock(now){
+  const e = cq('camtime'), t = clock(Math.floor(chronoMs(now) / 1000));
+  if (e.textContent !== t) e.textContent = t;
+  e.classList.toggle('on', cam.t0 != null);
+}
+function resume(){ cam.run = true; if (cam.t0 != null) cam.t0 = performance.now(); cam.counter.restart(); }
+function pause(){ if (!cam.run) return; cam.spent = chronoMs(performance.now()); cam.run = false; cq('knees').hidden = true; }
 function loop(){
   cam.raf = requestAnimationFrame(loop);
   const video = cq('camvideo'); if (!cam.run || !cam.detector || video.currentTime === cam.last && !window.__detector) return;
@@ -4494,17 +4539,20 @@ function loop(){
     if (s.ready) { cam.readySince ??= now; }
     else cam.readySince = null;
     const held = cam.readySince && now - cam.readySince > 600;
-    if (held) { cam.started = true; cam.counter.go = true; cam.counter.count = 0; cam.counter.restart(); cam.start = now; cam.spent = 0; cq('camready').hidden = true; }
+    if (held) { cam.started = true; cam.counter.go = true; cam.counter.count = 0; cam.counter.restart(); cam.t0 = null; cam.spent = 0; cq('camready').hidden = true; }
     else { cq('camnum').textContent = ''; cq('camready').hidden = !s.ready; cq('camwhy').textContent = s.ready ? 'Restez en position.' : (s.issue || 'Mettez-vous en position de pompe, bras tendus.'); cq('knees').hidden = true; return; }
   }
+  if (s.startAt == null) { if (!s.count) cam.t0 = null; }
+  else cam.t0 ??= s.startAt;
+  paintClock(now);
   cq('camnum').textContent = s.count; cq('camwhy').textContent = s.why || (s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
 }
 function finishCam(){
-  pause(); const n = Math.min(200, cam.counter.count), dur = Math.max(n, Math.round(cam.spent / 1000)), now = new Date();
+  pause(); const n = Math.min(200, cam.counter.count), dur = Math.max(n, Math.floor(cam.spent / 1000)), now = new Date();
   stopCam(); cq('camlive').hidden = true;
   if (!n) { camPanel(); return say('Aucune pompe complète détectée.'); }
   cam.result = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n, dur };
-  P.add(cam.result.id, n);                                   // une seule fois dans le suivi personnel
+  P.add(cam.result.id, n, dur);                                   // une seule fois dans le suivi personnel
   cq('camdone').hidden = false; cq('camcount').textContent = n;
   cq('camwhen').textContent = 'Durée ' + Math.floor(dur / 60) + ' min ' + dur % 60 + ' s · ' + now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   cq('camnote').textContent = 'Ajouté à ton suivi personnel.' + (user ? '' : ' Connecte-toi dans « Amis » avant la séance pour pouvoir l’envoyer.');
@@ -4517,7 +4565,10 @@ cq('camok').onclick = closeCam;
 cq('camsend').onclick = () => openGive(cam.result?.id, cam.room);
 cq('certbtn').onclick = () => openCam(chatWith);
 cq('certme').onclick = () => openCam(null);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+  else if (cam.stream && cam.started && !cam.run) { cq('camvideo').play().catch(() => {}); resume(); }
+});
 window.__cert = { repCounter };
 // ───── Distribution des pompes certifiées : une séance, des parts par discussion ─────
 // Registre certs/{séance} : n certifiées, sent déjà distribuées. Chaque part = une transaction, identifiant fixe (jamais deux fois).
@@ -4537,6 +4588,18 @@ function splitEven(total, keys, turn){
   return out;
 }
 
+// historique personnel : toujours avec le temps, même pour les séances réparties
+function paintHist(){
+  const all = new Map(Object.entries(window.pompes.entries()).filter(([id, e]) => id[0] === 'c' && e.n > 0).map(([id, e]) => [id, { n: e.n, dur: e.s, ms: e.t }]));
+  if (user) for (const c of ledger) all.set(c.id, c);
+  const box = gq('histlist'), list = [...all.values()].sort((a, b) => b.ms - a.ms);
+  box.textContent = '';
+  if (!list.length) return box.append(el('p', 'foot', 'Ta première séance certifiée apparaîtra ici.'));
+  for (const c of list) { const row = el('div', 'hrow');
+    row.append(el('b', '', fmtN(c.n) + (c.n > 1 ? ' pompes certifiées' : ' pompe certifiée') + (c.dur > 0 ? ' en ' + durText(c.dur) : '')), el('small', '', new Date(c.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + new Date(c.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
+    box.append(row); }
+}
+gq('histrow').addEventListener('click', paintHist);
 // enregistre la séance au serveur ; reste sur le téléphone tant que ce n'est pas confirmé
 function register(s){
   if (!user) return;
@@ -4712,7 +4775,7 @@ function sendNow(){
   if (!c || giving || lsGet(planKey(), null) || !spent() || spent() > restOf(c)) return;
   document.activeElement?.blur();
   const lot = newId('e'), parts = [...give.sel].filter(k => give.qty[k] > 0).sort((a, b) => noFlame(a) - noFlame(b));
-  lsSet(planKey(), { sid: c.id, parts: parts.map(k => ({ room: k, n: give.qty[k], lot, done: false })) });
+  lsSet(planKey(), { sid: c.id, parts: parts.map(k => ({ room: k, n: give.qty[k], lot: give.qty[k] < c.n ? lot + '-r' : lot, done: false })) });
   lsSet('pompesTour', turn() + 1); give.step = 'retry'; give.sending = true; give.error = ''; paintGive();
   registerPending(); Promise.resolve(registering).then(runPlan);
 }
@@ -4782,8 +4845,8 @@ function certCard(bubble, c){
   const name = mineSent ? 'Toi' : data?.name || groupOf(id)?.names?.[c.uid] || 'Membre', time = bubble.querySelector('small');
   const head = el('div', 'chead'), who = el('div'); who.append(el('b', '', name), el('span', '', 'Certification · séance du ' + new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
   head.append(avatar(data || { name }), who);
-  const big = el('div', 'cbig'); const num = el('div', 'cnum'); num.dataset.who = c.uid; num.append(el('strong', '', fmtN(c.n)));
-  big.append(num, el('em', '', c.n > 1 ? 'POMPES CERTIFIÉES' : 'POMPE CERTIFIÉE'));
+  const big = el('div', 'cbig'); const num = el('div', 'cnum'); num.dataset.who = c.uid; num.append(el('strong', '', fmtN(c.n)), el('span', '', (c.n > 1 ? 'pompes' : 'pompe') + shownDur(c)));
+  big.append(num);
   bubble.textContent = ''; bubble.append(head, big); if (time) bubble.append(time); bubble.dataset.card = '1';
 }
 // ───── Notifications dans l'application : calculées depuis les messages et demandes ─────
@@ -5065,7 +5128,7 @@ function pushStart(u){
   paintMe();
   if (!u) return;
   rows.clear(); heads.clear(); nq('nlist').textContent = ''; painted = false; ncLoad();
-  checkPush(true); follow();
+  checkPush(true); follow(); presence();
 }
 
 // ───── Menu profil : photo ou lettre, choix des notifications ─────
@@ -5153,11 +5216,21 @@ const ackPrefs = out => { if (out?.prefs) try { localStorage.setItem('pompesPush
 
 // ───── Notifications push : l'état affiché vient toujours d'iOS et de l'abonnement réel, jamais d'une simple préférence ─────
 async function callPush(data){
-  const r = await fetch(PUSH, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await user.getIdToken(), ...data }) });
+  const r = await fetch(PUSH, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await user.getIdToken(), ...data }) });
   const out = await r.json(); if (!r.ok) throw new Error(out.error); return out;
 }
 // appelé après chaque envoi réussi ; une erreur réseau est retentée une fois
 function pushEvent(event){ if (PUSH.startsWith('https')) callPush({ event }).catch(() => setTimeout(() => callPush({ event }).catch(e => console.warn('push', e)), 3000)); }
+
+// signale au serveur que l'appli est à l'écran sur ce téléphone : pas de push pendant ce temps
+function presence(on = document.visibilityState === 'visible'){
+  const endpoint = user && pushSaved()?.endpoint;
+  if (endpoint) callPush({ presence: { endpoint, on } }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => presence());
+addEventListener('pagehide', () => presence(false));
+addEventListener('pageshow', () => presence());
+setInterval(() => { if (!document.hidden) presence(true); }, 240000);
 
 // '' (vérification) · unsupported · ask · denied · lost · error · on
 let push = '', pushWhy = '', pushBusy = null;
@@ -5210,7 +5283,7 @@ function checkPush(register = false){
       if (statuses?.[0] >= 300) throw new Error('refus ' + statuses[0]);
       if (user?.uid !== uid) return;
       try { localStorage.setItem(pushKey(), JSON.stringify({ endpoint: sub.endpoint, at: Date.now() })); } catch {}
-      setPush('on');
+      setPush('on'); presence();
     } catch (e) {
       console.warn('push', e); pushWhy = String(e?.message || e).slice(0, 120);
       // déjà enregistré et abonnement intact : une panne réseau ne redemande rien
@@ -5269,7 +5342,7 @@ function banner(to, name, text, face){
   b.replaceChildren(avatar(face || { name }), t, el('i', '', '›'));
   b.onclick = () => { b.classList.remove('show'); goTo(to); };
   void b.offsetWidth; b.classList.add('show');
-  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 6000);
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 5000);
 }
 // fait défiler jusqu'à la certification touchée dans la notification
 function showCert(room, mid, tries = 0){
@@ -5643,5 +5716,32 @@ async function cropPhoto(src, view){
 }
 </script>
 <script>document.getElementById('certbtn').addEventListener('transitionend', e => { if (e.propertyName === 'width') document.getElementById('text').dispatchEvent(new Event('input', { bubbles: true })); });</script>
+<style>
+/* ── Séance caméra immersive : la caméra prend tout l’écran, sans logo ni notifications ── */
+#cam:has(#camlive:not([hidden])){z-index:61;padding:0;overflow:hidden;background:#000}
+#cam:has(#camlive:not([hidden])) header{position:absolute;z-index:2;left:14px;top:calc(env(safe-area-inset-top) + 10px);pointer-events:none}
+#cam:has(#camlive:not([hidden])) header :is(b,span){display:none}
+#cam:has(#camlive:not([hidden])) header .round{pointer-events:auto;width:44px;height:44px;border:1px solid #ffffff38;background:#1c1c1e66;box-shadow:inset 0 1px 0 #ffffff40;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+#cam:has(#camlive:not([hidden])) #camlive{position:absolute;inset:0;margin:0;gap:0}
+#cam:has(#camlive:not([hidden])) #camstage{min-height:0;border-radius:0;animation:camin .45s cubic-bezier(.2,.8,.2,1)}
+#cam:has(#camlive:not([hidden])) :is(#camvideo,#camdraw){top:50%;height:min(100%,165vw);translate:0 -50%;object-fit:cover}
+#cam:has(#camlive:not([hidden])) #camnum{top:calc(env(safe-area-inset-top) + 6px);text-shadow:0 2px 18px #000a}
+#cam:has(#camlive:not([hidden])) #camtime{top:calc(env(safe-area-inset-top) + 102px)}
+#cam:has(#camlive:not([hidden])) #camwhy{left:50%;right:auto;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);bottom:calc(env(safe-area-inset-bottom) + 112px);padding:9px 16px;border-radius:99px;font-size:15px;background:#1c1c1e80;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+#cam:has(#camlive:not([hidden])) #camlive .row{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 14px);margin:0}
+#cam:has(#camlive:not([hidden])) #camend{height:56px;margin:0;border:1px solid #ffffff59;background:linear-gradient(#ffffff40,#ffffff1f);color:#fff;font-size:17px;box-shadow:inset 0 1px 0 #ffffff66,0 10px 30px #0006;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);transition:scale .2s cubic-bezier(.3,1.6,.6,1)}
+#cam:has(#camlive:not([hidden])) #camend:active{scale:.96}
+@keyframes camin{from{opacity:0;scale:.94}}
+@media (orientation:landscape){#cam:has(#camlive:not([hidden])) :is(#camvideo,#camdraw){height:100%;object-fit:contain}}
+@media (prefers-reduced-motion:reduce){#cam:has(#camlive:not([hidden])) #camstage{animation:none}}
+</style>
+<style>
+/* ── Petite bulle dans l'application : couleurs inversées, discrète ── */
+html body #inapp{left:16px;right:16px;margin:0 auto;width:fit-content;max-width:calc(100% - 32px);min-height:0;gap:10px;padding:7px 16px 7px 7px;border:0;border-radius:99px;background:var(--ink);color:var(--bg);box-shadow:0 10px 28px #0004;transition:transform .45s cubic-bezier(.3,1.35,.5,1),visibility .45s}
+html body #inapp .ava{width:34px;height:34px}
+html body #inapp b{font-size:14px}html body #inapp small{font-size:12.5px;color:inherit;opacity:.75;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html body #inapp>span:nth-child(2){min-width:0;text-align:left}html body #inapp i{display:none}
+@media (prefers-reduced-motion:reduce){html body #inapp{transition:none}}
+</style>
 </body>
 </html>

@@ -1,11 +1,19 @@
-// chaque push affiche une notification, que l'application soit ouverte ou non
+// notifications push
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data?.json() || {}; } catch {}   // un envoi illisible affiche quand même une notification
   // même tag : la nouvelle remplace l'ancienne, mais le téléphone prévient à nouveau
-  e.waitUntil(self.registration.showNotification(d.title || 'Pompes 2027', { body: d.body, tag: d.tag, renotify: !!d.tag, data: { go: d.go } }));
+  // Appli à l'écran : la bulle intégrée suffit. Exception Apple : iOS retire l'autorisation si un push n'affiche rien.
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && !/Chrome|Firefox/.test(navigator.userAgent));
+  e.waitUntil((async () => {
+    if (!apple) {
+      const l = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (l.some(c => c.url.startsWith(self.registration.scope) && c.visibilityState === 'visible')) return;
+    }
+    return self.registration.showNotification(d.title || 'Pompes 2027', { body: d.body, tag: d.tag, renotify: !!d.tag, data: { go: d.go } });
+  })());
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
