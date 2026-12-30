@@ -4345,15 +4345,43 @@ async function invLanding(){
   try { if (!localStorage.getItem('invVu_' + invSlug)) { await fs.updateDoc(fs.doc(db, 'invitePublic', invSlug), { opens: fs.increment(1) }); localStorage.setItem('invVu_' + invSlug, 1); } } catch {}
   if (auth.currentUser) return;
   const d = invSheet('land'), ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua);
-  const logo = new Image(); logo.className = 'ilogo'; logo.alt = 'Challenge pompes 2027'; logo.src = document.querySelector('link[rel=apple-touch-icon],link[rel=icon]')?.href || shot(1, 0);
-  const pets = el('div', 'ipets'); for (let t = 0; t < 4 && LOOKS[t]; t++) { const f = el('figure'); f.append(fireThumb(t, 0), el('figcaption', '', LOOKS[t][0])); pets.append(f); }
-  const list = el('ul'); for (const t of ['Des pompes certifiées par la caméra, analysées sur ton téléphone', 'Des défis et une flamme collective entre amis', 'Une messagerie avec messages vocaux', 'Des compagnons 3D qui évoluent avec toi']) list.append(el('li', '', t));
-  d.append(logo, el('h2', '', 'Challenge pompes 2027'), el('p', '', p.name + ' t’invite à relever le défi.'), pets, list);
-  if (/Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua)) d.append(el('p', 'iwarn', 'Pour garder ton inscription, ouvre d’abord cette page dans ' + (ios ? 'Safari' : 'ton navigateur') + ' (menu « … »).'), btn('soft', 'Copier le lien', () => invCopy(invUrl(invSlug))));
-  d.append(btn('main', 'REJOINDRE L’APPLICATION', () => { d.close(); show('amis'); setTimeout(() => $('pseudo').focus(), 300); }));
-  d.append(el('p', 'hint', ios ? 'Crée d’abord ton compte. Ensuite, dans Safari : Partager → « Sur l’écran d’accueil ».' : 'Aucun téléchargement sur une boutique : l’application s’ouvre dans le navigateur.'));
-  if (invPrompt) d.append(btn('soft', 'Installer l’application', () => invPrompt.prompt()));
-  d.showModal();
+  const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua);
+  const hero = el('figure', 'ihero'), cv = document.createElement('canvas'); cv.setAttribute('aria-label', 'Boule de feu légendaire en 3D'); cv.setAttribute('role', 'img');
+  hero.append(cv, el('figcaption', '', 'COMPAGNON LÉGENDAIRE'));
+  const list = el('ul');
+  for (const [ico, title, text] of [
+    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées', 'Valide tes pompes grâce à la reconnaissance par caméra et suis tes progrès.'],
+    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Ton compagnon évolutif', 'Fais évoluer ton compagnon et découvre ses interactions et ses animations.'],
+    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Tes amis et tes groupes', 'Retrouve tes amis, crée des groupes et partage tes progrès.'],
+    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Tes séries et tes défis', 'Suis ta régularité et avance avec les autres.']]) {
+    const li = el('li'), t = el('div'); li.innerHTML = '<i>' + invIco(ico) + '</i>'; t.append(el('b', '', title), el('span', '', text)); li.append(t); list.append(li); }
+  const join = el('section', 'ijoin');
+  if (inApp) join.append(el('p', 'iwarn', 'Pour garder ton inscription, ouvre d’abord cette page dans ' + (ios ? 'Safari' : 'ton navigateur') + ' (menu « … »).'), btn('soft', 'Copier le lien', () => invCopy(invUrl(invSlug))));
+  join.append(btn('main', 'Rejoindre l’application', () => { d.close(); show('amis'); setTimeout(() => $('pseudo').focus(), 300); }));
+  const how = el('section', 'ihow'), steps = el('ol');
+  for (const t of ios ? ['Dans Safari, touche le bouton Partager.', 'Choisis « Sur l’écran d’accueil ».']
+    : ['Dans Chrome, ouvre le menu ⋮.', 'Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».']) steps.append(el('li', '', t));
+  how.append(el('h3', '', ios ? 'Sur ton écran d’accueil · iPhone' : 'Sur ton écran d’accueil · Android'), steps);
+  const offer = () => { if (!ios && invPrompt && !how.querySelector('button')) how.append(btn('soft', 'Installer l’application', () => invPrompt.prompt())); };
+  offer(); addEventListener('beforeinstallprompt', offer);
+  d.append(el('p', 'iby', p.name + ' t’invite'), el('h1', '', 'Une pompe de plus, chaque jour.'), el('p', 'ilead', 'Certifie tes progrès, fais évoluer ton compagnon et relève des défis avec tes amis.'), hero, list, join, how);
+  d.showModal(); d.scrollTop = 0;
+  // présentation seule : rien n'est attribué ni débloqué
+  let raf = 0, last = 0;
+  d.addEventListener('close', () => { cancelAnimationFrame(raf); cv.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); removeEventListener('beforeinstallprompt', offer); });
+  setTimeout(() => {
+    if (!d.open) return;
+    let draw = null; try { draw = rig(cv); } catch {}
+    if (!draw) { const img = new Image(); img.src = shot(6, 24); img.alt = 'Boule de feu légendaire'; return cv.replaceWith(img); }   // sans 3D : image fixe
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const loop = now => {
+      raf = requestAnimationFrame(loop); if (now - last < 32) return; last = now;
+      const size = Math.round(Math.min(720, cv.clientWidth && cv.clientHeight ? Math.min(cv.clientWidth, cv.clientHeight) * Math.min(2, devicePixelRatio || 1) : 0));
+      if (!size) return; if (cv.width !== size) cv.width = cv.height = size;
+      draw(6, 24, calm ? -.18 : Math.sin(now / 2600) * .32, .04, calm ? 1.3 : now / 1000 % 600, 1);
+    };
+    raf = requestAnimationFrame(loop);
+  }, 60);
 }
 async function invPropose(){
   const c = invCtx(); if (!c || !user || !profile || invAsking) return;
@@ -4419,17 +4447,6 @@ async function invOpen(){
       const url = invUrl(s), msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
       try { msg.value = localStorage.getItem('invMsg') || ''; } catch {}
       msg.value ||= 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => { try { localStorage.setItem('invMsg', msg.value); } catch {} };
-      const copy = (text, done) => navigator.clipboard?.writeText(text).then(() => tell(done), () => prompt('Copie ce lien :', text)) ?? prompt('Copie ce lien :', text);
-      const qr = el('div', 'iqr'); qr.hidden = true;
-      const draw = () => { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 16, scalable: true }); };
-      const qrb = btn('soft', 'QR code', () => {
-        qr.hidden = !qr.hidden; qrb.setAttribute('aria-expanded', String(!qr.hidden));
-        if (qr.hidden || qr.firstChild || qr.dataset.load) return;
-        if (window.qrcode) return draw();
-        qr.dataset.load = 1; const j = el('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; j.onload = () => { delete qr.dataset.load; draw(); }; j.onerror = () => { delete qr.dataset.load; qrb.setAttribute('aria-expanded', 'false'); j.remove(); qr.hidden = true; tell('QR code indisponible hors connexion.'); }; document.head.append(j);
-      });
-      qrb.setAttribute('aria-expanded', 'false');
-      const pair = el('div', 'ipair'); pair.append(btn('soft', 'Copier le lien', () => copy(url, 'Lien copié ✓')), qrb);
       const stats = el('div', 'istats'), who = el('div', 'iwho'); who.hidden = true;
       const came = snap ? snap.docs.map(x => ({ id: x.id, ...x.data() })).sort((x, y) => (y.at?.seconds || 0) - (x.at?.seconds || 0)) : null;
       const tile = (node, ico, val, label) => { node.innerHTML = '<i>' + invIco(ico) + '</i>'; node.append(el('b', '', val), el('span', '', label)); return node; };
@@ -4438,16 +4455,29 @@ async function invOpen(){
       const joined = tile(btn('', '', () => { if (!came) return tell('Liste indisponible pour l’instant.'); who.hidden = !who.hidden; joined.setAttribute('aria-expanded', String(!who.hidden)); if (!who.hidden) invWho(who, came); }), 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 11l2 2 4-4', came ? fmtN(n) : '–', n > 1 ? 'Inscrits' : 'Inscrit');
       joined.setAttribute('aria-expanded', 'false');
       stats.append(opens, joined);
+      const share = say2 => () => navigator.share ? navigator.share({ text: msg.value, url }).catch(() => {}) : copy(msg.value + ' ' + url, 'Invitation copiée ✓', say2);
+      const copy = (text, done, say2) => navigator.clipboard?.writeText(text).then(() => say2(done), () => prompt('Copie ce lien :', text)) ?? prompt('Copie ce lien :', text);
       const manage = btn('imanage', '', () => {
+        const note2 = el('p', 'inote'); note2.setAttribute('role', 'status'); const tell2 = t => { note2.textContent = t; };
         const run = (fn, fail) => async () => { c.close(); try { await fn(); } catch { tell(fail); } };
         const opt = (cls, ico, title, sub, fn) => { const x = btn('iopt ' + cls, '', fn); x.innerHTML = '<i>' + invIco(ico) + '</i>'; const t = el('span'); t.append(el('b', '', title), el('small', '', sub)); x.append(t); return x; };
-        const c = gsheet('Gérer le lien',
+        const qr = el('div', 'iqr'); qr.hidden = true;
+        const draw = () => { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 16, scalable: true }); };
+        const qrb = btn('soft', 'QR code', () => {
+          qr.hidden = !qr.hidden; qrb.setAttribute('aria-expanded', String(!qr.hidden));
+          if (qr.hidden || qr.firstChild || qr.dataset.load) return;
+          if (window.qrcode) return draw();
+          qr.dataset.load = 1; const j = el('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; j.onload = () => { delete qr.dataset.load; draw(); }; j.onerror = () => { delete qr.dataset.load; qrb.setAttribute('aria-expanded', 'false'); j.remove(); qr.hidden = true; tell2('QR code indisponible hors connexion.'); }; document.head.append(j);
+        });
+        qrb.setAttribute('aria-expanded', 'false');
+        const pair = el('div', 'ipair'); pair.append(btn('soft', 'Copier', () => copy(url, 'Lien copié ✓', tell2)), qrb);
+        const c = gsheet('Gérer mon lien', el('p', 'istate', 'Lien actif'), el('p', 'ilink', url), btn('main', 'Partager le lien', share(tell2)), pair, qr, note2,
           opt('', 'M20 11a8 8 0 10-2.3 6.6M20 4v7h-7', 'Nouveau lien', 'Révoque l’actuel et en crée un autre', run(async () => { await create(); await off(s).finally(() => paint('Nouveau lien prêt ✓')); }, 'L’opération a échoué. Réessaie.')),
           opt('idanger', 'M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', 'Désactiver le lien', 'Plus personne ne pourra l’utiliser', run(async () => { await off(s); await paint(); }, 'Désactivation impossible. Réessaie.')));
         c.classList.add('ilinkmenu'); c.querySelector('.gcancel').remove(); c.prepend(invGrab(c));
       });
-      manage.innerHTML = invIco('M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4') + '<span>Gérer le lien</span>';
-      box.append(el('p', 'ilink', url), msg, btn('main', 'Partager', () => navigator.share ? navigator.share({ text: msg.value, url }).catch(() => {}) : copy(msg.value + ' ' + url, 'Invitation copiée ✓')), pair, qr, status, stats, who, manage);
+      manage.innerHTML = invIco('M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4') + '<span>Gérer mon lien</span>';
+      box.append(el('p', 'ilead', 'Ton message'), msg, btn('main', 'Partager l’invitation', share(tell)), status, stats, who, manage);
     } catch {
       box.textContent = ''; box.append(el('p', 'hint', 'Chargement impossible. Vérifie ta connexion et les règles Firebase.'), btn('soft', 'Réessayer', () => paint()));
     }
@@ -8368,6 +8398,45 @@ html body dialog.gsheet button.iopt{display:flex;align-items:center;gap:12px;min
 html body dialog.gsheet button.idanger i{background:#ff3b3022;color:#ff3b30}
 @media (prefers-reduced-motion:reduce){dialog.inv.ilinkmenu[open],dialog.inv.mine[open]{animation:none}}
 @media (prefers-reduced-transparency:reduce){html body dialog.inv.mine{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
+<style>
+/* Invitations : verre, air et hiérarchie */
+html body dialog.inv.mine.mine,html body dialog.inv.ilinkmenu.ilinkmenu{padding:4px 20px 24px;border-radius:34px;background:color-mix(in srgb,var(--card) 86%,transparent);-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);box-shadow:inset 0 1px 0 var(--edge),0 24px 60px -20px #000a}
+.inv.mine.mine h3,.inv.ilinkmenu.ilinkmenu h3{margin:10px 0 22px;text-align:center;font:700 24px system-ui}
+.inv.mine .ilead{margin:0 4px 8px;color:var(--mute);font:600 13px system-ui}
+.inv.mine.mine textarea{margin:0 0 6px;text-align:left}
+.inv.mine.mine .istats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+html body dialog.inv.mine.mine button.imanage{display:flex;align-items:center;gap:12px;min-height:58px;margin-top:22px;padding:0 20px;border:1px solid var(--line);border-radius:22px}
+.imanage svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.imanage::after{content:'›';margin-left:auto;color:var(--mute);font-size:24px}
+.inv.ilinkmenu .istate{margin:0 0 10px;text-align:center;color:var(--ok);font:600 14px system-ui}
+.istate::before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:currentColor}
+.inv.ilinkmenu .ilink{margin:0 0 14px;padding:12px 16px;border-radius:18px;background:var(--off);color:var(--mute);font:500 12px/1.5 ui-monospace,monospace;text-align:center}
+.inv.ilinkmenu .ipair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inv.ilinkmenu .inote{min-height:20px;text-align:center}
+.inv.ilinkmenu .iqr svg{display:block;width:100%;max-width:240px;margin:12px auto;border-radius:18px;background:#fff}
+html body dialog.inv button{-webkit-tap-highlight-color:transparent;transition:scale .25s cubic-bezier(.3,1.6,.5,1),filter .2s}
+html body dialog.inv button:active{scale:.97;filter:brightness(.92)}
+html body dialog.inv.land{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;overflow-x:hidden;border:0;border-radius:0;color:var(--ink);text-align:center;
+ padding:calc(env(safe-area-inset-top) + 28px) max(24px,calc(50% - 210px)) calc(env(safe-area-inset-bottom) + 32px);background:radial-gradient(120% 45% at 50% 34%,color-mix(in srgb,#ffb52e 20%,transparent),transparent 70%),var(--bg)}
+.land .iby{display:inline-block;margin:0;padding:7px 14px;border-radius:99px;background:var(--glass);border:1px solid var(--line);color:var(--mute);font:600 13px system-ui}
+.land h1{margin:18px 0 12px;font:800 clamp(30px,9vw,42px)/1.08 system-ui;letter-spacing:-.035em;text-wrap:balance}
+.land .ilead{max-width:330px;margin:0 auto;color:var(--mute);font:500 16px/1.5 system-ui;text-wrap:balance}
+.ihero{margin:20px 0 34px}
+.ihero canvas,.ihero img{display:block;width:clamp(220px,36dvh,300px);height:clamp(220px,36dvh,300px);max-width:100%;margin:0 auto;object-fit:contain;pointer-events:none}
+.ihero figcaption{display:inline-block;padding:7px 16px;border-radius:99px;border:1px solid color-mix(in srgb,#ffc62e 55%,transparent);background:color-mix(in srgb,#ffc62e 12%,var(--card));box-shadow:inset 0 1px 0 var(--edge);font:700 11px system-ui;letter-spacing:.16em}
+.land ul{margin:0;padding:4px 18px;list-style:none;text-align:left;border-radius:28px;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 18px 40px -26px #000a}
+.land ul li{display:flex;gap:14px;padding:18px 0}
+.land ul li+li{border-top:1px solid;border-image:linear-gradient(90deg,transparent,var(--line) 20%,var(--line) 80%,transparent) 1}
+.land li i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:var(--off)}
+.land li i svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.land li b{display:block;font:700 16px system-ui}.land li span{display:block;margin-top:3px;color:var(--mute);font:400 14px/1.45 system-ui}
+.ijoin{margin-top:30px}
+html body dialog.inv.land .ijoin button.main{min-height:58px;font-size:17px;box-shadow:inset 0 1px 0 #fff5,0 16px 30px -16px #000b}
+.ihow{margin-top:34px;color:var(--mute);font:400 13px/1.5 system-ui}
+.ihow h3{margin:0 0 8px;font:600 13px system-ui}
+.ihow ol{display:inline-block;margin:0;padding-left:18px;text-align:left}
+@media (prefers-reduced-motion:reduce){html body dialog.inv button{transition:none}}
 </style>
 </body>
 </html>
