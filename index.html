@@ -4581,48 +4581,48 @@ function legendRig(cv){
   const u = ['R', 'T', 'Y', 'P', 'E'].map(n => gl.getUniformLocation(pr, n));
   return (yaw, pitch, time, eyes) => { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(u[0], cv.width, cv.height); gl.uniform1f(u[1], time); gl.uniform1f(u[2], yaw); gl.uniform1f(u[3], pitch); gl.uniform1f(u[4], eyes); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 }
-// Scène : on tourne le volume au doigt ou à la souris, avec une légère inertie ; au repos il vit et revient de face.
+// Scène : le doigt ou la souris fait tourner le volume sur son seul axe vertical, avec inertie ; au repos il vit et revient de face.
 function legendStage(cv){
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, limit = (v, m) => Math.max(-m, Math.min(m, v));
-  let draw = null, raf = 0, prev = 0, drawn = 0, drag = null, yaw = -.12, pitch = .05, vy = 0, vx = 0, idle = 9, scale = 1, slow = 0, dead = false;
+  const PITCH = .05, GAIN = .0135, VMAX = 4.5;   // inclinaison fixe : jamais de bascule ; GAIN = radians par pixel
+  let draw = null, raf = 0, prev = 0, drawn = 0, drag = null, yaw = -.12, vy = 0, idle = 9, scale = 1, slow = 0, dead = false;
   const render = (now) => {
-    const s = Math.round(Math.min(640, cv.clientHeight * Math.min(2, devicePixelRatio || 1)) * scale * (drag ? .75 : 1));   // plus léger pendant le geste if (!s) return;
+    const s = Math.round(Math.min(640, cv.clientHeight * Math.min(2, devicePixelRatio || 1)) * scale * (drag ? .8 : 1)); if (!s) return;   // plus léger pendant le geste
     if (cv.width !== s) cv.width = cv.height = s;
     const t = calm ? 1.3 : now / 1000 % 600, c = t % 4.6;
-    draw(yaw, pitch, t, !calm && c < .16 ? Math.abs(c - .08) / .08 : 1);
-    cv.dataset.yaw = yaw.toFixed(3); cv.dataset.pitch = pitch.toFixed(3);
+    draw(yaw, PITCH, t, !calm && c < .16 ? Math.abs(c - .08) / .08 : 1);
+    cv.dataset.yaw = yaw.toFixed(3); cv.dataset.pitch = PITCH.toFixed(3);
   };
   const loop = now => {
     raf = requestAnimationFrame(loop);
     const gap = prev ? now - prev : 16, dt = Math.min(.05, gap / 1000); prev = now;
     if (!drag) {
       idle += dt;
-      yaw += vy * dt; pitch = limit(pitch + vx * dt, 1.35); const k = Math.exp(-dt * 3.2); vy *= k; vx *= k;
-      if (idle > 2.6) { const home = Math.round(yaw / 6.2832) * 6.2832 + (calm ? -.12 : Math.sin(now / 2600) * .3), e = 1 - Math.exp(-dt * 1.8); yaw += (home - yaw) * e; pitch += (.05 - pitch) * e; }
+      yaw += vy * dt; vy *= Math.exp(-dt * 2.6);
+      if (idle > 2.6) { const home = Math.round(yaw / 6.2832) * 6.2832 + (calm ? -.12 : Math.sin(now / 2600) * .3), e = 1 - Math.exp(-dt * 1.8); yaw += (home - yaw) * e; }
     }
-    const busy = drag || Math.abs(vy) + Math.abs(vx) > .05;
+    const busy = drag || Math.abs(vy) > .05;
     if (calm && !busy && idle > 5 && drawn) return;                // animations réduites : image fixe au repos
     if (!busy && now - drawn < 30) return;
     if (drawn && now - drawn > 70 && now - drawn < 500) { if (++slow > 10 && scale > .5) { scale *= .82; slow = 0; } } else slow = 0;   // téléphone modeste : on allège
     drawn = now; render(now);
   };
   cv.style.touchAction = 'none'; cv.tabIndex = 0;
-  cv.addEventListener('pointerdown', e => { if (drag || e.button > 0) return; e.preventDefault(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; vy = vx = 0; idle = 0; try { cv.setPointerCapture(e.pointerId); } catch {} cv.classList.add('held'); });
+  cv.addEventListener('pointerdown', e => { if (drag || e.button > 0) return; e.preventDefault(); drag = { id: e.pointerId, x: e.clientX, t: e.timeStamp }; vy = 0; idle = 0; try { cv.setPointerCapture(e.pointerId); } catch {} cv.classList.add('held'); });
   cv.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    const g = 3.6 / Math.max(160, cv.clientHeight), dy = -(e.clientX - drag.x) * g, dx = -(e.clientY - drag.y) * g, dt = Math.max(.008, (e.timeStamp - drag.t) / 1000);
-    yaw += dy; pitch = limit(pitch + dx, 1.35);
-    vy = limit(vy * .5 + dy / dt * .5, 5); vx = limit(vx * .5 + dx / dt * .5, 2.5);
-    drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp;
+    const dy = -(e.clientX - drag.x) * GAIN, dt = Math.max(.008, (e.timeStamp - drag.t) / 1000);
+    yaw += dy; vy = limit(vy * .5 + dy / dt * .5, VMAX);
+    drag.x = e.clientX; drag.t = e.timeStamp;
   });
-  const up = e => { if (!drag || e.pointerId !== drag.id) return; if (calm || e.timeStamp - drag.t > 90 || e.type !== 'pointerup') vy = vx = 0; drag = null; idle = 0; cv.classList.remove('held'); };
+  const up = e => { if (!drag || e.pointerId !== drag.id) return; if (calm || e.timeStamp - drag.t > 90 || e.type !== 'pointerup') vy = 0; drag = null; idle = 0; cv.classList.remove('held'); };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, up);
   cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-  cv.addEventListener('keydown', e => { const k = { ArrowLeft: [.3, 0], ArrowRight: [-.3, 0], ArrowUp: [0, .2], ArrowDown: [0, -.2] }[e.key]; if (!k) return; e.preventDefault(); yaw += k[0]; pitch = limit(pitch + k[1], 1.35); idle = 0; drawn = 0; });
+  cv.addEventListener('keydown', e => { const k = { ArrowLeft: .3, ArrowRight: -.3 }[e.key]; if (!k) return; e.preventDefault(); yaw += k; idle = 0; drawn = 0; });
   return {
     start(){ if (dead) return false; try { draw = legendRig(cv); } catch {} if (!draw) return false; raf = requestAnimationFrame(loop); return true; },
     // portrait de face, repris sur l’écran d’inscription
-    portrait(){ if (!draw) return ''; yaw = 0; pitch = .05; render(performance.now()); return cv.toDataURL(); },
+    portrait(){ if (!draw) return ''; yaw = 0; render(performance.now()); return cv.toDataURL(); },
     stop(){ dead = true; cancelAnimationFrame(raf); cv.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); }
   };
 }
@@ -4632,51 +4632,64 @@ async function invLanding(){
   invOpenPage();
   let p; try { p = (await fs.getDoc(fs.doc(db, 'invitePublic', invSlug))).data(); } catch { return; }
   if (!p?.active) { invClear(); invPage?.close(); return say('Ce lien d’invitation n’est plus actif.'); }
-  const by = invPage?.querySelector('.iby'); if (by) by.textContent = p.name + ' t’invite';
   try { localStorage.setItem('invNom_' + invSlug, p.name); if (!localStorage.getItem('invVu_' + invSlug)) { await fs.updateDoc(fs.doc(db, 'invitePublic', invSlug), { opens: fs.increment(1) }); localStorage.setItem('invVu_' + invSlug, 1); } } catch {}
 }
 // construit la page tout de suite, sans attendre Firebase
 function invOpenPage(){
   if (!invSlug || invPage) return;
-  let name = ''; try { name = localStorage.getItem('invNom_' + invSlug) || ''; } catch {}
   const d = invSheet('land'), ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua);
   const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua);
   const hero = el('figure', 'ihero'), cv = document.createElement('canvas'), stage = legendStage(cv);
   cv.setAttribute('aria-label', 'Compagnon légendaire en 3D : fais-le glisser pour le tourner'); cv.setAttribute('role', 'img');
-  hero.append(cv);
+  const orbs = ['a', 'b', 'c', 'd'].map(k => { const o = el('i', 'iorb ' + k); o.setAttribute('aria-hidden', 'true'); return o; });
+  const floor = el('i', 'ifloor'), turn = el('span', 'iturn', '‹  360°  ›'); floor.setAttribute('aria-hidden', 'true'); turn.setAttribute('aria-hidden', 'true');
+  hero.append(floor, ...orbs, cv, turn);
+  cv.addEventListener('pointerdown', () => hero.classList.add('touched'), { once: true });
   const list = el('ul');
   for (const [ico, title, text] of [
-    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées', 'Ta caméra compte et valide chacune de tes pompes.'],
-    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Évolution du compagnon', 'Chaque pompe le fait grandir, palier après palier.'],
-    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Défis entre amis', 'Une flamme à faire vivre à deux ou en groupe.'],
-    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Séries et progression', 'Un objectif par jour pour ne pas casser ta série.']]) {
-    const li = el('li'), txt = el('span'); li.innerHTML = invIco(ico); txt.append(el('b', '', title), el('small', '', text)); li.append(txt); list.append(li); }
+    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées', 'Ta caméra vérifie chaque répétition.'],
+    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Compagnons évolutifs', 'Ils grandissent avec ta progression.'],
+    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Défis entre amis', 'Partage tes scores et lance des défis.'],
+    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Progression quotidienne', 'Suis tes objectifs, jour après jour.']]) {
+    const li = el('li'), txt = el('span'); li.innerHTML = '<i>' + invIco(ico) + '</i>'; txt.append(el('b', '', title), el('small', '', text)); li.append(txt); list.append(li); }
   const join = el('section', 'ijoin');
   if (inApp) join.append(el('p', 'iwarn', 'Pour garder ton inscription, ouvre d’abord cette page dans ' + (ios ? 'Safari' : 'ton navigateur') + ' (menu « … »).'), btn('soft', 'Copier le lien', () => invCopy(invUrl(invSlug))));
   join.append(btn('main', 'Rejoindre l’application', () => { try { const face = stage.portrait(); if (face) $('lflame').src = face; } catch {} d.close(); show('amis', true); joining(true); }));
-  // installation : trois étapes centrées
+  // installation : trois étapes verticales, selon le téléphone et le navigateur
   const how = el('footer', 'ihow'), steps = el('ol');
-  const android = /Android/i.test(ua);
-  const guide = ios ? [['Dans Safari, touche ••• puis Partager'], ['Touche En savoir plus', 'M6 9l6 6 6-6'], ['Sur l’écran d’accueil', 'M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8v8M8 12h8']]
-    : /SamsungBrowser/i.test(ua) ? ['Ouvre le menu ☰', 'Touche « Ajouter la page à »', 'Choisis « Écran d’accueil »']
-    : /Firefox/i.test(ua) && android ? ['Ouvre le menu ⋮', 'Touche « Ajouter à l’écran d’accueil »', 'Confirme avec « Ajouter »']
-    : android ? ['Dans Chrome, ouvre le menu ⋮', 'Touche « Ajouter à l’écran d’accueil »', 'Choisis « Installer » et confirme']
-    : ['Ouvre ce lien dans Chrome ou Edge', 'Clique sur l’icône d’installation', 'Confirme avec « Installer »'];
-  guide.forEach((g, i) => { const [t, ico] = [].concat(g), li = el('li'), txt = el('span', '', t); if (ico) txt.insertAdjacentHTML('beforeend', invIco(ico)); li.append(el('i', '', (i + 1) + '.'), txt); steps.append(li); });
-  how.append(el('h2', '', 'Ajouter à l’écran d’accueil'), steps);
-  const offer = () => { if (!ios && invPrompt && !how.querySelector('button')) how.append(btn('', 'Installer maintenant', () => invPrompt.prompt())); };
-  offer(); addEventListener('beforeinstallprompt', offer);
+  const android = /Android/i.test(ua), ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, apple = ios || ipad;
+  const SHARE = 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2', PLUS = 'M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8v8M8 12h8';
+  const guide = apple ? [['Ouvre ce lien dans Safari'], ['Touche Partager (ou ••• puis Partager)', SHARE], ['Choisis « Sur l’écran d’accueil »', PLUS]]
+    : /SamsungBrowser/i.test(ua) ? [['Ouvre ce lien dans Samsung Internet'], ['Touche le menu ☰ puis « Ajouter à »'], ['Choisis « Écran d’accueil »', PLUS]]
+    : /Firefox/i.test(ua) && android ? [['Ouvre ce lien dans Firefox'], ['Touche le menu ⋮'], ['« Ajouter à l’écran d’accueil »', PLUS]]
+    : /EdgA/i.test(ua) ? [['Ouvre ce lien dans Edge'], ['Touche le menu ☰'], ['« Ajouter au téléphone »', PLUS]]
+    : android ? [['Ouvre ce lien dans Chrome'], ['Touche le menu ⋮'], ['« Ajouter à l’écran d’accueil »', PLUS]]
+    : [['Ouvre ce lien dans Chrome ou Edge'], ['Clique sur l’icône d’installation'], ['Confirme avec « Installer »']];
+  guide.forEach(([t, ico], i) => { const li = el('li'), txt = el('span', '', t); if (ico) txt.insertAdjacentHTML('beforeend', invIco(ico)); li.append(el('i', '', String(i + 1)), txt); steps.append(li); });
+  how.append(el('h2', '', apple ? (ipad || /iPad/.test(ua) ? 'Installer sur iPad' : 'Installer sur iPhone') : android ? 'Installer sur Android' : 'Installer l’application'), steps);
+  const offer = () => { if (!apple && invPrompt && !how.querySelector('button')) { how.append(btn('', 'Installer maintenant', () => invPrompt.prompt())); invFit(d); } };
   const title = el('h1'); title.append(el('span', '', 'Une pompe de plus,'), ' ', el('span', '', 'chaque jour.'));
-  d.append(el('p', 'iby', name ? name + ' t’invite' : 'Tu es invité'), title, hero, list, join, how);
+  d.append(hero, title, list, join, how);
   d.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); d.addEventListener('wheel', e => e.preventDefault(), { passive: false });
   d.showModal(); d.tabIndex = -1; d.focus(); d.scrollTop = 0;   // pas de contour sur un bouton à l’ouverture
+  offer(); addEventListener('beforeinstallprompt', offer);
+  const fit = () => invFit(d); fit(); addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit);
+  d.addEventListener('scroll', () => { d.scrollTop = d.scrollLeft = 0; });
   invPage = d; document.documentElement.classList.remove('invboot');
   // présentation seule : rien n'est attribué ni débloqué
-  d.addEventListener('close', () => { stage.stop(); removeEventListener('beforeinstallprompt', offer); });
+  d.addEventListener('close', () => { stage.stop(); removeEventListener('beforeinstallprompt', offer); removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit); });
   setTimeout(() => {
     if (!d.open || stage.start()) return;
     const img = new Image(); img.src = shot(6, 24); img.alt = 'Compagnon légendaire'; cv.replaceWith(img);   // sans 3D : image fixe
   }, 60);
+}
+// sans défilement : si l’écran est trop petit, on resserre par paliers, puis on réduit l’ensemble en dernier recours
+function invFit(d){
+  if (!d.open) return;
+  d.classList.remove('t1', 't2'); d.style.removeProperty('--z');
+  const over = () => d.scrollHeight > d.clientHeight + 1;
+  for (const c of ['t1', 't2']) if (over()) d.classList.add(c);
+  for (let z = .95; over() && z > .6; z -= .05) d.style.setProperty('--z', z.toFixed(2));
 }
 async function invPropose(){
   const c = invCtx(); if (!c || !user || !profile || invAsking) return;
@@ -8815,49 +8828,100 @@ html body dialog.inv.mine.mine button.imanage{display:flex;align-items:center;ga
 .inv.ilinkmenu .iqr svg{display:block;width:100%;max-width:240px;margin:12px auto;border-radius:18px;background:#fff}
 html body dialog.inv button{-webkit-tap-highlight-color:transparent;transition:scale .25s cubic-bezier(.3,1.6,.5,1),filter .2s}
 html body dialog.inv button:active{scale:.97;filter:brightness(.92)}
-/* page d'invitation : une colonne qui tient dans l'écran ; la flamme prend la place restante */
-html body dialog.inv.land{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;overflow-x:hidden;border:0;border-radius:0;color:var(--ink);text-align:center;
- padding:calc(env(safe-area-inset-top) + 12px) max(20px,calc(50% - 200px)) calc(env(safe-area-inset-bottom) + 12px);background:radial-gradient(120% 40% at 50% 34%,color-mix(in srgb,#ff9d2e 18%,transparent),transparent 70%),var(--bg)}
+/* page d'invitation : écran fixe, verre liquide ; la composition s'adapte au téléphone, à la tablette et au pliable */
+html body dialog.inv.land{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;overflow:hidden;overscroll-behavior:none;touch-action:none;border:0;border-radius:0;color:var(--ink);text-align:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ padding:calc(env(safe-area-inset-top) + 8px) max(18px,env(safe-area-inset-right),calc(50% - 205px)) calc(env(safe-area-inset-bottom) + 12px) max(18px,env(safe-area-inset-left),calc(50% - 205px));
+ background:radial-gradient(75% 32% at 50% 20%,color-mix(in srgb,#ff9a2e 23%,transparent),transparent 100%),radial-gradient(85% 36% at 0 0,color-mix(in srgb,#8b6bff 18%,transparent),transparent 100%),radial-gradient(75% 34% at 100% 48%,color-mix(in srgb,#4cc3ff 13%,transparent),transparent 100%),radial-gradient(90% 32% at 20% 100%,color-mix(in srgb,#ff5e9c 11%,transparent),transparent 100%),var(--bg)}
 html body dialog.inv.land[open]{display:flex;flex-direction:column}
-.land>*{flex:none}
-.land .iby{align-self:center;margin:0;padding:5px 13px;border-radius:99px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge);color:var(--mute);font:600 12.5px/1.3 system-ui}
-.land h1{margin:clamp(6px,1.2dvh,14px) 0 clamp(4px,.8dvh,8px);font:800 clamp(27px,min(8vw,4.8dvh),36px)/1.08 system-ui;letter-spacing:-.035em;text-wrap:balance}
-.land h1 span{display:block;white-space:nowrap}
 html body dialog.inv.land:focus{outline:none}
-.land>.ihero{position:relative;flex:1 1 0;min-height:96px;max-height:232px;margin:clamp(2px,1dvh,10px) 0;display:grid;place-items:center}
-.ihero canvas,.ihero img{position:absolute;height:100%;aspect-ratio:1;max-width:100%;object-fit:contain;left:50%;top:0;translate:-50% 0}
-.ihero canvas{cursor:grab;touch-action:none;outline:none;border-radius:50%;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html:has(dialog.inv.land[open]),html:has(dialog.inv.land[open]) body{overflow:hidden!important;overscroll-behavior:none}
+.land>*{flex:none;zoom:var(--z,1);animation:iin .8s ease both}
+.land>ul{animation-delay:.08s}.land>.ijoin{animation-delay:.14s}.land>.ihow{animation-delay:.2s}
+@keyframes iin{from{opacity:0}}
+/* le verre : voile profond, reflet haut, liseré irisé d'un cheveu */
+.land :is(ul,.iorb){position:relative;background:radial-gradient(120% 70% at 12% 0,color-mix(in srgb,#fff 13%,transparent),transparent 58%),linear-gradient(165deg,color-mix(in srgb,#fff 6%,transparent),transparent 45%,color-mix(in srgb,#a98bff 7%,transparent)),color-mix(in srgb,var(--card) 46%,transparent);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:inset 0 1px 1px color-mix(in srgb,#fff 20%,transparent),inset 0 -14px 24px -20px color-mix(in srgb,#9fdcff 65%,transparent),0 2px 6px -3px #0005,0 24px 44px -28px #000c}
+.land :is(ul,.iorb)::before{content:'';position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:conic-gradient(from 220deg,#fffb,#ffb3d140 12%,#b4a2ff55 24%,#fff0 36%,#9fe0ff66 50%,#fff9 60%,#ffdc9c40 72%,#fff0 85%,#fffb);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* le compagnon : --cv = sa taille, --k = échelle du décor */
+.land>.ihero{--cv:min(100%,180px);--k:1;position:relative;flex:1 1 0;min-height:128px;margin:0 -18px;display:grid;place-items:center}
+.ihero canvas,.ihero img{position:absolute;left:50%;top:50%;translate:-50% -52%;height:var(--cv);aspect-ratio:1;object-fit:contain;z-index:1}
+.ihero canvas{cursor:grab;touch-action:none;outline:none;border-radius:50%;-webkit-tap-highlight-color:transparent}
 .ihero canvas.held{cursor:grabbing}.ihero canvas:focus-visible{outline:2px solid color-mix(in srgb,var(--ink) 40%,transparent)}
-.land ul{align-self:center;display:grid;gap:clamp(8px,1.5dvh,14px);margin:0;padding:0;list-style:none;text-align:left}
-.land li{display:flex;align-items:flex-start;gap:13px}
-.land li svg{flex:none;width:21px;height:21px;margin-top:1px;fill:none;stroke:color-mix(in srgb,#ff7a1a 72%,var(--ink));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.land li b{display:block;font:650 15.5px/1.25 system-ui;letter-spacing:-.012em}
-.land li small{display:block;margin-top:1px;color:var(--mute);font:400 12.5px/1.3 system-ui}
-.ijoin{margin-top:clamp(12px,2.2dvh,22px)}
+.ifloor{position:absolute;left:50%;top:calc(50% + var(--cv) * .31);translate:-50% 0;width:calc(var(--k) * 184px);height:calc(var(--k) * 28px);border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,#ffb04a 50%,transparent),color-mix(in srgb,#b47bff 15%,transparent) 62%,transparent);box-shadow:inset 0 1px 1px #fff3,inset 0 -1px 0 color-mix(in srgb,#9fdcff 50%,transparent),0 0 0 7px color-mix(in srgb,#fff 3%,transparent)}
+html body .land .iorb{position:absolute;display:block;border-radius:50%;pointer-events:none;width:calc(var(--k) * var(--s));height:calc(var(--k) * var(--s));left:calc(50% + var(--k) * var(--x));top:var(--y);animation:iorb var(--d) ease-in-out infinite alternate;
+ background:radial-gradient(ellipse 34% 22% at 34% 22%,#fffd,#fff3 55%,transparent),radial-gradient(circle at 68% 80%,color-mix(in srgb,var(--c) 62%,transparent),transparent 52%),radial-gradient(circle,transparent 52%,color-mix(in srgb,var(--c) 22%,transparent) 68%,color-mix(in srgb,#fff 14%,transparent));-webkit-backdrop-filter:blur(3px) saturate(200%);backdrop-filter:blur(3px) saturate(200%);box-shadow:inset 0 0 10px color-mix(in srgb,#fff 16%,transparent),inset -3px -5px 10px -5px var(--c),0 14px 22px -14px #000a}
+.iorb::after{content:'';position:absolute;right:17%;bottom:13%;width:24%;height:11%;border-radius:50%;rotate:-38deg;background:#fff8;filter:blur(.5px)}
+.iorb.a{--s:48px;--x:-158px;--y:17%;--c:#b794ff;--d:5.2s}.iorb.b{--s:22px;--x:-110px;--y:68%;--c:#ff9ec4;--d:4.1s}
+.iorb.c{--s:34px;--x:112px;--y:53%;--c:#7fd4ff;--d:4.6s}.iorb.d{--s:17px;--x:102px;--y:13%;--c:#ffd27a;--d:3.6s}
+@keyframes iorb{from{translate:0 -5px}to{translate:0 7px}}
+.iturn{position:absolute;top:min(calc(50% + var(--cv) * .31 + 34px),calc(100% - 14px));left:50%;translate:-50% 0;white-space:pre;color:var(--mute);font:600 10px system-ui;letter-spacing:.14em;pointer-events:none;transition:opacity .6s}
+.ihero.touched .iturn{opacity:0}
+/* slogan */
+.land h1{margin:4px 0 16px;font:800 clamp(26px,min(8.4vw,4.6dvh),37px)/1.07 system-ui;letter-spacing:-.04em}
+.land h1 span{display:block;white-space:nowrap}
+.land h1 span+span{width:max-content;margin:0 auto;padding:0 .06em;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(100deg,color-mix(in srgb,#ff9a2a 84%,var(--ink)),color-mix(in srgb,#ff5c7a 78%,var(--ink)) 52%,color-mix(in srgb,#9a6bff 74%,var(--ink)))}
+/* fonctionnalités : un seul panneau, filets très fins */
+html body .land ul{display:grid;grid-template-columns:1fr;width:100%;margin:0 auto;padding:5px 16px;border-radius:28px;list-style:none;text-align:left}
+.land ul li{position:relative;display:flex;align-items:center;gap:13px;min-width:0;padding:8px 0}
+.land ul li+li::before{content:'';position:absolute;left:46px;right:0;top:0;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 11%,transparent),transparent)}
+.land ul li>i{flex:none;display:grid;place-items:center;width:33px;height:33px;border-radius:12px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 42%,transparent),color-mix(in srgb,var(--c) 11%,transparent));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 40%,transparent),inset 0 0 0 .5px color-mix(in srgb,var(--c) 55%,transparent),0 7px 14px -9px var(--c)}
+.land li:nth-child(1){--c:#ff9a3d}.land li:nth-child(2){--c:#a98bff}.land li:nth-child(3){--c:#ff6f9f}.land li:nth-child(4){--c:#46bdf5}
+.land ul li>i svg{width:18px;height:18px;fill:none;stroke:color-mix(in srgb,var(--c) 36%,var(--ink));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.land ul li b{display:block;font:680 14px/1.25 system-ui;letter-spacing:-.014em}
+.land ul li small{display:block;margin-top:1px;color:var(--mute);font:400 12px/1.3 system-ui}
+/* action principale */
+.ijoin{margin-top:14px}
 html body dialog.inv.land .ijoin button{margin:0}
 html body dialog.inv.land .ijoin button.soft{min-height:44px;margin-bottom:6px}
-.land .iwarn{margin:0 0 6px;font-size:12.5px;line-height:1.35}
-html body dialog.inv.land .ijoin button.main{min-height:52px;font-size:17px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 16%,var(--ink)),var(--ink));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),inset 0 -2px 6px -3px #0006,0 12px 24px -14px #000b}
-.ihow{margin-top:clamp(10px,1.8dvh,18px);color:var(--mute)}
-.ihow p{display:flex;justify-content:center;align-items:flex-start;gap:8px;max-width:340px;margin:0 auto;text-align:left;font:400 11.5px/1.45 system-ui}
-.ihow svg{flex:none;width:15px;height:15px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-html body dialog.inv.land .ihow button{width:auto;min-height:44px;margin:0 auto;padding:0 16px;background:none;color:var(--ink);font:600 13px system-ui;text-decoration:underline}
-@media (max-height:600px){.land>.ihero{flex-basis:128px;margin:0}.land h1{font-size:25px}.land ul{gap:6px}.land li b{font-size:14.5px}.land li small{font-size:12px}.ijoin{margin-top:10px}html body dialog.inv.land .ijoin button.main{min-height:48px}}
-html:has(dialog.inv.land[open]),html:has(dialog.inv.land[open]) body{overflow:hidden!important;overscroll-behavior:none}
-html body dialog.inv.land{overflow:hidden;overscroll-behavior:none;touch-action:none}
-.land>*{flex-shrink:0}.land>.ihero{flex:1 1 0;min-height:70px;max-height:180px}
-html body .land ul{align-self:center;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:380px;margin:0 auto;text-align:center}
-html body .land li{display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 8px;border-radius:24px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),0 12px 22px -18px #0009}
-html body .land li svg{width:28px;height:28px;margin:0}
-.land li b{font:750 16px/1.18 system-ui;text-wrap:balance}.land li small{display:block;margin-top:4px;font:400 12.5px/1.3 system-ui;color:var(--mute);text-wrap:balance}
-.ihow{margin-top:clamp(14px,3dvh,28px);text-align:center;color:var(--mute)}
-.ihow h2{margin:0 0 5px;font:500 10.5px system-ui;letter-spacing:.04em;color:var(--mute)}
+.land .iwarn{margin:0 0 6px;font-size:12px;line-height:1.35}
+html body dialog.inv.land .ijoin button.main{position:relative;overflow:hidden;min-height:56px;font-size:17px;font-weight:700;letter-spacing:-.01em;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 2%,var(--ink)),color-mix(in srgb,var(--bg) 13%,var(--ink)));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent),inset 0 -4px 10px -5px #0006,0 0 0 4px color-mix(in srgb,#fff 5%,transparent),0 16px 34px -14px color-mix(in srgb,#ff8a3d 72%,transparent)}
+.land .ijoin button.main::before{content:'';position:absolute;inset:0;padding:1.5px;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,#ffb04a,#ff7aa8,#a98bff,#63cdfa);opacity:.7;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.land .ijoin button.main::after{content:'';position:absolute;top:0;bottom:0;left:-45%;width:34%;pointer-events:none;background:linear-gradient(100deg,transparent,color-mix(in srgb,#b9a4ff 34%,transparent),transparent);animation:isheen 6s ease-in-out 1.6s infinite}
+@keyframes isheen{0%{translate:0 0}28%,100%{translate:430% 0}}
+/* installation : simple texte, discret, à distance du bouton */
+html body .land .ihow{align-self:center;max-width:100%;margin-top:clamp(18px,3.2dvh,30px);padding:0;color:var(--mute)}
+.ihow h2{margin:0 0 6px;font:600 10px system-ui;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
 .ihow ol{list-style:none;width:max-content;max-width:100%;margin:0 auto;padding:0;display:grid;gap:3px;text-align:left}
-html body .land .ihow li{flex-direction:row;align-items:center;gap:6px;padding:0;background:none;border:0;box-shadow:none;border-radius:0;font:400 11px/1.35 system-ui;color:var(--mute)}
-.ihow li i{font-style:normal;min-width:11px}
-html body .land .ihow li svg{display:inline-block;width:13px;height:13px;margin:0 0 0 4px;vertical-align:-2px;stroke:currentColor;stroke-width:1.8;fill:none}
-html body dialog.inv.land .ihow button{min-height:32px;font-size:11.5px}
-@media (max-height:700px){.land h1{font-size:23px}html body .land ul{gap:6px}html body .land li{padding:7px 6px;gap:3px;border-radius:18px}html body .land li svg{width:20px;height:20px}.land li b{font-size:13.5px}.land li small{margin-top:2px;font-size:11px;line-height:1.2}.ijoin{margin-top:8px}html body dialog.inv.land .ijoin button.main{min-height:46px}.ihow{margin-top:9px}.ihow h2{display:none}.ihow ol{gap:0}}
+html body .land .ihow li{display:flex;align-items:center;gap:7px;font:400 11.5px/1.4 system-ui;color:var(--mute)}
+.ihow li i{flex:none;min-width:9px;font:700 11.5px system-ui;font-style:normal;font-variant-numeric:tabular-nums;color:color-mix(in srgb,#ff8a2a 78%,var(--ink))}
+.ihow li svg{display:inline-block;width:12px;height:12px;margin-left:4px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body dialog.inv.land .ihow button{display:block;width:auto;min-height:36px;margin:4px auto -4px;padding:0 14px;background:none;box-shadow:none;color:var(--ink);font:650 12.5px system-ui;text-decoration:underline}
+/* petits écrans : deux colonnes de fonctionnalités */
+@media (max-height:639px){html body .land ul{grid-template-columns:1fr 1fr;column-gap:10px;padding:5px 12px}.land ul li{align-items:flex-start;gap:9px}.land ul li+li::before{display:none}.land ul li>i{width:28px;height:28px;border-radius:10px}.land ul li b{font-size:12.5px}.land ul li small{font-size:11px}}
+/* grands téléphones : la hauteur en plus aère le texte */
+@media (min-height:820px) and (max-width:599px){.land h1{margin:8px 0 22px;font-size:clamp(33px,9vw,40px)}.land ul li{padding:12px 0}.land ul li b{font-size:15px}.land ul li small{font-size:12.5px}.ijoin{margin-top:18px}html body dialog.inv.land .ijoin button.main{min-height:60px}}
+/* paliers posés par invFit quand la hauteur manque encore */
+.land.t1>.ihero{min-height:112px}.land.t1 h1{margin:2px 0 8px;font-size:23px}.land.t1 .iturn,.land.t1 .ifloor{display:none}
+html body .land.t1 ul{padding:3px 11px;border-radius:21px}.land.t1 ul li{padding:5px 0}.land.t1 ul li>i{width:26px;height:26px;border-radius:9px}.land.t1 .ijoin{margin-top:8px}
+html body dialog.inv.land.t1 .ijoin button.main{min-height:46px}
+html body .land.t1 .ihow{margin-top:14px}.land.t1 .ihow h2{display:none}.land.t1 .ihow ol{gap:1px}html body .land.t1 .ihow li{font-size:11px}
+.land.t2>.ihero{min-height:92px}.land.t2 h1{font-size:20px}.land.t2 ul li small{font-size:10px;line-height:1.2}.land.t2 ul li b{font-size:11.5px}.land.t2 ul li>i{display:none}
+/* tablette et grand pliable tenus debout : une colonne plus ample, centrée */
+@media (min-width:600px) and (min-height:760px) and (orientation:portrait){
+ html body dialog.inv.land{padding-left:calc(50% - 270px);padding-right:calc(50% - 270px);padding-bottom:max(36px,calc(env(safe-area-inset-bottom) + 24px))}
+ .land>.ihero{--cv:min(100%,330px);--k:1.6}
+ .land h1{margin:8px 0 26px;font-size:clamp(40px,5.4dvh,56px)}
+ html body .land ul{grid-template-columns:1fr 1fr;column-gap:22px;padding:14px 22px}.land ul li{padding:11px 0;align-items:flex-start}.land ul li+li::before{display:none}
+ .land ul li>i{width:40px;height:40px;border-radius:14px}.land ul li>i svg{width:22px;height:22px}.land ul li b{font-size:16px}.land ul li small{font-size:13.5px}
+ .ijoin{margin-top:22px}html body dialog.inv.land .ijoin button.main{min-height:64px;font-size:19px}
+ html body .land .ihow li,.ihow li i{font-size:14px}.ihow h2{font-size:11.5px}
+}
+/* à l'horizontale (téléphone, tablette, pliable ouvert) : deux moitiés, le pli reste au milieu, sans contenu dessus */
+@media (orientation:landscape) and (min-width:560px){
+ html body dialog.inv.land[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:clamp(28px,5vw,72px);padding-left:max(22px,env(safe-area-inset-left),calc(50% - 560px));padding-right:max(22px,env(safe-area-inset-right),calc(50% - 560px))}
+ html body dialog.inv.land[open]{--hh:min(230px,52dvh);--tf:clamp(22px,3.4vw,36px)}
+ .land>.ihero{grid-area:1/1/-1/2;align-self:center;height:var(--hh);min-height:0;margin:0 0 calc(var(--tf) * 2.14)}.land h1{grid-area:1/1/-1/2;align-self:center;margin:var(--hh) 0 0;font-size:var(--tf)}
+ html body .land ul{grid-area:2/2;justify-self:center;max-width:440px}.ijoin{grid-area:3/2;justify-self:center;width:100%;max-width:440px}html body .land .ihow{grid-area:4/2;justify-self:center}
+}
+@media (orientation:landscape) and (min-width:560px) and (min-height:600px){
+ html body dialog.inv.land[open]{--hh:min(390px,56dvh,42vw);--tf:clamp(30px,4vw,48px)}.land>.ihero{--cv:min(100%,300px,32vw);--k:1.35}
+ .land ul li{padding:11px 0}.land ul li b{font-size:15px}.land ul li small{font-size:13px}html body dialog.inv.land .ijoin button.main{min-height:60px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ html body .land ul{grid-template-columns:1fr 1fr;column-gap:10px;padding:4px 11px}.land ul li{align-items:flex-start;gap:8px;padding:6px 0}.land ul li+li::before{display:none}.land ul li>i{width:26px;height:26px;border-radius:9px}.land ul li b{font-size:12px}.land ul li small{font-size:10.5px}
+ html body dialog.inv.land[open]{--hh:54dvh;--tf:22px}.ijoin{margin-top:8px}html body dialog.inv.land .ijoin button.main{min-height:44px}html body .land .ihow{margin-top:12px}.ihow h2,.iturn,.ifloor{display:none}
+}
+@media (prefers-reduced-motion:reduce){.land>*,.land .iorb,.land .ijoin button.main::after{animation:none!important}}
+@media (prefers-reduced-transparency:reduce){.land ul{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){html body dialog.inv button{transition:none}}
 </style>
 <style>
