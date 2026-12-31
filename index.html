@@ -895,6 +895,27 @@ html body #certme:active{transform:scale(.97)}
 .d.now{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 #cbanner .carimg{width:72px;height:72px}.carcard .carimg{width:260px;height:260px}
 #cstagebox{background:radial-gradient(90% 80% at 50% 45%,#2b1d33,#09070d);border-radius:32px;overflow:hidden}html body #ctools button{color:#fff;background:#ffffff26}
+
+#list .fbody{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#list .fl1 .pin{display:inline-flex;flex:none;margin:0 auto 0 6px;color:var(--mute);transform:rotate(35deg)}
+#list .fl1 .pin svg{width:13px;height:13px}
+#pinsheet{box-sizing:border-box;width:min(440px,100% - 20px);max-width:none;margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));padding:0;border:0;background:none;color:var(--ink);overflow:visible}
+#pinsheet[open]{animation:pinup .34s cubic-bezier(.22,1,.36,1)}
+#pinsheet::backdrop{background:#0007;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#pinsheet .who{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:8px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+#pinsheet .who .ava{width:42px;height:42px}
+#pinsheet .grp{border-radius:22px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+#pinsheet button{display:flex;align-items:center;width:100%;min-height:56px;margin:0;border:0;border-radius:0;box-shadow:none;background:none;color:var(--ink);font:600 16px/1.2 inherit;font-family:inherit;cursor:pointer}
+#pinsheet button.act{gap:14px;padding:0 18px;text-align:left;justify-content:flex-start}
+#pinsheet button.act+button.act{border-top:1px solid var(--line)}
+#pinsheet button:active{background:var(--line)}
+#pinsheet i{display:grid;place-items:center;flex:none;width:24px;height:24px}
+#pinsheet i svg{width:21px;height:21px}
+#pinsheet button.cancel{justify-content:center;margin-top:8px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+#pintoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));translate:-50%;z-index:60;white-space:nowrap;padding:10px 18px;border-radius:99px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px -10px #0008;font-size:14px;font-weight:600;pointer-events:none;animation:pinup .3s cubic-bezier(.22,1,.36,1)}
+#amis #vsafe button{width:100%;min-height:48px;border-top:1px solid var(--line);border-radius:0}
+@keyframes pinup{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){#pinsheet[open],#pintoast{animation:none}}
 </style>
 <section class="card" id="petcard">
   <div id="pempty"><b>Mon compagnon 3D</b><p class="hint">Chaque journée validée le fait grandir.</p><button type="button" id="pchoose">Choisir mon compagnon</button></div>
@@ -3671,24 +3692,28 @@ let listDay = '';
 function renderList(){
   const box = $('list'); box.textContent = ''; listDay = P.iso();
   const when = id => unread(id) ? lastMsg.get(id).msg.ms : 0, label = id => friends.get(id).data?.name || '';
-  const ids = [...friends.keys()].sort((a, b) => when(b) - when(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
+  const pinned = new Set(pins());
+  const ids = [...friends.keys()].sort((a, b) => pinned.has(b) - pinned.has(a) || when(b) - when(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
   if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut à gauche, pour inviter un ami.'));
   for (const id of ids) {
     const f = friends.get(id), d = f.data;
     const card = el('section', 'card friend' + (unread(id) ? ' fresh' : ''));
     if (unread(id) && !shownFresh.has(id)) card.classList.add('pop');
     unread(id) ? shownFresh.add(id) : shownFresh.delete(id);
+    card.dataset.id = id;
     const name = d?.name || 'Ami', news = d && unread(id) ? newsOf(lastMsg.get(id).msg) : null;
     const body = btn('fbody', '', () => openChat(id));
     if (!d) { body.setAttribute('aria-label', 'Conversation'); body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : f.missing ? 'Profil pas encore disponible.' : 'Chargement…')); }
     else {
       const fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), level = levelBar(id);
       fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
-      line.append(el('b', '', name), fire);
+      line.append(el('b', '', name));
+      if (pinned.has(id)) { const p = el('span', 'pin'); p.innerHTML = PIN; line.append(p); card.classList.add('pinned'); }
+      line.append(fire);
       body.append(line);
       if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', news[1])); body.append(n); }
       body.append(level);
-      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + news[1] : ''));
+      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + news[1] : '') + (pinned.has(id) ? ', épinglée' : ''));
       const pic = btn('fpic', '', () => openFriend(id));
       pic.setAttribute('aria-label', 'Profil de ' + name); pic.append(avatar(d)); card.append(pic);
     }
@@ -3696,6 +3721,66 @@ function renderList(){
     box.append(card);
   }
 }
+// ── Épingles : propres à chaque compte (base + copie sur l'appareil) ──
+const pinKey = () => 'pompesPins_' + (user?.uid || '');
+function pins(){ if (Array.isArray(mine?.pins)) return mine.pins; try { return JSON.parse(localStorage.getItem(pinKey())) || []; } catch { return []; } }
+function savePins(list){
+  if (!user) return;
+  try { localStorage.setItem(pinKey(), JSON.stringify(list)); } catch {}
+  if (mine) mine = { ...mine, pins: list };
+  fs.setDoc(fs.doc(db, 'users', user.uid), { pins: list }, { merge: true }).catch(() => pinToast('Épingle gardée sur cet appareil seulement'));
+}
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 6 3 4v2H6v-2l3-4zM12 15v6" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+const calmPin = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function pinToast(text){
+  document.getElementById('pintoast')?.remove();
+  const t = el('div', '', text); t.id = 'pintoast'; t.setAttribute('role', 'status'); document.body.append(t); setTimeout(() => t.remove(), 2200);
+}
+function togglePin(id){
+  const on = !pins().includes(id), tops = () => new Map([...$('list').querySelectorAll('[data-id]')].map(c => [c.dataset.id, c.getBoundingClientRect().top]));
+  const before = tops();
+  savePins(on ? [...pins(), id] : pins().filter(x => x !== id));
+  renderList();
+  if (!calmPin()) for (const c of $('list').querySelectorAll('[data-id]')) {
+    const dy = (before.get(c.dataset.id) ?? 0) - c.getBoundingClientRect().top;
+    if (dy) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }
+  navigator.vibrate?.(10); pinToast(on ? 'Conversation épinglée' : 'Conversation désépinglée');
+}
+function friendMenu(id){
+  const d = friends.get(id)?.data; if (!d || document.getElementById('pinsheet')) return;
+  const box = el('dialog'); box.id = 'pinsheet'; box.setAttribute('aria-label', 'Options pour ' + (d.name || 'Ami'));
+  const born = performance.now();
+  const act = (svg, text, run) => { const b = btn('act', '', () => { box.close(); box.remove(); run(); }); const i = el('i'); i.innerHTML = svg; b.append(i, el('span', '', text)); return b; };
+  const who = el('div', 'who'); who.append(avatar(d), el('b', '', d.name || 'Ami'));
+  const group = el('div', 'grp');
+  group.append(act(PIN, pins().includes(id) ? 'Désépingler la conversation' : 'Épingler la conversation', () => togglePin(id)),
+    act('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-6 7-6s7 2 7 6"/></svg>', 'Gérer l’amitié', () => manageFriend(id)));
+  box.append(who, group, btn('cancel', 'Annuler', () => box.close()));
+  box.onclick = e => { if (e.target === box && performance.now() - born > 350) box.close(); };
+  box.onclose = () => box.remove(); document.body.append(box); box.showModal();
+}
+function manageFriend(id){
+  openFriend(id); if (opened !== id) return;
+  $('vmanage').open = true;
+  requestAnimationFrame(() => $('vmanage').scrollIntoView({ block: 'center', behavior: calmPin() ? 'auto' : 'smooth' }));
+}
+// Appui long sur la bulle (la photo garde son aperçu)
+{
+  let timer = 0, x0 = 0, y0 = 0, held = false;
+  const stop = () => clearTimeout(timer);
+  addEventListener('pointerdown', e => {
+    stop(); held = false;
+    const card = e.target.closest?.('#list .fbody')?.closest('[data-id]'); if (!card || e.button) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => { held = true; document.dispatchEvent(new Event('touchcancel')); navigator.vibrate?.(12); friendMenu(card.dataset.id); }, 420);
+  }, true);
+  addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); }, true);
+  for (const t of ['pointerup', 'pointercancel', 'scroll']) addEventListener(t, stop, true);
+  addEventListener('click', e => { if (held && e.target.closest?.('#list .fbody')) { e.preventDefault(); e.stopPropagation(); } held = false; }, true);
+  addEventListener('contextmenu', e => { const card = e.target.closest?.('#list .fbody')?.closest('[data-id]'); if (card) { stop(); held = true; friendMenu(card.dataset.id); } }, true);
+}
+
 // nouveau jour sans recharger : le statut des amis suit
 const newDay = () => { if (!document.hidden && listDay && P.iso() !== listDay) { renderList(); renderFriend(); } };
 setInterval(newDay, 30000); document.addEventListener('visibilitychange', newDay);
@@ -3723,7 +3808,7 @@ function renderFriend(){
   $('vname').textContent = d.name || 'Ami';
   $('vtotal').textContent = fmt(s.total);
   const safe = $('vsafe'); safe.textContent = '';
-  safe.append(twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)), btn('link danger', 'Supprimer cet ami', () => askRemove(opened, d.name || 'cet ami')));
+  safe.append(twice('link', 'Signaler cette personne', () => report(opened)), twice('link', 'Bloquer cette personne', () => block(opened, d.name)), btn('link danger', 'Supprimer de mes amis', () => askRemove(opened, d.name || 'cet ami')));
   $('vava').replaceChildren(avatar(d)); $('vlevel').replaceChildren(levelBar(opened)); $('vhist').replaceChildren(pumpHistory(opened));
   const reset = d.trial && P.iso() >= P.START;
   $('vcert').textContent = Number.isInteger(d.cert) ? fmt(reset ? 0 : Math.min(d.cert, s.total)) : '—';
@@ -3823,6 +3908,7 @@ function askRemove(id, name){
 async function removeFriend(id){
   const del = k => fs.deleteDoc(fs.doc(db, 'links', k)).catch(() => {});
   await Promise.all([del(id + '_' + user.uid), del(user.uid + '_' + id)]);
+  if (pins().includes(id)) savePins(pins().filter(x => x !== id));
   if (mine.code) {   // l'ancien code ne doit plus fonctionner
     await fs.deleteDoc(fs.doc(db, 'invites', mine.code)).catch(() => {});
     mine = { ...mine, code: '' };
@@ -4039,7 +4125,7 @@ function start(u){
   const live = { includeMetadataChanges: true }, fail = () => say('Connexion à la base impossible.');
   stops.push(fs.onSnapshot(fs.doc(db, 'users', u.uid), live, snap => {
     if (snap.metadata.fromCache) return;
-    mine = snap.data() || {}; ncAdopt(mine.nc); P.merge(mine.e || {}); P.pet.adopt(mine.pet); pushMine(); paintSharing(); if (!snap.metadata.fromCache) warmCode();
+    mine = snap.data() || {}; ncAdopt(mine.nc); P.merge(mine.e || {}); P.pet.adopt(mine.pet); pushMine(); paintSharing(); renderList(); if (!snap.metadata.fromCache) warmCode();
   }, fail));
   let linkAsked = false;
   stops.push(fs.onSnapshot(fs.doc(db, 'profiles', u.uid), live, snap => {
