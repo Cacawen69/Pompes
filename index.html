@@ -1235,7 +1235,7 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #rmsheet button{display:block;width:100%;margin-top:10px}#rmsheet .main{background:#d92d20;color:#fff}
 .danger{color:#d92d20!important}
 @media (prefers-reduced-motion:reduce){#list .card.friend{animation:none!important;transition:none}}
-#list .lcat{margin:10px 6px -2px;font-size:13px;font-weight:600;color:var(--mute)}
+#list .lcat{text-align:left;letter-spacing:0;margin:10px 6px -2px;font-size:13px;font-weight:600;color:var(--mute)}
 #list .lcat:first-child{margin-top:0}
 #list .fbody,#list .fpic{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #amis #vsafe button{font-size:15px}
@@ -3764,7 +3764,7 @@ function renderList(){
   const cat = id => pinned.has(id) ? 0 : near.has(id) ? 1 : 2;
   const ids = [...friends.keys()].sort((a, b) => cat(a) - cat(b) || recuAt(b) - recuAt(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
   if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut à gauche, pour inviter un ami.'));
-  const titres = ['Épinglées', 'Amis proches', 'Autres amis'];
+  const titres = ['Épinglés', 'Amis proches', 'Autres amis'];
   let last = -1;
   for (const id of ids) {
     if (cat(id) !== last) box.append(el('h3', 'lcat', titres[last = cat(id)]));
@@ -3845,7 +3845,10 @@ function togglePin(id){
 function friendMenu(id){
   const d = friends.get(id)?.data; if (!d || document.getElementById('pinsheet')) return;
   const box = el('dialog'); box.id = 'pinsheet'; box.setAttribute('aria-label', 'Options pour ' + (d.name || 'Ami'));
-  const born = performance.now();
+  // le relâchement de l'appui long ne doit rien déclencher : il faut un nouveau toucher dans le menu
+  let armed = false;
+  box.addEventListener('pointerdown', () => { armed = true; });
+  box.addEventListener('click', e => { if (!armed && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);
   const act = (svg, text, run) => { const b = btn('act', '', () => { box.close(); box.remove(); run(); }); const i = el('i'); i.innerHTML = svg; b.append(i, el('span', '', text)); return b; };
   const who = el('div', 'who'); who.append(avatar(d), el('b', '', d.name || 'Ami'));
   const group = el('div', 'grp');
@@ -3857,7 +3860,7 @@ function friendMenu(id){
     box.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px)', opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => box.close();
   };
   box.append(who, group, btn('cancel', 'Annuler', fermer));
-  box.onclick = e => { if (e.target === box && performance.now() - born > 350) fermer(); };
+  box.onclick = e => { if (e.target === box) fermer(); };
   box.onclose = () => box.remove(); document.body.append(box); box.showModal();
 }
 function manageFriend(id){
@@ -4241,7 +4244,7 @@ function start(u){
   user = u; mine = profile = null; links = []; closeFriend(); say('');
   pushStart(u);
   ledgerStart();
-  $('login').hidden = !!u; if (u) joining(false); else if (linkJoin) joining(true); linkJoin = false; $('account').hidden = !u; $('ask').hidden = true; renderList(); socialStart();
+  $('login').hidden = !!u; if (u) joining(false); else if (linkJoin) joining(true); linkJoin = false; $('account').hidden = !u; $('ask').hidden = true; paintAdmin(); renderList(); socialStart();
   if (!u) return;
   $('pass').value = '';
   paintSharing();
@@ -4320,8 +4323,9 @@ function socialStart(){
 
 // ───── Salons : duos (uid de l'ami) et groupes ('g:' + id) ─────
 let groups = [], admin = false, infoFor = null;
+const isOwner = () => user?.email === 'awenxf25@gmail.com';
 // Le lien public n'est proposé qu'à l'administrateur (les règles Firestore font foi)
-function paintAdmin(){ const br = $('bugrow'); if (br) br.hidden = admin; for (const id of ['invrow', 'admrow']) { const r = $(id); if (r) r.hidden = !admin; } if (!admin) document.querySelector('dialog.adm')?.close(); }
+function paintAdmin(){ const br = $('bugrow'); if (br) br.hidden = admin || isOwner(); const ir = $('invrow'); if (ir) ir.hidden = true; const ar = $('admrow'); if (ar) ar.hidden = !admin; if (!admin) document.querySelector('dialog.adm')?.close(); }
 const isGroup = id => id.startsWith('g:');
 const groupOf = id => groups.find(g => 'g:' + g.id === id);
 const pathOf = id => isGroup(id) ? ['groups', id.slice(2)] : ['chats', pair(id)];
@@ -4553,7 +4557,7 @@ function gsheet(title, ...nodes){
   const box = el('div'); box.append(el('h3', '', title), ...nodes, btn('gcancel', 'Annuler', () => d.close()));
   d.append(box); document.body.append(d); d.showModal(); return d;
 }
-function confirmSheet(title, label, run){ const bloc = label === 'Bloquer le lien'; const d = gsheet(title, ...(bloc ? [el('p', 'hint', 'Les personnes disposant de ce lien ne pourront plus l’utiliser pour rejoindre l’application.')] : []), btn('danger', label, () => { d.close(); run(); }), ...(bloc ? [btn('soft', 'Annuler', () => d.close())] : [])); }
+function confirmSheet(title, label, run){ const bloc = label === 'Bloquer le lien'; const d = gsheet(title, ...(bloc ? [el('p', 'hint', 'Les personnes disposant de ce lien ne pourront plus l’utiliser pour rejoindre l’application.')] : []), btn('danger', label, () => { d.close(); run(); })); }
 const offline = () => navigator.onLine === false && (say('Pas de connexion. Réessaie dans un instant.'), true);
 function askKick(id, u){
   const g = groupOf(id); if (!isBoss(g)) return;
@@ -4752,8 +4756,23 @@ function adminPanel(){
       paint(); out.append(box); bugPaint = paint;
     })), bt = el('span'); bt.append(el('b', '', 'Bugs signalés'), el('small', '', 'Lire et répondre'));
     bb.append(tile('#ff375f', BUGICON), bt); list.append(bb);
+    const ib = btn('', '', () => invOpen()), it = el('span'), st = el('small', '', '…');
+    it.append(el('b', '', 'Lien d’invitation'), st);
+    ib.append(tile('#30b158', 'M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1.500 1.500M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1.500-1.500'), it); list.prepend(ib);
+    watchLink(st);
     body.replaceChildren(list); bugDots();
   }
+  let unLink = null;
+  const watchLink = async st => {
+    const me = page; unLink?.(); unLink = null;
+    try {
+      const slug = (await fs.getDoc(fs.doc(db, 'users', user.uid))).data()?.inv;
+      if (me !== page || !d.isConnected) return;
+      if (!slug) return void (st.textContent = 'À créer');
+      unLink = fs.onSnapshot(fs.doc(db, 'invitePublic', slug), x => { const on = !!x.data()?.active; st.textContent = on ? 'Actif' : 'Bloqué'; st.className = on ? 'lon' : 'loff'; }, () => { st.textContent = 'État indisponible'; });
+    } catch { st.textContent = 'État indisponible'; }
+  };
+  d.addEventListener('close', () => unLink?.());
   swipeBack(d, () => !back.hidden, home);
   home();
 }
@@ -4798,7 +4817,7 @@ function bugCards(list){
 }
 function bugForm(){
   if (!user) return say('Connecte-toi pour signaler un bug.');
-  if (admin) return;
+  if (admin || isOwner()) return;
   const ta = el('textarea'), msg = el('p', 'admnote'), mine = el('div');
   ta.placeholder = 'Décris le problème que tu as rencontré…'; ta.maxLength = 2000; ta.rows = 6;
   const send = btn('bsend', 'Envoyer le signalement', async () => {
@@ -5145,6 +5164,7 @@ async function invPropose(){
     const d = invSheet('ask');
     d.append(el('h3', '', 'Ajouter ' + p.name + ' en ami ?'), el('p', 'hint', 'Une demande sera envoyée. Une fois acceptée, chacun voit la progression de l’autre.'),
       btn('main', 'Envoyer la demande', once(async () => {
+        if (!(await fs.getDoc(fs.doc(db, 'invitePublic', c.s))).data()?.active) { invClear(); d.close(); return say('Ce lien d’invitation n’est plus actif.'); }
         try {
           await setProfile({ sharing: true });
           await fs.setDoc(fs.doc(db, 'requests', me + '_' + p.uid), { from: me, to: p.uid, name: profile.name, toName: p.name });
@@ -5211,7 +5231,13 @@ async function invOpen(){
       const status = el('p', 'inote', note || ''); status.setAttribute('role', 'status');
       const tell = t => { status.textContent = t; };
 
-      const setActive = async (on, fail) => { busy = true; try { await fs.updateDoc(ref(s), { active: on }); await paint(); d.scrollTo({ top: 0 }); } catch { tell(fail); } finally { busy = false; } };
+      const setActive = async (on, fail) => {
+        if (busy) return; busy = true;
+        const bt = box.querySelector('.ioff'); if (bt) bt.disabled = true; tell(on ? 'Déblocage…' : 'Blocage…');
+        try { await fs.runTransaction(db, async t => { t.update(ref(s), { active: on }); }); await paint(); d.scrollTo({ top: 0 }); }
+        catch (e) { console.error(e); tell(fail); if (bt) bt.disabled = false; }
+        finally { busy = false; }
+      };
       if (!active) {
         const off = el('div', 'icard ioffcard'), ico = el('i'); ico.innerHTML = invIco('M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z');
         off.append(ico, el('b', '', 'Lien bloqué'), el('p', '', 'Personne ne peut l’utiliser pour le moment.'));
@@ -5232,7 +5258,7 @@ async function invOpen(){
       const live = el('span', 'isr'); live.setAttribute('role', 'status');
       copyB.addEventListener('pointerdown', () => copyB.classList.add('press'));
       for (const t of ['pointerup', 'pointercancel', 'pointerleave']) copyB.addEventListener(t, () => copyB.classList.remove('press'));
-      link.append(qr, el('p', 'iscan', 'Scanne pour me rejoindre'), el('p', 'ilink', url.replace(/^https?:\/\//, '')), copyB, live);
+      link.append(el('span', 'istate', 'Actif'), qr, el('p', 'iscan', 'Scanne pour me rejoindre'), el('p', 'ilink', url.replace(/^https?:\/\//, '')), copyB, live);
 
       // ── invitation ──
       const msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
@@ -5254,7 +5280,7 @@ async function invOpen(){
       stats.append(opens, joined);
 
       // action secondaire : discrète et confirmée
-      const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer le lien d’invitation ?', 'Bloquer le lien', () => setActive(false, 'Blocage impossible. Réessaie.')));
+      const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer le lien public ?', 'Bloquer le lien', () => setActive(false, 'Blocage impossible. Réessaie.')));
 
       const note_ = el('div', 'icard imsg'); note_.append(el('label', '', 'Ton message'), msg);
       box.append(link, share, status, note_, stats, who, stop);
@@ -9846,6 +9872,13 @@ html body dialog.inv.mine .ibox>button.main{margin-top:8px}
 @media (max-height:760px){.inv.mine .iscan,.inv.mine .imsg label{display:none}.inv.mine .istats i{display:none}}
 @media (max-height:680px){.inv.mine .imsg{display:none}}
 @media (max-height:540px){html body dialog.inv.mine.mine{overflow:auto}}
+.adm .lon{color:#1f9d47!important}.adm .loff{color:#ff3b30!important}
+.istate{align-self:center;margin-bottom:8px;font:600 13px system-ui;color:#1f9d47}
+.istate::before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:currentColor}
+html body dialog.inv.mine.mine .ilink{color:var(--mute);font:400 13px system-ui}
+html body dialog.inv.mine.mine button.ioff{min-height:44px;margin:10px auto -4px;color:#ff3b30;font:600 15px system-ui;transition:opacity .15s,scale .15s}
+html body dialog.inv.mine.mine button.ioff:active{scale:.96;opacity:.6}
+html body dialog.inv.mine.mine button.ioff:disabled{opacity:.4}
 </style>
 </body>
 </html>
