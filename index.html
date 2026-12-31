@@ -4759,18 +4759,17 @@ async function invOpen(){
   d.append(grab, el('h3', '', 'Inviter des amis'), box);
   d.showModal(); d.focus();
   if (!admin) return box.append(el('p', 'hint', 'Le lien public est réservé à l’administrateur. Utilise « Inviter un ami » pour ton code personnel.'));
-  const create = async () => { const n = newCode(); await fs.setDoc(fs.doc(db, 'invitePublic', n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(fs.doc(db, 'users', user.uid), { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
-  const off = s => fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false });
+  const off = s => fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }), on = s => fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: true });
   const paint = async note => {
     try {
-      const s = mine.inv || await create();
+      const s = 'XCDD2U54WW';   // lien public définitif
       const [p, snap] = await Promise.all([fs.getDoc(fs.doc(db, 'invitePublic', s)), fs.getDocs(fs.query(fs.collection(db, 'arrivals'), fs.where('to', '==', user.uid))).catch(() => null)]);
       box.textContent = '';
       const status = el('p', 'inote', note || ''); status.setAttribute('role', 'status');
       const tell = t => { status.textContent = t; };
-      const fresh = once(async () => { try { await create(); await paint('Nouveau lien prêt ✓'); } catch { tell('Création impossible. Réessaie.'); } });
-      if (!p.data()?.active) return box.append(el('p', 'hint', 'Le lien public est désactivé. Plus personne ne peut l’utiliser.'), btn('main', 'Créer un nouveau lien', fresh), status);
-      const url = invUrl(s), msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
+      const back = once(async () => { try { await on(s); await paint('Lien réactivé ✓'); } catch { tell('Réactivation impossible. Réessaie.'); } });
+      if (!p.data()?.active) return box.append(el('p', 'hint', 'Le lien public est désactivé. Personne ne peut l’utiliser.'), btn('main', 'Réactiver le lien', back), status);
+      const url = 'https://defipompes2027.github.io', msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
       try { msg.value = localStorage.getItem('invMsg') || ''; } catch {}
       msg.value ||= 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => { try { localStorage.setItem('invMsg', msg.value); } catch {} };
       const stats = el('div', 'istats'), who = el('div', 'iwho'); who.hidden = true;
@@ -4798,8 +4797,7 @@ async function invOpen(){
         qrb.setAttribute('aria-expanded', 'false');
         const pair = el('div', 'ipair'); pair.append(btn('soft', 'Copier', () => copy(url, 'Lien copié ✓', tell2)), qrb);
         const c = gsheet('Gérer mon lien', el('p', 'istate', 'Lien actif'), el('p', 'ilink', url), btn('main', 'Partager le lien', share(tell2)), pair, qr, note2,
-          opt('', 'M20 11a8 8 0 10-2.3 6.6M20 4v7h-7', 'Nouveau lien', 'Révoque l’actuel et en crée un autre', run(async () => { await create(); await off(s).finally(() => paint('Nouveau lien prêt ✓')); }, 'L’opération a échoué. Réessaie.')),
-          opt('idanger', 'M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', 'Désactiver le lien', 'Plus personne ne pourra l’utiliser', run(async () => { await off(s); await paint(); }, 'Désactivation impossible. Réessaie.')));
+          btn('idisc', 'Désactiver le lien', run(async () => { await off(s); await paint(); }, 'Désactivation impossible. Réessaie.')));
         c.classList.add('ilinkmenu'); c.querySelector('.gcancel').remove(); c.prepend(invGrab(c));
       });
       manage.innerHTML = invIco('M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4') + '<span>Gérer mon lien</span>';
@@ -8823,6 +8821,7 @@ html body dialog.inv.mine .istats>button{background:linear-gradient(160deg,color
 html body dialog.inv.mine .iwho button{width:auto;min-height:36px;margin:0;padding:0 16px;background:var(--card);font-size:14px}
 html body dialog.inv.mine button.imanage{width:auto;min-height:40px;margin:16px auto 0;padding:0 20px;border:1px solid var(--line);background:var(--off);color:var(--mute);font-size:13px}
 html body dialog.gsheet button.idanger{color:#ff3b30}
+html body dialog.gsheet.ilinkmenu button.idisc{display:block;width:auto;min-height:36px;margin:14px auto 0;padding:6px 14px;border:0;background:none;box-shadow:none;color:var(--mute);font:500 13px system-ui}
 /* Lien d'invitation : pastilles et bulle de fermeture */
 .inv .istats svg,.inv .iopt svg,.inv .imanage svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html body dialog.inv.mine .istats>*{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center;justify-items:start;min-height:72px;padding:12px;border-radius:99px;text-align:left;background:var(--off)}
