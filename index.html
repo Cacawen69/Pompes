@@ -772,7 +772,7 @@ dialog.adm{box-sizing:border-box;width:100%;max-width:560px;height:100%;max-heig
 .adm input[type=number]{width:62px;font-size:16px;padding:8px 4px;text-align:center}.adm input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--ok)}.adm input[type=search]{box-sizing:border-box;width:100%;font-size:16px;padding:13px 18px;border-radius:99px}
 .adm .admgo{position:sticky;bottom:0;width:100%;margin-top:14px;padding:16px;border:0;border-radius:99px;background:linear-gradient(145deg,#ffb03a,#ff5a2b);color:#fff;font:700 17px system-ui}.admnote{text-align:center;color:var(--mute)}
 </style>
-<script>try{if(/[?&]i=[A-Z2-9]{10}(&|$)/.test(location.search)&&!localStorage.getItem('pompesCo')){const c=document.documentElement.classList;c.add('invboot');setTimeout(()=>c.remove('invboot'),5000)}}catch{}</script>
+<script>try{if(/[?&]i=[A-Za-z0-9-]{4,24}(&|$)/.test(location.search)&&!localStorage.getItem('pompesCo')){const c=document.documentElement.classList;c.add('invboot');setTimeout(()=>c.remove('invboot'),5000)}}catch{}</script>
 <style>html.invboot body>:not(dialog){visibility:hidden}</style>
 </head>
 <body>
@@ -4466,7 +4466,7 @@ function restoreCard(real){
 // ───── Invitations publiques : lien permanent, page d'accueil, suivi ─────
 let invPage = null;
 const INV = 'pompesInv', invSlug = new URLSearchParams(location.search).get('i');
-if (invSlug && /^[A-Z2-9]{10}$/.test(invSlug)) try { localStorage.setItem(INV, JSON.stringify({ s: invSlug, at: Date.now() })); } catch {}
+if (invSlug && /^[A-Za-z0-9-]{4,24}$/.test(invSlug)) try { localStorage.setItem(INV, JSON.stringify({ s: invSlug, at: Date.now() })); } catch {}
 const invCtx = () => { try { const c = JSON.parse(localStorage.getItem(INV)); return c && Date.now() - c.at < 2592e6 ? c : null; } catch { return null; } };
 const invClear = () => { try { localStorage.removeItem(INV); } catch {} };
 const invUrl = s => location.origin + location.pathname + '?i=' + s;
@@ -4750,7 +4750,7 @@ function invGrab(d){
   return bar;
 }
 const invIco = p => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>';
-if (/^[A-Z2-9]{10}$/.test(invSlug || '')) try { if (!localStorage.getItem('pompesCo')) invOpenPage(); } catch (e) { console.error(e); document.documentElement.classList.remove('invboot'); }
+if (/^[A-Za-z0-9-]{4,24}$/.test(invSlug || '')) try { if (!localStorage.getItem('pompesCo')) invOpenPage(); } catch (e) { console.error(e); document.documentElement.classList.remove('invboot'); }
 async function invOpen(){
   if (!user || !profile) return say('Connecte-toi d’abord.');
   if (document.querySelector('dialog.inv.mine[open]')) return;
@@ -4759,17 +4759,18 @@ async function invOpen(){
   d.append(grab, el('h3', '', 'Inviter des amis'), box);
   d.showModal(); d.focus();
   if (!admin) return box.append(el('p', 'hint', 'Le lien public est réservé à l’administrateur. Utilise « Inviter un ami » pour ton code personnel.'));
-  const off = s => fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false }), on = s => fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: true });
+  const create = async () => { const n = newCode(); await fs.setDoc(fs.doc(db, 'invitePublic', n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(fs.doc(db, 'users', user.uid), { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
+  const off = s => fs.updateDoc(fs.doc(db, 'invitePublic', s), { active: false });
   const paint = async note => {
     try {
-      const s = 'XCDD2U54WW';   // lien public définitif
+      const s = mine.inv || await create();
       const [p, snap] = await Promise.all([fs.getDoc(fs.doc(db, 'invitePublic', s)), fs.getDocs(fs.query(fs.collection(db, 'arrivals'), fs.where('to', '==', user.uid))).catch(() => null)]);
       box.textContent = '';
       const status = el('p', 'inote', note || ''); status.setAttribute('role', 'status');
       const tell = t => { status.textContent = t; };
-      const back = once(async () => { try { await on(s); await paint('Lien réactivé ✓'); } catch { tell('Réactivation impossible. Réessaie.'); } });
-      if (!p.data()?.active) return box.append(el('p', 'hint', 'Le lien public est désactivé. Personne ne peut l’utiliser.'), btn('main', 'Réactiver le lien', back), status);
-      const url = 'https://defipompes2027.github.io', msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
+      const fresh = once(async () => { try { await create(); await paint('Nouveau lien prêt ✓'); } catch { tell('Création impossible. Réessaie.'); } });
+      if (!p.data()?.active) return box.append(el('p', 'hint', 'Le lien public est désactivé. Plus personne ne peut l’utiliser.'), btn('main', 'Créer un nouveau lien', fresh), status);
+      const url = invUrl(s), msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
       try { msg.value = localStorage.getItem('invMsg') || ''; } catch {}
       msg.value ||= 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => { try { localStorage.setItem('invMsg', msg.value); } catch {} };
       const stats = el('div', 'istats'), who = el('div', 'iwho'); who.hidden = true;
@@ -4796,8 +4797,51 @@ async function invOpen(){
         });
         qrb.setAttribute('aria-expanded', 'false');
         const pair = el('div', 'ipair'); pair.append(btn('soft', 'Copier', () => copy(url, 'Lien copié ✓', tell2)), qrb);
+        // nom choisi : accepté seulement s'il est libre ; il remplace l'ancien lien (un seul actif)
+        const name = el('div'), field = el('input'), said = el('p', 'inote'); name.hidden = true; said.setAttribute('role', 'status');
+        field.type = 'text'; field.maxLength = 24; field.placeholder = 'defi-pompe-2027'; field.autocapitalize = 'none'; field.autocomplete = 'off'; field.spellcheck = false; field.setAttribute('aria-label', 'Nom du lien');
+        name.className = 'ilname';
+        const box = el('div', 'ilbox'), fixed = el('span', 'ilfix', '…' + location.pathname.replace(/index\.html$/, '').slice(-14) + '?i='), tick = el('i', 'ilmark');
+        fixed.setAttribute('aria-label', 'Début de l’adresse, non modifiable'); tick.setAttribute('aria-hidden', 'true'); field.placeholder = 'ton-nom';
+        box.append(fixed, field, tick);
+        const clean = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        // coche ou croix pendant la saisie ; le serveur reste seul juge à la validation
+        let wait = 0;
+        const mark = (t, color) => { said.textContent = t; said.style.color = color || ''; const state = t[0] === '✓' ? 'ok' : t[0] === '✕' ? 'no' : ''; box.className = 'ilbox ' + state; tick.textContent = state === 'ok' ? '✓' : '✕'; valid.disabled = state !== 'ok'; };
+        field.oninput = () => {
+          const v = clean(field.value); clearTimeout(wait);
+          if (v.length < 4) return mark(v ? 'Au moins 4 lettres ou chiffres.' : '');
+          mark('Vérification de « ' + v + ' »…');
+          wait = setTimeout(async () => {
+            try {
+              const old = (await fs.getDoc(fs.doc(db, 'invitePublic', v))).data();
+              if (v !== clean(field.value)) return;
+              if (old && old.uid !== user.uid) mark('✕ « ' + v + ' » est déjà pris', '#ff3b30');
+              else mark('✓ « ' + v + ' » est disponible', 'var(--ok)');
+            } catch { if (v === clean(field.value)) mark('Vérification impossible. Vérifie ta connexion.'); }
+          }, 450);
+        };
+        const valid = btn('main', 'Valider ce nom', once(async () => {
+          clearTimeout(wait); const v = clean(field.value);
+          if (v.length < 4) { said.textContent = 'Au moins 4 lettres ou chiffres.'; return; }
+          try {
+            const ref = fs.doc(db, 'invitePublic', v), old = (await fs.getDoc(ref)).data();
+            if (old && old.uid !== user.uid) { mark('✕ « ' + v + ' » est déjà pris', '#ff3b30'); return; }
+            if (old) await fs.updateDoc(ref, { active: true });
+            else await fs.setDoc(ref, { uid: user.uid, name: profile.name, active: true, opens: 0 });
+            await fs.setDoc(fs.doc(db, 'users', user.uid), { inv: v }, { merge: true }); mine = { ...mine, inv: v };
+            let kept = false;   // l'ancien lien (et le tout premier) ne doivent plus fonctionner
+            for (const prev of new Set([s, 'XCDD2U54WW'])) if (prev !== v) try {
+              if ((await fs.getDoc(fs.doc(db, 'invitePublic', prev))).data()?.uid === user.uid) await off(prev);
+            } catch { kept = true; }
+            c.close(); await paint(kept ? 'Nom enregistré, mais l’ancien lien est encore actif. Valide-le à nouveau.' : 'Nouveau lien actif ✓ L’ancien est désactivé.');
+          } catch { mark('✕ Ce nom n’a pas pu être enregistré.', '#ff3b30'); }
+        }));
+        valid.disabled = true; name.append(box, said, valid);
         const c = gsheet('Gérer mon lien', el('p', 'istate', 'Lien actif'), el('p', 'ilink', url), btn('main', 'Partager le lien', share(tell2)), pair, qr, note2,
-          btn('idisc', 'Désactiver le lien', run(async () => { await off(s); await paint(); }, 'Désactivation impossible. Réessaie.')));
+          opt('', 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', 'Choisir le nom', 'Remplace le lien actuel', () => { name.hidden = !name.hidden; if (!name.hidden) field.focus(); }), name,
+          opt('', 'M20 11a8 8 0 10-2.3 6.6M20 4v7h-7', 'Nouveau lien', 'Révoque l’actuel et en crée un autre', run(async () => { await create(); await off(s).finally(() => paint('Nouveau lien prêt ✓')); }, 'L’opération a échoué. Réessaie.')),
+          opt('idanger', 'M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', 'Désactiver le lien', 'Plus personne ne pourra l’utiliser', run(async () => { await off(s); await paint(); }, 'Désactivation impossible. Réessaie.')));
         c.classList.add('ilinkmenu'); c.querySelector('.gcancel').remove(); c.prepend(invGrab(c));
       });
       manage.innerHTML = invIco('M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4') + '<span>Gérer mon lien</span>';
@@ -8821,7 +8865,18 @@ html body dialog.inv.mine .istats>button{background:linear-gradient(160deg,color
 html body dialog.inv.mine .iwho button{width:auto;min-height:36px;margin:0;padding:0 16px;background:var(--card);font-size:14px}
 html body dialog.inv.mine button.imanage{width:auto;min-height:40px;margin:16px auto 0;padding:0 20px;border:1px solid var(--line);background:var(--off);color:var(--mute);font-size:13px}
 html body dialog.gsheet button.idanger{color:#ff3b30}
-html body dialog.gsheet.ilinkmenu button.idisc{display:block;width:auto;min-height:36px;margin:14px auto 0;padding:6px 14px;border:0;background:none;box-shadow:none;color:var(--mute);font:500 13px system-ui}
+.inv.ilinkmenu .ilname{margin:2px 0 4px}
+.inv.ilinkmenu .ilbox{display:flex;align-items:stretch;height:56px;border-radius:18px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px #0000000a,0 8px 22px -16px #00000040;transition:border-color .2s,box-shadow .2s}
+.inv.ilinkmenu .ilbox:focus-within{border-color:#0a84ff;box-shadow:0 0 0 4px #0a84ff26}
+.inv.ilinkmenu .ilbox.ok{border-color:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 18%,transparent)}
+.inv.ilinkmenu .ilbox.no{border-color:#ff3b30;box-shadow:0 0 0 4px #ff3b3026}
+.inv.ilinkmenu .ilfix{flex:none;display:flex;align-items:center;padding:0 10px 0 14px;background:var(--off);border-right:1px solid var(--line);color:var(--mute);font:500 13px system-ui;white-space:nowrap;cursor:default;user-select:none;-webkit-user-select:none}
+html body dialog.gsheet.ilinkmenu .ilbox input{flex:1;min-width:0;width:100%;height:100%;margin:0;padding:0 10px;border:0;border-radius:0;outline:0;background:none;box-shadow:none;text-align:left;color:var(--ink);font:600 17px system-ui}
+html body dialog.gsheet.ilinkmenu .ilbox input::placeholder{color:var(--mute);opacity:.5;font-weight:500}
+.inv.ilinkmenu .ilmark{flex:none;align-self:center;display:grid;place-items:center;width:26px;height:26px;margin-right:12px;border-radius:50%;font:700 14px system-ui;font-style:normal;color:#fff;visibility:hidden}
+.inv.ilinkmenu .ilbox.ok .ilmark{visibility:visible;background:var(--ok)}
+.inv.ilinkmenu .ilbox.no .ilmark{visibility:visible;background:#ff3b30}
+html body dialog.gsheet.ilinkmenu .ilname button:disabled{opacity:.4}
 /* Lien d'invitation : pastilles et bulle de fermeture */
 .inv .istats svg,.inv .iopt svg,.inv .imanage svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html body dialog.inv.mine .istats>*{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center;justify-items:start;min-height:72px;padding:12px;border-radius:99px;text-align:left;background:var(--off)}
