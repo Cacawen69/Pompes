@@ -725,9 +725,9 @@ html body #chat #composer.typing #certbtn{width:0;margin-right:0;border-width:0;
 </style>
 <style>
 /* Tableau des jours : vert = validé, ambre = en cours, gris = pas fait — dans tous les thèmes */
-#days{--v1:#eceef2;--v2:#e0e3e9;--vt:#606878;--g1:#3d9a6b;--g2:#2b7852;--b1:#efb75a;--b2:#dc9a3a}
-html[data-theme=dark] #days{--v1:#2b303a;--v2:#22262f;--vt:#9aa2b1;--g1:#43a173;--g2:#2d7d57;--b1:#e3b062;--b2:#c78f42}
-@media (prefers-color-scheme:dark){html:not([data-theme=light]) #days{--v1:#2b303a;--v2:#22262f;--vt:#9aa2b1;--g1:#43a173;--g2:#2d7d57;--b1:#e3b062;--b2:#c78f42}}
+#days{--v1:#eceef2;--v2:#e0e3e9;--vt:#606878;--g1:#44936b;--g2:#317252;--b1:#e4b465;--b2:#d09846}
+html[data-theme=dark] #days{--v1:#2b303a;--v2:#22262f;--vt:#9aa2b1;--g1:#4a9a73;--g2:#337757;--b1:#d9ae6c;--b2:#bd8d4c}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) #days{--v1:#2b303a;--v2:#22262f;--vt:#9aa2b1;--g1:#4a9a73;--g2:#337757;--b1:#d9ae6c;--b2:#bd8d4c}}
 html body #days .d:not(.liquid){background:linear-gradient(165deg,var(--v1),var(--v2));color:var(--vt);border:1px solid #8883;box-shadow:inset 0 1px 1px #ffffff30,0 2px 5px -3px #0006}
 html body #days .d:is(.part,.now):not(.ok):not(.liquid){background:linear-gradient(165deg,var(--b1),var(--b2))}
 html body #days .d.ok:not(.liquid){background:linear-gradient(165deg,var(--g1),var(--g2))}
@@ -738,14 +738,14 @@ html body #days .d:is(.part,.now):not(.ok):not(.liquid){color:#2e1a00}
 </style>
 <style>
 /* Nuances propres à chaque thème, même style */
-html[data-palette=ciel] #days{--g1:#2f9a7a;--g2:#227a61;--b1:#f0bf68;--b2:#dea447;--v1:#e9eff6;--v2:#dce5ef}
-html[data-palette=rose] #days{--g1:#4f9378;--g2:#39745e;--b1:#f1b08a;--b2:#df9269;--v1:#f6ebef;--v2:#eddde4}
-html[data-palette=lavande] #days{--g1:#4a9089;--g2:#36736d;--b1:#eab97a;--b2:#d79e5b;--v1:#eeebf6;--v2:#e2ddef}
-html[data-palette=soleil] #days{--g1:#628f62;--g2:#49724a;--b1:#f2b366;--b2:#df9646;--v1:#f6ede6;--v2:#ede0d5}
-html[data-palette=ocean] #days{--g1:#35998a;--g2:#25776b;--b1:#dfb46a;--b2:#c29647;--v1:#1c343a;--v2:#172b31}
-html[data-palette=foret] #days{--g1:#62a05e;--g2:#457e43;--b1:#d8ad5c;--b2:#ba903f;--v1:#26332a;--v2:#1f2a23}
-html[data-palette=hiver] #days{--g1:#429886;--g2:#2f786a;--b1:#e2bd7e;--b2:#c79f5d;--v1:#26324a;--v2:#1f2a3f}
-html[data-palette=noel] #days{--g1:#429166;--g2:#2d724c;--b1:#dbae5e;--b2:#bd8f40;--v1:#2b302b;--v2:#232823}
+html[data-palette=ciel] #days{--g1:#379277;--g2:#29735e;--b1:#e6bc72;--b2:#d3a152;--v1:#e9eff6;--v2:#dce5ef}
+html[data-palette=rose] #days{--g1:#548e77;--g2:#3d705d;--b1:#e9b292;--b2:#d69572;--v1:#f6ebef;--v2:#eddde4}
+html[data-palette=lavande] #days{--g1:#4f8b85;--g2:#3b6e69;--b1:#e2b882;--b2:#ce9d64;--v1:#eeebf6;--v2:#e2ddef}
+html[data-palette=soleil] #days{--g1:#658c65;--g2:#4c6f4d;--b1:#e7b271;--b2:#d49551;--v1:#f6ede6;--v2:#ede0d5}
+html[data-palette=ocean] #days{--g1:#3c9285;--g2:#2b7167;--b1:#d6b273;--b2:#b99350;--v1:#1c343a;--v2:#172b31}
+html[data-palette=foret] #days{--g1:#669b63;--g2:#497a47;--b1:#cfaa65;--b2:#b18d48;--v1:#26332a;--v2:#1f2a23}
+html[data-palette=hiver] #days{--g1:#489282;--g2:#347367;--b1:#dbbb85;--b2:#bf9d65;--v1:#26324a;--v2:#1f2a3f}
+html[data-palette=noel] #days{--g1:#488b67;--g2:#326d4d;--b1:#d2ab67;--b2:#b48d49;--v1:#2b302b;--v2:#232823}
 html body #days .d:is(.ok,.part,.now):not(.liquid){box-shadow:inset 0 1px 1px #ffffff55,inset 0 -2px 4px #00000018,0 3px 7px -5px #0008;border-color:#ffffff40}
 html body #days .d.now:not(.liquid){border-color:#fff;box-shadow:0 0 0 2px var(--ink),inset 0 -2px 4px #00000018}
 </style>
@@ -9010,6 +9010,15 @@ html body dialog.inv.ask button{min-height:54px;font-size:17px}
 button.flamefix{min-height:44px;padding:0 20px;border-radius:99px;font:600 15px system-ui;color:var(--ink);background:color-mix(in srgb,var(--bg) 65%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:inset 0 1px 0 #ffffff66,0 6px 16px -12px #0008;transition:opacity .2s}
 button.flamefix:disabled{opacity:.45}
 .admrow button.flamefix{margin-left:auto;flex:none;padding:0 14px;font-size:13px}
+</style>
+<style>
+/* Profil : défile avec la page ; logo mieux rempli. Cloche à peine plus grande. */
+#abar{position:relative;top:0}
+html body #seg.stuck{margin-left:0;margin-right:0}
+#mebtn,#amebtn{padding:1px}
+html body #bell{width:48px;height:48px;top:calc(env(safe-area-inset-top,0px) + 9px)}
+html body #bell svg{width:23px;height:23px}
+@media (max-width:385px){#seg{top:calc(env(safe-area-inset-top,0px) + 8px)}}
 </style>
 </body>
 </html>
