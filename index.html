@@ -4103,7 +4103,7 @@ function socialStart(){
   watch(mineWhere('requests', 'from'), s => { outgoing = list(s); for (const r of outgoing) asked.add(r.to); renderRequests(); renderResults(); });
   watch(mineWhere('blocks', 'by'), s => { blocked = list(s); renderBlocked(); renderResults(); });
   socialStops.push(fs.onSnapshot(mineGroups(), s => { groups = s.docs.map(d => ({ ...d.data(), id: d.id })); watchMessages(); publishFaces(); }, fail));
-  socialStops.push(fs.onSnapshot(fs.doc(db, 'admins', user.uid), () => { admin = user.email === 'awenxf25@gmail.com'; paintAdmin(); if (infoFor) renderInfo(); }, () => {}));
+  socialStops.push(fs.onSnapshot(fs.doc(db, 'admins', user.uid), () => { admin = user.email === 'awenxf25@gmail.com'; paintAdmin(); bugWatch(); socialStops.push(() => { bugStop?.(); bugStop = null; bugs = []; bugDots(); }); if (infoFor) renderInfo(); }, () => {}));
   watch(fs.doc(db, 'directory', user.uid), s => { dirEntry = s.exists() ? s.data() : null; dirKnown = !s.metadata?.fromCache; paintFindable(); });
 }
 
@@ -4529,12 +4529,104 @@ function adminPanel(){
       const b = btn('', '', () => show(label, fill)), t = el('span'); t.append(el('b', '', label), el('small', '', hint));
       b.append(tile(tint, path), t); list.append(b);
     }
-    body.replaceChildren(list);
+    const bb = btn('bugitem', '', () => show('Bugs signalés', async out => {
+      const box = el('div'), paint = () => box.replaceChildren(bugs.length ? bugCards([...bugs].sort((a, b) => b.at - a.at)) : el('p', 'admnote', 'Aucun bug signalé.'));
+      paint(); out.append(box); bugPaint = paint;
+    })), bt = el('span'); bt.append(el('b', '', 'Bugs signalés'), el('small', '', 'Lire et répondre'));
+    bb.append(tile('#ff375f', BUGICON), bt); list.append(bb);
+    body.replaceChildren(list); bugDots();
   }
   swipeBack(d, () => !back.hidden, home);
   home();
 }
 navRow('admrow', '#8e8e93', 'M12 3l7 3v5c0 5-3 8.500-7 10-4-1.500-7-5-7-10V6zM9 12l2 2 4-4', 'Fonctions administrateur', adminPanel);
+// ───── Signalement de bugs ─────
+const BUGST = { nouveau: 'Nouveau', encours: 'En cours', resolu: 'Résolu' }, BUGICON = 'M9 9V8a3 3 0 016 0v1M7 9h10v5a5 5 0 01-10 0zM12 12v7M3 13h4M17 13h4M4 7l3 3M20 7l-3 3M4 20l4-3M20 20l-4-3';
+let bugs = [], bugStop = null, bugPaint = null, bugSeen = new Set();
+const bugRef = id => fs.doc(db, 'bugs', id);
+const bugUnread = () => bugs.filter(b => admin ? b.adminUnread : b.userUnread);
+const bugDate = t => t ? t.toDate().toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+const bugFail = e => e.code === 'permission-denied' ? 'Accès refusé : ajoute les règles Firestore des bugs.' : 'Envoi impossible. Réessaie.';
+function bugBadge(b, n){ if (!b) return; b.querySelector('.bbad')?.remove(); if (n) b.append(el('span', 'bbad', String(n))); }
+function bugDots(){
+  const n = bugUnread().length;
+  bugBadge($('bugrow')?.querySelector('button'), n); bugBadge($('admrow')?.querySelector('button'), admin ? n : 0);
+  bugBadge(document.querySelector('.bugitem'), n);
+}
+function bugWatch(){
+  bugStop?.(); bugSeen = new Set();
+  const col = fs.collection(db, 'bugs');
+  bugStop = fs.onSnapshot(admin ? col : fs.query(col, fs.where('uid', '==', user.uid)), s => {
+    bugs = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).sort((a, b) => b.updated - a.updated);
+    const fresh = bugUnread().filter(b => !bugSeen.has(b.id));
+    bugSeen = new Set(bugUnread().map(b => b.id));
+    if (fresh.length) bugToast(fresh[0]);
+    bugDots(); bugPaint?.();
+  }, e => console.warn('bugs', e));
+}
+function bugToast(b){
+  document.querySelector('.btoast')?.remove();
+  const t = btn('btoast', admin ? '🐞 Nouveau message sur un bug : ' + b.name : '💬 Réponse à ton signalement', () => { t.remove(); bugThread(b.id); });
+  (document.querySelector('dialog[open]') || document.body).append(t); setTimeout(() => t.remove(), 6000);
+}
+function bugCards(list){
+  const box = el('div', 'bugs');
+  for (const b of list) {
+    const c = btn('bugcard' + ((admin ? b.adminUnread : b.userUnread) ? ' new' : ''), '', () => bugThread(b.id));
+    c.append(el('span', 'bst ' + b.status, BUGST[b.status]), el('small', '', (admin ? b.name + ' · ' : '') + bugDate(b.at)), el('p', '', b.text));
+    box.append(c);
+  }
+  return box;
+}
+function bugForm(){
+  if (!user) return say('Connecte-toi pour signaler un bug.');
+  const ta = el('textarea'), msg = el('p', 'admnote'), mine = el('div');
+  ta.placeholder = 'Décris le problème que tu as rencontré…'; ta.maxLength = 2000; ta.rows = 6;
+  const send = btn('bsend', 'Envoyer le signalement', async () => {
+    const text = ta.value.trim();
+    if (!text) return ta.focus();
+    if (offline()) return;
+    send.disabled = true; msg.textContent = 'Envoi…';
+    try {
+      const name = (await fs.getDoc(fs.doc(db, 'profiles', user.uid))).data().name;
+      await fs.addDoc(fs.collection(db, 'bugs'), { uid: user.uid, name, text, status: 'nouveau', adminUnread: true, userUnread: false, at: fs.serverTimestamp(), updated: fs.serverTimestamp() });
+      ta.value = ''; msg.className = 'bok'; msg.textContent = 'Ton signalement a bien été envoyé. Merci pour ton aide !';
+    } catch (e) { console.error(e); msg.textContent = bugFail(e); }
+    send.disabled = false;
+  });
+  const d = gsheet('Signaler un bug', el('p', 'admnote', 'Tu as rencontré un problème dans l’application ? Décris-le ici pour nous aider à l’améliorer.'), ta, send, msg, mine);
+  const paint = () => { const own = bugs.filter(b => b.uid === user.uid); mine.replaceChildren(...(own.length ? [el('h3', '', 'Mes signalements'), bugCards(own)] : [])); };
+  bugPaint = paint; paint(); d.addEventListener('close', () => { if (bugPaint === paint) bugPaint = null; });
+}
+function bugThread(id){
+  const first = bugs.find(b => b.id === id); if (!first) return;
+  const chat = el('div', 'bchat'), tools = el('div', 'btools'), ta = el('textarea'), msg = el('p', 'admnote');
+  ta.placeholder = admin ? 'Ta réponse…' : 'Ajouter un message…'; ta.maxLength = 2000; ta.rows = 3;
+  const mark = () => { const b = bugs.find(x => x.id === id); if (b && (admin ? b.adminUnread : b.userUnread)) fs.updateDoc(bugRef(id), admin ? { adminUnread: false } : { userUnread: false }).catch(console.warn); };
+  const bubble = (mine, text, at) => { const p = el('p', mine ? 'me' : '', text); p.append(el('small', '', bugDate(at))); return p; };
+  const send = btn('bsend', admin ? 'Envoyer la réponse' : 'Envoyer', async () => {
+    const text = ta.value.trim(); if (!text || offline()) return;
+    send.disabled = true;
+    try {
+      const w = fs.writeBatch(db);
+      w.set(fs.doc(fs.collection(db, 'bugs', id, 'messages')), { from: user.uid, text, at: fs.serverTimestamp() });
+      w.update(bugRef(id), { [admin ? 'userUnread' : 'adminUnread']: true, updated: fs.serverTimestamp() });
+      await w.commit(); ta.value = ''; msg.textContent = '';
+    } catch (e) { console.error(e); msg.textContent = bugFail(e); }
+    send.disabled = false;
+  });
+  if (admin) for (const k in BUGST) { const b = btn('bst ' + k + (k === first.status ? ' on' : ''), BUGST[k], () => fs.updateDoc(bugRef(id), { status: k, updated: fs.serverTimestamp() }).then(() => { for (const x of tools.children) x.classList.toggle('on', x === b); }, e => msg.textContent = bugFail(e))); tools.append(b); }
+  const d = gsheet(admin ? first.name : 'Mon signalement', tools, chat, ta, send, msg);
+  const head = () => bubble(first.uid === user.uid, first.text, first.at);
+  chat.append(head());
+  const stop = fs.onSnapshot(fs.query(fs.collection(db, 'bugs', id, 'messages'), fs.orderBy('at')), s => {
+    chat.replaceChildren(head(), ...s.docs.map(x => { const m = x.data({ serverTimestamps: 'estimate' }); return bubble(m.from === user.uid, m.text, m.at); }));
+    chat.scrollTop = chat.scrollHeight; mark();
+  }, e => msg.textContent = bugFail(e));
+  d.addEventListener('close', stop); mark();
+}
+navRow('bugrow', '#ff375f', BUGICON, 'Signaler un bug', bugForm);
+$('bugrow') && ($('bugrow').hidden = false);
 // Dernière série réellement perdue et pas encore restaurée (sinon null)
 function lostFlame(marks, restores){
   const lost = flame(marks, restores, flameDay(srvNow())).history[0];
@@ -9404,5 +9496,23 @@ html body .daily .dcert strong{font-size:min(24px,calc(150px / var(--len,3)));li
   card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
 }
 </script>
+<style>
+.bbad{display:grid;place-items:center;flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#ff3b30;color:#fff;font:700 12px system-ui}
+dialog.gsheet textarea{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;border-radius:18px;border:1px solid var(--line);background:var(--off);color:var(--ink);font:16px system-ui;resize:vertical}
+html body dialog.gsheet button.bsend{width:100%;padding:15px;border:0;border-radius:99px;background:linear-gradient(145deg,#ffb03a,#ff5a2b);color:#fff;font:700 16px system-ui;transition:scale .12s}
+html body dialog.gsheet button.bsend:active{scale:.95}
+dialog.gsheet[open]{animation:bup .32s cubic-bezier(.32,.72,0,1)}@keyframes bup{from{opacity:0;translate:0 30px}}
+.bok{color:#30b158;text-align:center;font-weight:600;animation:bup .3s}
+html body button.bugcard{display:block;width:100%;margin:10px 0 0;padding:13px 15px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+html body button.bugcard.new{border-color:#ff3b30;box-shadow:inset 4px 0 #ff3b30}
+.bugcard small{margin-left:8px;color:var(--mute)}.bugcard p{margin:8px 0 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html body .bst{display:inline-block;padding:4px 10px;border:1px solid transparent;border-radius:99px;background:var(--off);color:var(--ink);font:600 12px system-ui}
+html body .bst.nouveau:is(span,.on){background:#ff3b30;color:#fff}html body .bst.encours:is(span,.on){background:#ff9500;color:#fff}html body .bst.resolu:is(span,.on){background:#30b158;color:#fff}
+.btools{display:flex;gap:6px;justify-content:center}
+.bchat{display:flex;flex-direction:column;gap:8px;max-height:38dvh;overflow:auto;margin:12px 0}
+.bchat p{align-self:flex-start;max-width:85%;margin:0;padding:10px 14px;border-radius:20px;background:var(--off);white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.bchat p.me{align-self:flex-end;background:#0a84ff;color:#fff}.bchat small{display:block;margin-top:4px;opacity:.65;font-size:11px}
+html body button.btoast{position:fixed;z-index:9999;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));padding:14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px system-ui;box-shadow:0 12px 30px #0008;animation:bup .3s}
+</style>
 </body>
 </html>
