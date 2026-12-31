@@ -162,6 +162,13 @@ html body .d.part.liquid{background:color-mix(in srgb,var(--partbg) 52%,transpar
 
 #requests,#results,#blocked{display:flex;flex-direction:column;gap:10px}
 #results:not(:empty),#blocked:not(:empty){margin-top:10px}
+#results .row{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px;border:1px solid var(--line);border-radius:22px;background:var(--glass)}
+#results .row .ava{flex:none;width:44px;height:44px;margin:0;border-radius:99px;overflow:hidden;display:grid;place-items:center}
+#results .row .ava img{width:100%;height:100%;object-fit:cover}
+#results .row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#results .row button{flex:none;width:auto;min-height:40px;margin:0;padding:0 16px;border-radius:99px}
+#requests .demande{text-align:center}
+#requests .demande>.ava{display:grid;place-items:center;width:56px;height:56px;margin:0 auto;border-radius:99px;background:var(--off);font-size:22px}
 #codeform{margin-top:14px!important}
 .row{display:flex;align-items:center;gap:10px}
 .row b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -596,7 +603,7 @@ if (/Android/i.test(navigator.userAgent)) {
 .vduo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vduo>div{border-radius:24px;padding:13px 15px}
 .vduo span{display:block;font-size:12px;color:var(--mute)}.vduo b{font:700 32px var(--num,system-ui);font-variant-numeric:tabular-nums}
 .vduo .ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.vduo .ok b{color:var(--ok)}
-#vmanage{border-radius:22px;padding:0 14px;box-shadow:none}
+#vmanage{border-radius:22px;padding:0 14px;box-shadow:none;scroll-margin-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 #vmanage summary{list-style:none;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--mute);cursor:pointer}
 #vsafe{display:flex;flex-direction:column;gap:4px;padding-bottom:10px}
 #fpet{position:fixed;inset:0;z-index:45;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);background:radial-gradient(80% 55% at 50% 42%,#8d97a6,#2a2f39 70%,#14171d);color:#fff;text-align:center;display:flex;flex-direction:column}
@@ -848,6 +855,7 @@ html body #certme:active{transform:scale(.97)}
       <g clip-path="url(#ringclip)"><g filter="url(#ringblur)"><g transform="rotate(-90 100 100)"><circle class="glow arc" id="ringshine" cx="100" cy="100" r="91"/></g></g></g>
       <g transform="rotate(-90 100 100)"><circle class="fill arc" id="ringfill" cx="100" cy="100" r="91"/></g><g transform="rotate(-90 100 100)"><circle class="tube arc" id="ringtube" cx="100" cy="100" r="91"/></g></svg>
     <div class="big"><span id="done">0</span><small>sur <span id="goal">1</span></small></div>
+    <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.6l4.2 4.2 8.8-9.4"/></svg>
   </div>
   <div id="status" role="status" aria-live="polite"><span id="chiplead" class="hchip"></span><span id="chipday" class="hchip"></span></div>
   <button type="button" id="addmore" aria-controls="form">＋ Ajouter des pompes</button>
@@ -922,8 +930,9 @@ html body #certme:active{transform:scale(.97)}
 </style>
 <section class="card" id="petcard">
   <div id="pempty"><b>Mon compagnon 3D</b><p class="hint">Chaque journée validée le fait grandir.</p><button type="button" id="pchoose">Choisir mon compagnon</button></div>
-  <div id="pfull" hidden><button type="button" id="popen" aria-label="Ouvrir mon compagnon en 3D"><canvas id="pmini" width="236" height="224"></canvas><div><b id="pname"></b><span class="hint" id="pstage"></span><div id="pflames"></div><div class="bar"><i id="pbar"></i></div><span class="hint" id="pnext"></span></div></button></div>
+  <div id="pfull" hidden><button type="button" id="popen" aria-label="Ouvrir mon compagnon en 3D"><canvas id="pmini" width="236" height="224"></canvas></button><div id="pinfo"><span id="pkicker">Ton compagnon</span><div id="pnamerow"><b id="pname"></b></div><span class="hint" id="pstage"></span><div id="plevel"><span>LEVEL</span><b id="plvl"></b></div><div class="pvbar" id="ptrack" role="progressbar" aria-label="Progression vers le prochain niveau" aria-valuemin="0" aria-valuemax="100"><i id="pbar"></i></div><span class="hint" id="pnext"></span></div></div>
 </section>
+<dialog id="namer" aria-label="Prénom du compagnon"><form id="nform"><b>Son prénom</b><input id="ninput" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du compagnon"><div><button type="button" id="ncancel">Annuler</button><button type="submit" id="nok">Valider</button></div></form></dialog>
 <button type="button" class="restbtn" hidden></button>
 <div class="legend"><span><i style="background:var(--ok)"></i>Validé ✅</span><span><i style="background:var(--part)"></i>En cours</span><span><i style="background:var(--mute)"></i>À faire</span></div>
 <div>
@@ -969,6 +978,7 @@ html body #certme:active{transform:scale(.97)}
 <div id="view" hidden>
   <button type="button" class="soft" id="back">‹ Mes amis</button>
   <div id="vhero"><span id="vava"></span><div><h2 id="vname"></h2></div></div>
+  <div id="vactions"><button type="button" id="vmsg">Message</button><button type="button" id="vpin">Épingler</button></div>
   <button type="button" id="vpet" hidden><canvas id="vpetpic" aria-hidden="true"></canvas><span><small>SON COMPAGNON</small><b id="vpetname"></b></span><i>3D ›</i></button>
   <div class="vduo"><div><span>Pompes au total</span><b id="vtotal">0</b></div><div class="ok"><span>Dont certifiées</span><b id="vcert">—</b></div></div>
   <section class="card" id="vlevel" aria-label="Progression du compagnon commun"></section>
@@ -1225,6 +1235,23 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #rmsheet button{display:block;width:100%;margin-top:10px}#rmsheet .main{background:#d92d20;color:#fff}
 .danger{color:#d92d20!important}
 @media (prefers-reduced-motion:reduce){#list .card.friend{animation:none!important;transition:none}}
+#list .lcat{margin:10px 6px -2px;font-size:13px;font-weight:600;color:var(--mute)}
+#list .lcat:first-child{margin-top:0}
+#list .fbody,#list .fpic{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#amis #vsafe button{font-size:15px}
+#amis #vsafe button:active{background:var(--line)}
+#view #back{min-height:44px;font-size:15px}
+#view #vhero{flex-direction:column;gap:10px;padding:2px 4px 0;text-align:center}
+#view #vhero .ava{width:96px;height:96px;font-size:36px}
+#view #vhero h2{font-size:28px;overflow-wrap:anywhere}
+#amis #vactions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#amis #vactions button{width:100%;min-height:48px;margin:0;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:600 16px/1 inherit;font-family:inherit;cursor:pointer;transition:transform .15s}
+#amis #vactions #vmsg{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+#amis #vactions button:active{transform:scale(.96)}
+#vmanage summary::after{content:'';width:7px;height:7px;margin-left:10px;border-right:2px solid;border-bottom:2px solid;rotate:45deg;translate:0 -2px;transition:rotate .2s}
+#vmanage[open] summary::after{rotate:225deg;translate:0 2px}
+#amis #vsafe button{text-align:left;padding:0 4px;text-decoration:none}
+@media (prefers-reduced-motion:reduce){#amis #vactions button{transition:none}}
 /* Groupes : la carte du groupe domine, la création reste secondaire */
 #amis #grouplist .card.friend.group{align-items:flex-start;border-radius:30px;border-color:color-mix(in srgb,var(--ok) 32%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--c2) 38%,var(--card)),var(--card) 70%);box-shadow:inset 0 1px 0 var(--edge),0 16px 34px -22px #0009}
 #amis #grouplist .card.group button.fpic{width:80px;padding:16px 0 0 16px;min-height:80px;align-content:start}
@@ -1579,7 +1606,7 @@ function paintInfo(total, day, done, ok, late){
   else if (late <= 0) {
     const ahead = ok - day;
     put(lead, ahead > 0 ? pl(ahead, 'jour') + ' d’avance' : '', 'lead');
-    put(today, day > 1 ? '✓ Pompes faites' : '✓ Pompe faite', 'ok');
+    put(today, '');
   } else {
     const back = late - (day - done);
     put(lead, back > 0 ? pl(back, 'pompe') + ' de retard' : '', 'warn');
@@ -3223,13 +3250,32 @@ P.pet = { get: () => pet, reset() { pet = {}; paint(); }, adopt(remote) { if (re
 
 let card, mini, big, stage = -1;
 const toast = text => { const n = $p('ptoast'); n.textContent = text; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => n.hidden = true, 4500); };
+// Moyenne des deux conditions du niveau suivant : pompes cumulées et journées validées (une au plus par jour).
+function progress(f, k, total) {
+  const from = DAYS[k], to = DAYS[k + 1]; if (to == null) return 100;
+  const cum = d => d * (d + 1) / 2, clamp = x => Math.max(0, Math.min(1, x));
+  const pct = (clamp((total - cum(from)) / (cum(to) - cum(from))) + clamp((f - from) / (to - from))) * 50;
+  return f >= to ? 100 : Math.min(99, pct);
+}
+let levelTimer = 0, barPct = 0;
+function showLevel(k, pct, up) {
+  const bar = $p('pbar'), num = $p('plvl'); barPct = pct;
+  $p('ptrack').setAttribute('aria-valuenow', Math.floor(pct));
+  if (levelTimer) return;
+  if (!up || matchMedia('(prefers-reduced-motion:reduce)').matches) { num.textContent = k + 1; bar.style.width = pct + '%'; return; }
+  num.textContent = k; bar.style.width = '100%';
+  levelTimer = setTimeout(() => {
+    levelTimer = 0; num.textContent = k + 1;
+    num.animate?.([{ opacity: 0, transform: 'translateY(10px) scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,1.3,.36,1)' });
+    bar.style.transition = 'none'; bar.style.width = '0%'; bar.offsetWidth; bar.style.transition = ''; bar.style.width = barPct + '%';
+  }, 900);
+}
 function paint() {
   const f = flames(), ok = !!entry(pet), k = lvl(f), e = ok && entry(pet), next = DAYS[k + 1];
   $p('pempty').hidden = ok; $p('pfull').hidden = !ok;
   if (ok) {
     $p('pname').textContent = pet.name || e.name; $p('pstage').textContent = e.stages[k] + ' · niveau ' + (k + 1) + '/19';
-    $p('pflames').textContent = '🔥 ' + f;
-    $p('pbar').style.width = (next ? (f - DAYS[k]) / (next - DAYS[k]) * 100 : 100) + '%';
+    showLevel(k, progress(f, k, P.total()), pet.seen != null && f > pet.seen && lvl(pet.seen) < k);
     $p('pnext').textContent = next ? 'Prochaine évolution dans ' + (next - f) + ' journée' + (next - f > 1 ? 's' : '') : 'Évolution du 365e jour atteinte 🎉';
     mini ||= view3d($p('pmini'), { still: true });
     if (mini) mini.set(model(pet, k)); else $p('pmini').replaceWith(h('p', 'hint', 'La 3D n’est pas disponible sur cet appareil.'));
@@ -3276,9 +3322,9 @@ function fill() {
   if (sculpted(pet, k).head) chips('Accessoires', ACC, 'acc', { '': '🚫', noeud: '🎀', lunettes: '👓', chapeau: '🎩', couronne: '👑', halo: '😇' });
   const metal = (a, b, c) => 'linear-gradient(145deg,' + a + ',' + b + ' 45%,' + c + ')';
   chips('Apparence', SKINS, 'skin', { '': '🌿' }, { bronze: metal('#f3c39a', '#b96c34', '#6d3a18'), argent: metal('#ffffff', '#b9c4d1', '#6f7b8a'), or: metal('#fff1a8', '#f0b41f', '#8f6200'), diamant: metal('#ffffff', '#8fdcff', '#4b7fd6'), legendaire: 'conic-gradient(#ffd34d,#ff6fb1,#8f7bff,#4fd6ff,#7dffa8,#ffd34d)' });
-  const form = h('form', 'pform'), input = h('input'); input.type = 'text'; input.maxLength = 20; input.value = pet.name || ''; input.placeholder = 'Donne-lui un prénom'; input.setAttribute('aria-label', 'Prénom du compagnon');
-  const ok = h('button', 'psave', 'Enregistrer'); ok.type = 'submit'; form.append(input, ok); form.onsubmit = ev => { ev.preventDefault(); input.blur(); save({ name: input.value.trim() }); };
-  card('Son prénom', form);
+  const named = h('button', pet.name ? 'petname' : 'petname empty'); named.type = 'button'; named.setAttribute('aria-label', pet.name ? 'Modifier le prénom' : 'Donner un prénom'); named.onclick = rename;
+  if (pet.name) { const t = h('span'); t.append(h('small', '', 'Ton compagnon s’appelle'), h('b', '', pet.name)); named.append(t); named.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>'); } else named.textContent = 'Donner un prénom';
+  card('', named);
   const change = h('button', 'pchange', 'Changer de compagnon'); change.type = 'button'; change.onclick = () => { closeView(); openPick(); };
   body.append(change);
   const cur = evo.querySelector('.on'); if (cur) evo.scrollLeft = cur.offsetLeft - evo.offsetLeft - 100;
@@ -3309,6 +3355,16 @@ function openPick(cat) {
 }
 $p('pchoose').onclick = () => openPick();
 $p('popen').onclick = openView;
+const namer = $p('namer'), ninput = $p('ninput'), ncheck = () => { $p('nok').disabled = !ninput.value.trim(); };
+function rename() { ninput.value = pet.name || ''; ncheck(); namer.classList.remove('bye'); namer.showModal(); ninput.focus(); }
+function unname() { if (!namer.open || namer.classList.contains('bye')) return; ninput.blur(); namer.classList.add('bye'); setTimeout(() => { namer.close(); namer.classList.remove('bye'); }, 180); }
+ninput.oninput = ncheck;
+$p('ncancel').onclick = unname;
+namer.oncancel = ev => { ev.preventDefault(); unname(); };
+namer.onclick = ev => { if (ev.target === namer) unname(); };
+$p('nform').onsubmit = ev => { ev.preventDefault(); const name = ninput.value.trim(); if (!name) return; unname(); if (name === pet.name) return; save({ name });
+  for (const n of [$p('pname'), $p('vtitle')]) n.animate?.([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120, fill: 'backwards', easing: 'cubic-bezier(.22,1,.36,1)' }); };
+$p('pinfo').onclick = openView;
 $p('pclose').onclick = closeView;
 $p('preset').onclick = () => big?.reset();
 $p('pauto').onclick = () => { if (!big) return; big.state.auto = !big.state.auto; $p('pauto').classList.toggle('on', big.state.auto); $p('pauto').setAttribute('aria-pressed', big.state.auto); };
@@ -3496,23 +3552,23 @@ addEventListener('scroll', () => {
 }, { passive: true });
 
 // Onglets : glissement horizontal entre les deux espaces
-// Onglets : glissement horizontal entre les deux espaces
 let current = 'moi', settle = null, segQuiet = false;
+const tabY = { moi: 0, amis: 0 };
 function show(tab, instant){
   const changed = tab !== current;
   if (!changed) { syncNav(); if (tab === 'amis') closeFriend(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
   settle?.();   // termine tout de suite un glissement en cours
   const out = $(current), into = $(tab), y = scrollY, box = out.getBoundingClientRect(), dir = tab === 'amis' ? 1 : -1;
-  current = tab; syncNav();
+  tabY[current] = y; current = tab; syncNav();
   if (tab === 'amis') { closeFriend(); watchFriends(); }
-  if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches || !out.animate) { out.hidden = true; into.hidden = false; scrollTo(0, 0); return; }
+  if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches || !out.animate) { out.hidden = true; into.hidden = false; scrollTo(0, tabY[tab]); return; }
   const root = document.documentElement; root.classList.add('sliding');
   // l'écran qui part reste figé là où il était, limité à la hauteur visible
   Object.assign(out.style, { position: 'fixed', top: '0', left: box.left + 'px', width: box.width + 'px', height: '100vh', overflow: 'hidden', margin: '0', boxSizing: 'border-box' });
-  out.scrollTop = y; into.hidden = false; scrollTo(0, 0);
-  const timing = { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' };
-  const from = { transform: `translateX(${100 * dir}%) scale(.94)`, opacity: .2 }, rest = { transform: 'translateX(0) scale(1)', opacity: 1 };
-  const gone = { transform: `translateX(${-70 * dir}%) scale(.92)`, opacity: 0 };
+  out.scrollTop = y; into.hidden = false; scrollTo(0, tabY[tab]);
+  const timing = { duration: 340, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' };
+  const from = { transform: `translateX(${100 * dir}%)`, opacity: 1 }, rest = { transform: 'translateX(0)', opacity: 1 };
+  const gone = { transform: `translateX(${-30 * dir}%)`, opacity: 0 };
   const anims = [out.animate([rest, gone], timing), into.animate([from, rest], timing)];
   const done = () => { if (settle !== done) return; settle = null; out.hidden = true; out.removeAttribute('style'); anims.forEach(a => a.cancel()); root.classList.remove('sliding'); };
   settle = done; anims[1].onfinish = done;
@@ -3680,13 +3736,36 @@ const NEWS_ICONS = {
   photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/>' };
 const icon = (path, cls) => { const w = el('span', cls); w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; return w; };
 let listDay = '';
+// ── Date du dernier message reçu de chaque ami : ne change pas quand on le lit ──
+const recuKey = () => 'pompesRecu_' + (user?.uid || ''), recuCherche = new Set();
+function recuStore(){ try { return JSON.parse(localStorage.getItem(recuKey())) || {}; } catch { return {}; } }
+const recuAt = id => Math.max(recuStore()[id] || 0, mine?.recu?.[id] || 0);
+function noteRecu(id, list){
+  if (!user) return;
+  const ms = Math.max(0, ...list.filter(m => m && m.from !== user.uid).map(m => m.ms || 0));
+  if (ms <= recuAt(id)) return;
+  try { localStorage.setItem(recuKey(), JSON.stringify({ ...recuStore(), [id]: ms })); } catch {}
+  if (mine) mine = { ...mine, recu: { ...mine.recu, [id]: ms } };
+  fs.setDoc(fs.doc(db, 'users', user.uid), { recu: { [id]: ms } }, { merge: true }).catch(() => {});
+  id.startsWith('g:') ? renderGroups() : renderList();
+}
+// si mes propres messages masquent les siens, on remonte une seule fois plus loin
+function chercheRecu(id, recent){
+  if (recent.length < 10 || recuAt(id) || recent.some(m => m.from !== user.uid) || recuCherche.has(id)) return;
+  recuCherche.add(id);
+  fs.getDocs(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(200))).then(s => noteRecu(id, s.docs.map(readMsg))).catch(() => recuCherche.delete(id));
+}
 function renderList(){
-  const box = $('list'); box.textContent = ''; listDay = P.iso();
-  const when = id => unread(id) ? lastMsg.get(id).msg.ms : 0, label = id => friends.get(id).data?.name || '';
+  const list = $('list'), box = el('div'); listDay = P.iso();
+  const label = id => friends.get(id).data?.name || '';
   const pinned = new Set(pins());
-  const ids = [...friends.keys()].sort((a, b) => pinned.has(b) - pinned.has(a) || when(b) - when(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
+  const cat = id => pinned.has(id) ? 0 : recuAt(id) ? 1 : 2;
+  const ids = [...friends.keys()].sort((a, b) => cat(a) - cat(b) || recuAt(b) - recuAt(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
   if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut à gauche, pour inviter un ami.'));
+  const titres = ['Épinglées', 'Messages reçus', 'Autres amis'];
+  let last = -1;
   for (const id of ids) {
+    if (cat(id) !== last) box.append(el('h3', 'lcat', titres[last = cat(id)]));
     const f = friends.get(id), d = f.data;
     const card = el('section', 'card friend' + (unread(id) ? ' fresh' : ''));
     if (unread(id) && !shownFresh.has(id)) card.classList.add('pop');
@@ -3711,6 +3790,20 @@ function renderList(){
     card.append(body);
     box.append(card);
   }
+  swapList(list, box);
+}
+// ne redessine que si le contenu change, et fait glisser les bulles déplacées
+function swapList(list, box){
+  const trace = n => n.innerHTML.replace(/ pop\b/g, '');
+  if (trace(box) === trace(list)) return;
+  const cards = () => [...list.querySelectorAll('[data-id]')];
+  const anime = list.offsetParent && !calm() && !document.documentElement.matches('.sliding,.paging');
+  const before = anime ? new Map(cards().map(c => [c.dataset.id, c.getBoundingClientRect().top])) : null;
+  list.replaceChildren(...box.childNodes);
+  if (before) for (const c of cards()) {
+    const old = before.get(c.dataset.id), dy = old == null ? 0 : old - c.getBoundingClientRect().top;
+    if (dy) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }
 }
 // ── Épingles : propres à chaque compte (base + copie sur l'appareil) ──
 const pinKey = () => 'pompesPins_' + (user?.uid || '');
@@ -3728,14 +3821,9 @@ function pinToast(text){
   const t = el('div', '', text); t.id = 'pintoast'; t.setAttribute('role', 'status'); document.body.append(t); setTimeout(() => t.remove(), 2200);
 }
 function togglePin(id){
-  const on = !pins().includes(id), tops = () => new Map([...$('list').querySelectorAll('[data-id]')].map(c => [c.dataset.id, c.getBoundingClientRect().top]));
-  const before = tops();
+  const on = !pins().includes(id);
   savePins(on ? [...pins(), id] : pins().filter(x => x !== id));
   renderList();
-  if (!calmPin()) for (const c of $('list').querySelectorAll('[data-id]')) {
-    const dy = (before.get(c.dataset.id) ?? 0) - c.getBoundingClientRect().top;
-    if (dy) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
-  }
   navigator.vibrate?.(10); pinToast(on ? 'Conversation épinglée' : 'Conversation désépinglée');
 }
 function friendMenu(id){
@@ -3747,14 +3835,20 @@ function friendMenu(id){
   const group = el('div', 'grp');
   group.append(act(PIN, pins().includes(id) ? 'Désépingler la conversation' : 'Épingler la conversation', () => togglePin(id)),
     act('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-6 7-6s7 2 7 6"/></svg>', 'Gérer l’amitié', () => manageFriend(id)));
-  box.append(who, group, btn('cancel', 'Annuler', () => box.close()));
-  box.onclick = e => { if (e.target === box && performance.now() - born > 350) box.close(); };
+  const fermer = () => {
+    if (calmPin() || !box.animate) return box.close();
+    box.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px)', opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => box.close();
+  };
+  box.append(who, group, btn('cancel', 'Annuler', fermer));
+  box.onclick = e => { if (e.target === box && performance.now() - born > 350) fermer(); };
   box.onclose = () => box.remove(); document.body.append(box); box.showModal();
 }
 function manageFriend(id){
   openFriend(id); if (opened !== id) return;
   $('vmanage').open = true;
-  requestAnimationFrame(() => $('vmanage').scrollIntoView({ block: 'center', behavior: calmPin() ? 'auto' : 'smooth' }));
+  // le calendrier change de hauteur en s'affichant : on recale une seconde fois
+  const caler = () => { if (opened === id) $('vmanage').scrollIntoView({ block: 'end' }); };
+  requestAnimationFrame(caler); setTimeout(caler, 250); setTimeout(caler, 700);
 }
 // Appui long sur la bulle (la photo garde son aperçu)
 {
@@ -3776,9 +3870,29 @@ function manageFriend(id){
 const newDay = () => { if (!document.hidden && listDay && P.iso() !== listDay) { renderList(); renderFriend(); } };
 setInterval(newDay, 30000); document.addEventListener('visibilitychange', newDay);
 
-function openFriend(id){ opened = id; $('vmanage').open = false; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
+let listY = 0;
+const glisse = (n, x) => { if (!calm()) n.animate?.([{ transform: `translateX(${x}px)`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.32,.72,0,1)' }); };
+function openFriend(id){ if (!$('home').hidden) listY = scrollY; glisse($('view'), 36); opened = id; $('vmanage').open = false; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
 function closeFriend(){ opened = null; closeFriendPet(); $('home').hidden = false; $('view').hidden = true; }
-$('back').onclick = closeFriend;
+$('back').onclick = () => { closeFriend(); scrollTo(0, listY); glisse($('home'), -24); };
+{
+  const page = $('view'); let g = null;
+  const fin = () => { g = null; page.style.transform = ''; };
+  page.addEventListener('touchstart', e => {
+    fin();
+    const t = e.touches[0];
+    if (e.touches.length === 1 && t.clientX <= 32 && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) g = { x: t.clientX, y: t.clientY, dx: 0 };
+  }, { passive: true });
+  page.addEventListener('touchmove', e => {
+    if (!g) return;
+    const t = e.touches[0], dx = t.clientX - g.x;
+    if (!g.dx && Math.abs(t.clientY - g.y) > Math.abs(dx)) return fin();
+    if (e.cancelable) e.preventDefault();
+    g.dx = Math.max(0, dx); page.style.transform = `translateX(${g.dx}px)`;
+  }, { passive: false });
+  page.addEventListener('touchend', () => { const ok = g && g.dx > 90; fin(); if (ok) $('back').click(); });
+  page.addEventListener('touchcancel', fin);
+}
 // Historique des pompes certifiées d’une discussion, depuis le début (toutes saisons)
 const histShown = new Set();
 function pumpHistory(id){
@@ -3791,6 +3905,9 @@ function pumpHistory(id){
   box.open = histShown.has(id); box.ontoggle = () => box.open ? histShown.add(id) : histShown.delete(id);
   return box;
 }
+function paintPin(){ const on = pins().includes(opened); $('vpin').textContent = on ? 'Désépingler' : 'Épingler'; $('vpin').setAttribute('aria-pressed', on); }
+$('vmsg').onclick = () => { if (opened) openChat(opened); };
+$('vpin').onclick = () => { if (opened) { togglePin(opened); paintPin(); } };
 function renderFriend(){
   if (!opened) return;
   const d = friends.get(opened)?.data;
@@ -3798,6 +3915,7 @@ function renderFriend(){
   const s = friendStats(d);
   $('vname').textContent = d.name || 'Ami';
   $('vtotal').textContent = fmt(s.total);
+  paintPin();
   const safe = $('vsafe'); safe.textContent = '';
   safe.append(twice('link', 'Signaler cette personne', () => report(opened)), twice('link', 'Bloquer cette personne', () => block(opened, d.name)), btn('link danger', 'Supprimer de mes amis', () => askRemove(opened, d.name || 'cet ami')));
   $('vava').replaceChildren(avatar(d)); $('vlevel').replaceChildren(levelBar(opened)); $('vhist').replaceChildren(pumpHistory(opened));
@@ -4209,12 +4327,12 @@ function watchMessages(){
     v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(1)), snap => {
       const m = snap.docs.length ? readMsg(snap.docs[0]) : null;
       const fresh = v.ready && m && m.id !== v.msg?.id && m.from !== user.uid;
-      v.msg = m; v.ready = true;
+      v.msg = m; v.ready = true; noteRecu(id, [m]);
       if (chatWith === id) markSeen(id);
       else if (fresh) banner(id, nameIn(id, m.from), what(m)[1] + (isGroup(id) ? ' dans ' + roomName(id) : ''), friends.get(isGroup(id) ? m.from : id)?.data);
       paintUnread(); paintRooms();
     }, gone));
-    v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => { v.recent = snap.docs.map(readMsg); paintNotifs(); }, () => {}));
+    v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => { v.recent = snap.docs.map(readMsg); noteRecu(id, v.recent); chercheRecu(id, v.recent); paintNotifs(); }, () => {}));
     v.stops.push(fs.onSnapshot(fs.query(sub(id, 'days'), fs.orderBy('day', 'desc'), fs.limit(900)), snap => { v.marks = snap.docs.map(d => d.data()); paintRooms(); }, () => {}));
     watchCar(id, v);
     v.stops.push(fs.onSnapshot(sub(id, 'restores'), snap => { v.restores = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); }, () => {}));
@@ -4239,9 +4357,9 @@ function paintRooms(){
 // Groupes
 // même pastille que les amis, avec la progression propre au groupe
 function renderGroups(){
-  const box = $('grouplist'); box.textContent = '';
+  const list = $('grouplist'), box = el('div');
   if (!groups.length) box.append(el('p', 'hint', 'Aucun groupe pour l\u2019instant.'));
-  const when = g => unread('g:' + g.id) ? lastMsg.get('g:' + g.id).msg.ms : 0;
+  const when = g => recuAt('g:' + g.id);
   for (const g of [...groups].sort((a, b) => when(b) - when(a) || String(a.name).localeCompare(String(b.name), 'fr'))) {
     const id = 'g:' + g.id, isNew = unread(id), m = lastMsg.get(id)?.msg, fl = flameOf(id), level = levelBar(id);
     const card = el('section', 'card friend group' + (isNew ? ' fresh' : ''));
@@ -4260,8 +4378,9 @@ function renderGroups(){
     if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', newsText)); body.append(n); }
     body.append(level);
     body.setAttribute('aria-label', 'Conversation du groupe ' + g.name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + newsText : ''));
-    card.append(pic, body); box.append(card);
+    card.dataset.id = id; card.append(pic, body); box.append(card);
   }
+  swapList(list, box);
 }
 $('groupform').onsubmit = once(async () => {
   const name = $('gname').value.trim().slice(0, 30);
@@ -4378,6 +4497,12 @@ function renderGroupPage(){
     li.append(avatar({ name: memberName(g, u), photo: memberPhoto(u) }), name);
     if (u === g.owner) li.append(el('span', 'gadmin', 'Admin'));
     else if (boss) { const out = btn('gout', '', () => askKick(id, u)); out.setAttribute('aria-label', 'Retirer ' + memberName(g, u)); out.append(el('i')); li.append(out); }
+    if (u !== user.uid && friends.get(u)?.data) {
+      const voir = () => { closeGroup(true); closeChat(); show('amis', true); openFriend(u); };
+      li.classList.add('gami'); li.tabIndex = 0; li.setAttribute('role', 'button');
+      li.onclick = e => { if (!e.target.closest('.gout')) voir(); };
+      li.onkeydown = e => { if (e.key === 'Enter' && e.target === li) voir(); };
+    }
     list.append(li);
   }
   if (boss) { const li = el('li', 'gadd'), add = btn('', '', () => pickMembers(id)); add.append(el('i', '', '+'), el('span', '', 'Ajouter des membres')); li.append(add); list.append(li); }
@@ -5167,11 +5292,12 @@ async function paintFindable(){
 $('searchform').onsubmit = async ev => {
   ev.preventDefault(); const q = norm($('search').value);
   if (q.length < 2) return say('Tape au moins 2 lettres.');
+  found = []; $('results').replaceChildren(el('p', 'hint', 'Recherche…'));
   try {
     const snap = await fs.getDocs(fs.query(fs.collection(db, 'directory'), fs.orderBy('key'), fs.startAt(q), fs.endAt(q + '\uf8ff'), fs.limit(10)));
     found = snap.docs.map(d => ({ id: d.id, name: d.data().name })).filter(r => r.id !== user.uid);
     renderResults(); if (!found.length) $('results').append(el('p', 'hint', 'Personne à ce nom. Ton ami doit s\u2019être rendu trouvable.'));
-  } catch { say('Recherche impossible pour l\u2019instant.'); }
+  } catch { $('results').textContent = ''; say('Recherche impossible pour l\u2019instant.'); }
 };
 function renderResults(){
   const box = $('results'); box.textContent = '';
@@ -5196,7 +5322,8 @@ function renderRequests(){
   const box = $('requests'); box.textContent = '';
   for (const r of incoming) {
     const card = el('section', 'card');
-    card.append(el('p', '', r.name + ' veut être ton ami. En acceptant, chacun voit la progression de l\u2019autre.'),
+    card.classList.add('demande');
+    card.append(avatar({ name: r.name }), el('p', '', r.name + ' veut être ton ami. En acceptant, chacun voit la progression de l\u2019autre.'),
       btn('main', 'Accepter', async () => {
         try {
           await setProfile({ sharing: true });
@@ -5222,6 +5349,7 @@ async function block(id, name){
   try {
     await fs.setDoc(fs.doc(db, 'blocks', user.uid + '_' + id), { by: user.uid, uid: id, name: String(name || 'Sans nom').slice(0, 30) });
     await drop('requests', id + '_' + user.uid); await drop('requests', user.uid + '_' + id);
+    if (opened === id) closeFriend();
     if (isFriend(id)) await removeFriend(id);
     say('Personne bloquée.');
   } catch { say('Blocage impossible.'); }
@@ -9050,6 +9178,9 @@ html body .glist button.gout{display:grid;place-items:center;flex:none;width:44p
 .gout i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,#ff3b30 14%,transparent)}
 .gout i::after{content:'';width:11px;height:2px;border-radius:2px;background:#ff3b30}
 .glist li.gadd{padding:0}
+.glist li.gami{cursor:pointer}
+.glist li.gami:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.glist li.gami>b::after{content:' ›';color:var(--mute);font-weight:400}
 html body .glist .gadd button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:8px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:#0a84ff;font:600 16px system-ui;text-align:left}
 .gadd i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,#0a84ff 12%,transparent);font:400 24px system-ui}
 html body button.gback{display:block;width:100%;flex:none;min-height:52px;margin:18px 0 0;padding:0 18px;text-align:center;border:1px solid var(--line);border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),var(--shade);color:var(--ink);font:600 16px system-ui}
@@ -9525,6 +9656,73 @@ html body .daily .dcert{display:grid;grid-template-columns:26px minmax(0,auto);a
 html body .daily .dcert .certlogo{grid-row:1/3;align-self:center;width:26px;height:26px}
 html body .daily .dcert h3{font-size:9px;line-height:1.2;text-align:left;white-space:normal;letter-spacing:.05em}
 html body .daily .dcert strong{font-size:min(24px,calc(150px / var(--len,3)));line-height:1;text-align:left}
+
+/* ── Accueil : bulle, coche, avance, compagnon ── */
+html body .ring{background:radial-gradient(circle at 36% 28%,#4a7866d9,#1d382fe0 46%,#0c1a16eb 78%,#14332aeb);
+ box-shadow:inset 0 2px 3px -1px #ffffff66,inset 14px 16px 34px -20px #ffffff55,inset -16px -22px 40px -18px #000b,inset 0 -14px 24px -16px color-mix(in srgb,var(--ok) 75%,transparent),0 3px 6px -2px #0003,0 22px 34px -18px #06150f8c,0 36px 52px -32px #06150f73}
+html body .ring .big::before{content:none}
+html body .ring::after,:root[data-theme="dark"] body .ring::after{opacity:1;box-shadow:none;background:
+ radial-gradient(ellipse 33% 17% at 35% 17%,#ffffff38,#ffffff12 55%,transparent 100%),
+ radial-gradient(ellipse 36% 9% at 58% 95%,#ffffff24,transparent 100%),
+ radial-gradient(circle at 40% 34%,transparent 60%,#0000002e 100%)}
+.ring .tick{position:absolute;left:44.5%;bottom:15.5%;top:auto;width:11%;height:11%;z-index:3;fill:none;stroke:color-mix(in srgb,var(--ok) 30%,#a5ffd4);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+.ring .tick path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .5s cubic-bezier(.4,0,.2,1)}
+.ring.full .tick{opacity:.95;transition-delay:.7s}.ring.full .tick path{stroke-dashoffset:0;transition-delay:.75s}
+html body #status{margin-top:4px}
+html body #chiplead.lead{min-height:0;padding:0;background:none;color:var(--mute);font:500 15px/20px -apple-system,system-ui,sans-serif;letter-spacing:.005em;font-variant-numeric:tabular-nums}
+html body #petcard{padding:14px 16px 14px 10px}
+#pfull:not([hidden]){display:flex;align-items:center;gap:12px}
+html body #popen{width:auto;flex:none;gap:0}
+html body #popen #pmini{width:min(150px,40vw);height:auto;aspect-ratio:236/224}
+#pinfo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer}
+#pkicker{font:500 12.5px/16px system-ui;color:var(--mute)}
+#pnamerow{display:flex;align-items:center;gap:4px;max-width:100%;min-height:36px}
+#pnamerow[hidden],html body #pinfo button[hidden]{display:none}
+#pname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 24px/30px ui-rounded,"SF Pro Rounded",system-ui;letter-spacing:-.02em}
+#pinfo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body #pedit{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--mute)}
+html body #padd{width:auto;min-height:32px;padding:0;margin:0;border:0;background:none;color:var(--ok);font:600 14px system-ui}
+html body #pflames{margin-top:8px;font-size:18px;line-height:22px}
+#pinfo .bar{width:100%;max-width:130px;height:5px;margin:6px 0 0}
+#pinfo #pstage,#pinfo #pnext{display:none}
+/* ── Niveau du compagnon ── */
+#plevel{display:flex;align-items:baseline;gap:5px;margin-top:6px;padding:0 2px;color:var(--mute)}
+#plevel span,#plevel b{font:600 12px/16px ui-rounded,"SF Pro Rounded",system-ui;letter-spacing:.08em}
+#plevel b{display:inline-block;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+#pinfo .pvbar{width:100%;max-width:130px;height:5px;margin-top:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#pinfo .pvbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--ok);transition:width .8s cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion:reduce){#pinfo .pvbar i{transition:none}}
+/* ── Prénom du compagnon : fenêtre Liquid Glass ── */
+#namer{width:min(320px,calc(100vw - 40px));margin:max(16vh,calc(env(safe-area-inset-top) + 40px)) auto auto;padding:20px;border:0;border-radius:34px;color:var(--ink);overflow:hidden;
+ background:linear-gradient(165deg,color-mix(in srgb,var(--card) 88%,transparent),color-mix(in srgb,var(--card) 68%,transparent));-webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);
+ box-shadow:inset 0 1px 1px #ffffff80,inset 0 0 0 .5px #ffffff40,0 30px 60px -20px #0008}
+#namer[open]{animation:namein .42s cubic-bezier(.22,1.25,.36,1)}
+#namer::backdrop{background:#0005;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:nfade .25s ease-out}
+#namer.bye{animation:nout .18s ease-in forwards}#namer.bye::backdrop{opacity:0;transition:opacity .18s}
+#nform{display:flex;flex-direction:column;gap:14px;margin:0;text-align:center}
+#nform>b{font:600 17px/22px system-ui}
+html body #ninput{width:100%;box-sizing:border-box;height:52px;margin:0;padding:0 16px;border:0;border-radius:18px;outline:0;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);text-align:center;font:600 21px ui-rounded,system-ui;animation:nup .4s .06s both cubic-bezier(.22,1,.36,1)}
+html body #ninput:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
+#nform>div{display:flex;gap:10px}
+html body #nform button{flex:1;height:48px;margin:0;padding:0;border:0;border-radius:99px;font:600 16px system-ui;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);transition:scale .15s,opacity .2s}
+html body #nform #nok{background:var(--ink);color:var(--bg);box-shadow:inset 0 1px 0 #ffffff55}
+html body #nform #nok:disabled{opacity:.35}
+html body #nform button:active,html body #pedit:active,html body .petname:active{scale:.94}
+html body #padd{margin-top:4px;padding:0 14px;border-radius:99px;background:var(--off);color:var(--ink)}
+html body #pedit{background:var(--off);width:32px;height:32px;margin-left:4px;transition:scale .15s}
+html body .petname{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;transition:scale .15s}
+.petname span{min-width:0}.petname small{display:block;font:500 12.5px system-ui;color:var(--mute)}
+.petname b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 24px/30px ui-rounded,system-ui}
+.petname svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body .petname.empty{justify-content:center;min-height:32px;font:600 16px system-ui}
+#pname,.petname b{overflow:visible;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;letter-spacing:0;padding:0 2px;line-height:1.3}
+#pkicker{padding:0 2px;line-height:1.35}
+@keyframes namein{from{opacity:0;transform:translateY(14px) scale(.9)}}
+@keyframes nout{to{opacity:0;transform:scale(.95)}}
+@keyframes nfade{from{opacity:0}}
+@keyframes nup{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){#namer[open],#namer::backdrop,#namer.bye,html body #ninput{animation-duration:.01s;animation-delay:0s}}
+@media (prefers-reduced-motion:reduce){.ring .tick,.ring .tick path{transition:none}}
 </style>
 <script>
 { // bulle souple : suit un peu le doigt, s’étire, puis revient en rebondissant
