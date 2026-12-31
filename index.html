@@ -866,14 +866,20 @@ html body #certme:active{transform:scale(.97)}
 <div id="home">
   <div id="abar"><button type="button" id="amebtn" aria-label="Mon profil et réglages" aria-haspopup="dialog"></button></div>
   <header id="ahead"><h1>Mes amis</h1></header>
-  <form id="login" class="card">
-    <p class="hint">Crée ton compte : tes pompes seront sauvegardées en ligne.</p>
-    <input type="text" id="pseudo" maxlength="30" placeholder="Prénom ou pseudo (inscription)" aria-label="Prénom ou pseudo">
-    <input type="email" id="mail" autocomplete="email" placeholder="Adresse mail" aria-label="Adresse mail">
-    <input type="password" id="pass" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
-    <button type="button" class="main" id="signup">Créer mon compte</button>
-    <button type="submit" class="soft">Se connecter</button>
-    <button type="button" class="link" id="forgot">Mot de passe oublié</button>
+  <form id="login" data-mode="up" novalidate>
+    <button type="button" id="lback" aria-label="Retour">‹</button>
+    <img id="lflame" alt="">
+    <h2 id="ltitle">Crée ton compte</h2>
+    <p id="lsub">Tes pompes seront sauvegardées en ligne.</p>
+    <div class="lfields">
+      <input type="text" id="pseudo" maxlength="30" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" placeholder="Prénom ou pseudo" aria-label="Prénom ou pseudo">
+      <input type="email" id="mail" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Adresse mail" aria-label="Adresse mail">
+      <div class="lpw"><input type="password" id="pass" autocomplete="new-password" enterkeyhint="go" placeholder="Mot de passe · 6 caractères min." aria-label="Mot de passe"><button type="button" id="leye" aria-pressed="false" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/></svg></button></div>
+    </div>
+    <p id="lerr" role="alert"></p>
+    <button type="submit" class="main" id="signup">Créer mon compte</button>
+    <button type="button" class="link" id="forgot" hidden>Mot de passe oublié ?</button>
+    <p class="lswap"><span id="lask">Déjà un compte ?</span> <button type="button" id="lmode">Se connecter</button></p>
   </form>
   <div id="account" hidden>
     <section class="card" id="ask" hidden><p id="asktext"></p><button type="button" class="main" id="accept">Accepter et partager</button><button type="button" class="link" id="refuse">Refuser</button></section>
@@ -3426,7 +3432,7 @@ $('tabAmis').onclick = () => show('amis');
   const goTo = i => { if (!i) return show('moi', true); show('amis', true); if (!$('account').hidden) pick(i); };
   const secOf = i => $(segTabs[i - 1].dataset.sec);
   const blocked = el => {
-    if (root.classList.contains('chatting') || !$('view').hidden) return true;
+    if (root.classList.contains('chatting') || root.classList.contains('joining') || !$('view').hidden) return true;
     if (el.closest('#tabs')) return false;
     if (el !== document.body && el !== root && !el.closest('#moi,#amis')) return true;   // fenêtres ouvertes par-dessus
     if (el.closest('input[type=range],.caps,[role=dialog]')) return true;   // champs et boutons compris : on peut glisser dessus
@@ -3869,18 +3875,56 @@ $('accept').onclick = once(async () => {
 });
 
 // Compte
-const messages = { 'auth/email-already-in-use': 'Cette adresse a déjà un compte : touche « Se connecter ».', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/invalid-email': 'Adresse mail invalide.', 'auth/invalid-credential': 'Adresse ou mot de passe incorrect.', 'auth/network-request-failed': 'Pas de connexion internet.' };
+const messages = { 'auth/email-already-in-use': 'Cette adresse a déjà un compte : entre ton mot de passe.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/invalid-email': 'Adresse mail invalide.', 'auth/invalid-credential': 'Adresse ou mot de passe incorrect.', 'auth/wrong-password': 'Adresse ou mot de passe incorrect.', 'auth/user-not-found': 'Adresse ou mot de passe incorrect.', 'auth/too-many-requests': 'Trop d’essais. Patiente quelques minutes.', 'auth/user-disabled': 'Ce compte est désactivé.', 'auth/network-request-failed': 'Pas de connexion internet.' };
 const oops = e => say(messages[e?.code] || 'Ça n\u2019a pas marché. Réessaie.');
-let wantedName = '';
-$('signup').onclick = once(async () => {
-  wantedName = $('pseudo').value.trim();
-  if (!wantedName) return say('Écris ton prénom ou pseudo.');
-  try { const r = await au.createUserWithEmailAndPassword(auth, $('mail').value.trim(), $('pass').value); await au.updateProfile(r.user, { displayName: wantedName.slice(0, 30) }); }
-  catch (e) { oops(e); }
+let wantedName = '', linkJoin = !!fromLink;   // lien d’ami : écran dédié, seulement si personne n’est connecté
+// Un seul formulaire, deux modes : « up » crée le compte, « in » connecte
+const lerr = (text, field, ok) => { const p = $('lerr'); p.textContent = text || ''; p.classList.toggle('ok', !!ok); for (const i of ['pseudo', 'mail', 'pass']) $(i).removeAttribute('aria-invalid'); if (field) { $(field).setAttribute('aria-invalid', 'true'); $(field).focus(); } };
+const fail = e => { lerr(messages[e?.code] || 'Ça n’a pas marché. Réessaie.'); };
+function authMode(mode){
+  const up = mode === 'up'; $('login').dataset.mode = mode; lerr('');
+  $('ltitle').textContent = up ? 'Crée ton compte' : 'Connexion';
+  $('lsub').textContent = up ? 'Tes pompes seront sauvegardées en ligne.' : 'Retrouve tes pompes et tes amis.';
+  $('pseudo').hidden = !up; $('forgot').hidden = up;
+  $('pass').autocomplete = up ? 'new-password' : 'current-password';
+  $('pass').placeholder = up ? 'Mot de passe · 6 caractères min.' : 'Mot de passe';
+  $('signup').textContent = up ? 'Créer mon compte' : 'Se connecter';
+  $('lask').textContent = up ? 'Déjà un compte ?' : 'Nouveau ici ?';
+  $('lmode').textContent = up ? 'Se connecter' : 'Créer un compte';
+}
+// plein écran dédié quand on arrive par un lien : rien d’autre à l’écran
+function joining(on){
+  document.documentElement.classList.toggle('joining', on);
+  if (on) { authMode('up'); if (!$('lflame').src) try { $('lflame').src = shot(6, 24); } catch {} scrollTo(0, 0); }
+}
+$('lmode').onclick = () => authMode($('login').dataset.mode === 'up' ? 'in' : 'up');
+$('lback').onclick = () => { joining(false); show('moi', true); };
+$('leye').onclick = () => { const on = $('pass').type === 'password'; $('pass').type = on ? 'text' : 'password'; $('leye').setAttribute('aria-pressed', on); $('leye').setAttribute('aria-label', on ? 'Masquer le mot de passe' : 'Afficher le mot de passe'); };
+$('login').addEventListener('input', () => lerr(''));
+$('login').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || (e.target.id !== 'pseudo' && e.target.id !== 'mail')) return;
+  e.preventDefault(); $(e.target.id === 'pseudo' ? 'mail' : 'pass').focus();
 });
-$('login').onsubmit = once(() => au.signInWithEmailAndPassword(auth, $('mail').value.trim(), $('pass').value).catch(oops));
-$('forgot').onclick = () => !$('mail').value.trim() ? say('Écris d\u2019abord ton adresse mail.') : au.sendPasswordResetEmail(auth, $('mail').value.trim()).then(() => say('Mail de réinitialisation envoyé.'), oops);
-$('logout').onclick = () => au.signOut(auth);
+$('login').onsubmit = once(async () => {
+  const up = $('login').dataset.mode === 'up', mail = $('mail').value.trim(), pass = $('pass').value;
+  wantedName = up ? $('pseudo').value.trim() : '';
+  if (up && !wantedName) return lerr('Écris ton prénom ou pseudo.', 'pseudo');
+  if (!/^\S+@\S+\.\S+$/.test(mail)) return lerr('Écris une adresse mail valide.', 'mail');
+  if (up ? pass.length < 6 : !pass) return lerr(up ? 'Mot de passe : 6 caractères minimum.' : 'Écris ton mot de passe.', 'pass');
+  if (!auth) return lerr('Connexion impossible. Vérifie internet puis recharge la page.');
+  lerr('');
+  if (!up) return au.signInWithEmailAndPassword(auth, mail, pass).catch(fail);
+  let r;
+  try { r = await au.createUserWithEmailAndPassword(auth, mail, pass); }
+  catch (e) { if (e?.code === 'auth/email-already-in-use') { authMode('in'); $('pass').value = ''; $('pass').focus(); } return fail(e); }
+  await au.updateProfile(r.user, { displayName: wantedName.slice(0, 30) }).catch(() => {});   // le compte existe : le profil reprend ce nom
+});
+$('forgot').onclick = once(async () => {
+  const mail = $('mail').value.trim();
+  if (!mail) return lerr('Écris d’abord ton adresse mail.', 'mail');
+  await au.sendPasswordResetEmail(auth, mail).then(() => lerr('Mail de réinitialisation envoyé.', null, true), fail);
+});
+$('logout').onclick = () => { authMode('in'); au.signOut(auth); };
 
 function start(u){
   stops.forEach(s => s()); stops = [];
@@ -3888,7 +3932,7 @@ function start(u){
   user = u; mine = profile = null; links = []; closeFriend(); say('');
   pushStart(u);
   ledgerStart();
-  $('login').hidden = !!u; $('account').hidden = !u; $('ask').hidden = true; renderList(); socialStart();
+  $('login').hidden = !!u; if (u) joining(false); else if (linkJoin) joining(true); linkJoin = false; $('account').hidden = !u; $('ask').hidden = true; renderList(); socialStart();
   if (!u) return;
   $('pass').value = '';
   paintSharing();
@@ -4312,23 +4356,28 @@ async function invLanding(){
   const hero = el('figure', 'ihero'), cv = document.createElement('canvas'); cv.setAttribute('aria-label', 'Boule de feu légendaire en 3D'); cv.setAttribute('role', 'img');
   hero.append(cv, el('figcaption', '', 'COMPAGNON LÉGENDAIRE'));
   const list = el('ul');
-  for (const [ico, title, text] of [
-    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées', 'Valide tes pompes grâce à la reconnaissance par caméra et suis tes progrès.'],
-    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Ton compagnon évolutif', 'Fais évoluer ton compagnon et découvre ses interactions et ses animations.'],
-    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Tes amis et tes groupes', 'Retrouve tes amis, crée des groupes et partage tes progrès.'],
-    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Tes séries et tes défis', 'Suis ta régularité et avance avec les autres.']]) {
-    const li = el('li'), t = el('div'); li.innerHTML = '<i>' + invIco(ico) + '</i>'; t.append(el('b', '', title), el('span', '', text)); li.append(t); list.append(li); }
+  for (const [ico, title] of [
+    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées'],
+    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Compagnon évolutif'],
+    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Amis et groupes'],
+    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Séries et défis']]) {
+    const li = el('li'); li.innerHTML = '<i>' + invIco(ico) + '</i>'; li.append(el('b', '', title)); list.append(li); }
   const join = el('section', 'ijoin');
   if (inApp) join.append(el('p', 'iwarn', 'Pour garder ton inscription, ouvre d’abord cette page dans ' + (ios ? 'Safari' : 'ton navigateur') + ' (menu « … »).'), btn('soft', 'Copier le lien', () => invCopy(invUrl(invSlug))));
-  join.append(btn('main', 'Rejoindre l’application', () => { d.close(); show('amis'); setTimeout(() => $('pseudo').focus(), 300); }));
+  join.append(btn('main', 'Rejoindre l’application', () => { d.close(); show('amis', true); joining(true); }));
   const how = el('section', 'ihow'), steps = el('ol');
-  for (const t of ios ? ['Dans Safari, touche le bouton Partager.', 'Choisis « Sur l’écran d’accueil ».']
-    : ['Dans Chrome, ouvre le menu ⋮.', 'Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».']) steps.append(el('li', '', t));
+  // iPhone : le libellé et l'emplacement varient selon la version d'iOS, d'où la précision sous chaque étape
+  for (const [t, hint] of ios ? [['Ouvre Safari et touche le bouton « Partager ».', 'Introuvable ? Touche d’abord « ••• ».'],
+      ['Touche « En savoir plus ».', 'Absent ? Fais défiler la liste.'],
+      ['Choisis « Sur l’écran d’accueil ».', '']]
+    : [['Dans Chrome, ouvre le menu ⋮.', ''], ['Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».', '']]) {
+    const li = el('li'), t2 = el('span', '', t); if (hint) t2.append(el('small', '', hint)); li.append(t2); steps.append(li); }
   how.append(el('h3', '', ios ? 'Sur ton écran d’accueil · iPhone' : 'Sur ton écran d’accueil · Android'), steps);
   const offer = () => { if (!ios && invPrompt && !how.querySelector('button')) how.append(btn('soft', 'Installer l’application', () => invPrompt.prompt())); };
   offer(); addEventListener('beforeinstallprompt', offer);
-  d.append(el('p', 'iby', p.name + ' t’invite'), el('h1', '', 'Une pompe de plus, chaque jour.'), el('p', 'ilead', 'Certifie tes progrès, fais évoluer ton compagnon et relève des défis avec tes amis.'), hero, list, join, how);
-  d.showModal(); d.scrollTop = 0;
+  const title = el('h1'); title.append(el('span', '', 'Une pompe de plus,'), ' ', el('span', '', 'chaque jour.'));
+  d.append(el('p', 'iby', p.name + ' t’invite'), title, el('p', 'ilead', 'Certifie tes progrès, fais évoluer ton compagnon et relève des défis avec tes amis.'), hero, list, join, how);
+  d.showModal(); d.tabIndex = -1; d.focus(); d.scrollTop = 0;   // pas de contour sur un bouton à l’ouverture
   // présentation seule : rien n'est attribué ni débloqué
   let raf = 0, last = 0;
   d.addEventListener('close', () => { cancelAnimationFrame(raf); cv.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); removeEventListener('beforeinstallprompt', offer); });
@@ -4844,6 +4893,8 @@ float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(
 float cone(vec3 p,vec3 a,vec3 b,float r,float s){vec3 v=b-a;float h=clamp(dot(p-a,v)/dot(v,v),0.,1.);return length(p-a-v*h)-mix(r,s,pow(h,.8));}
 float hs(vec3 p){p=fract(p*.3183099+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// langue de feu : trois segments qui s'affinent en courbe
+float tongue(vec3 p,vec3 a,vec3 b,vec3 c,vec3 d,float r){return sm(sm(cone(p,a,b,r,r*.74),cone(p,b,c,r*.74,r*.44),.05),cone(p,c,d,r*.44,.004),.04);}
 vec2 map(vec3 p){
  vec3 q=p;q.x+=sin(p.y*4.5-T*2.8)*.045*smoothstep(-.1,.9,p.y);
  float b=(length((q-vec3(0,-.35,0))/vec3(1,.95,.9))-.72)*.9;
@@ -4852,7 +4903,16 @@ vec2 map(vec3 p){
  b=sm(b,cone(q,vec3(.34,-.18,0),vec3(K2,-.05),.3,.01),.14);
  b=sm(b,cone(q,vec3(0,-.2,-.3),vec3(.1,K0.y*.6,-.5),.35,.01),.14);
  if(S>4.5&&S<5.5){b=sm(b,cone(q,vec3(-0.42,-.35,0),vec3(-0.9,.3*1.,0),.24,.004),.03);b=sm(b,cone(q,vec3(-0.3,0,-.1),vec3(-0.42,.92*1.,-.1),.22,.004),.03);b=sm(b,cone(q,vec3(0.42,-.35,0),vec3(0.9,.3*1.,0),.24,.004),.03);b=sm(b,cone(q,vec3(0.3,0,-.1),vec3(0.42,.92*1.,-.1),.22,.004),.03);}
- if(S>5.5){float w=sin(T*3.+p.y*3.)*.05;b=sm(b,cone(q,vec3(-0.36,-.45,.05),vec3(-0.86+w,.12*1.,.05),.3,.05),.1);b=sm(b,cone(q,vec3(-0.86+w,.12*1.,.05),vec3(-0.66-w,.66*1.,0),.06,.004),.04);b=sm(b,cone(q,vec3(-0.2,.1,.12),vec3(-0.46-w,1.08*1.,.05),.2,.004),.06);b=sm(b,cone(q,vec3(0.36,-.45,.05),vec3(0.86+w,.12*1.,.05),.3,.05),.1);b=sm(b,cone(q,vec3(0.86+w,.12*1.,.05),vec3(0.66-w,.66*1.,0),.06,.004),.04);b=sm(b,cone(q,vec3(0.2,.1,.12),vec3(0.46-w,1.08*1.,.05),.2,.004),.06);}
+ if(S>5.5){
+  // flamme légendaire : un corps en goutte et des langues de feu courbes, inégales, qui ondulent
+  float f=sin(T*2.6),g=sin(T*3.7+1.7);
+  q=p;q.x+=(sin(p.y*4.6-T*3.4)*.05+sin(p.y*10.-T*5.1+p.x*3.)*.014)*smoothstep(-.05,.9,p.y);
+  b=(length((q-vec3(0,-.45,0))/vec3(1.06,.9,.95))-.62)*.9;
+  b=sm(b,tongue(q,vec3(.02,-.36,0),vec3(-.13,.14,0),vec3(.14+.04*f,.6,0),vec3(-.06+.1*f,1.2+.04*g,0),.6),.2);
+  b=sm(b,tongue(q,vec3(-.26,-.42,0),vec3(-.52,-.08,0),vec3(-.44-.03*g,.26,0),vec3(-.6+.07*g,.72+.05*f,0),.36),.12);
+  b=sm(b,tongue(q,vec3(.28,-.46,0),vec3(.54,-.2,0),vec3(.47+.03*g,.08,0),vec3(.66-.06*f,.46+.04*g,0),.33),.12);
+  b=sm(b,tongue(q,vec3(.14,-.1,.02),vec3(.36,.2,.02),vec3(.25,.46,0),vec3(.4+.06*g,.82+.05*f,0),.26),.07);
+ }
  vec2 r=vec2(b,1);
  if((S>.5||W>.5||A>.5)&&E>.15){vec3 e=vec3(abs(p.x)-.25,p.y+.22,p.z-.58);vec3 rad=vec3(.15,.19*E,.11);
   if(!((S>3.5&&S<4.5)&&p.x>0.&&W<.5&&A<.5)){float d=(length(e/rad)-1.)*min(.11,rad.y);if(d<r.x)r=vec2(d,2);}}
@@ -4890,6 +4950,11 @@ void main(){
   col*=1.-D*.4*smoothstep(.5,.78,ns(p*6.-vec3(0,T*.5,0)));col+=D*vec3(1.,.5,.12)*smoothstep(.7,.9,ns(p*19.-vec3(0,T*1.4,0)))*(1.1+.6*sin(T*9.+w*30.));col*=.92;col+=H*fr*.55+vec3(1)*sp1*(S<.5?.15:.85);
   if(S>4.5&&S<5.5){col+=vec3(.7,.95,1.)*(pow(.5+.5*sin(n.x*11.+n.y*7.+T*1.7),12.)*.5+fr*.35);}
   if(S>5.5){col=mix(col,vec3(1.,.96,.65),smoothstep(.85,.1,length((p.xy-vec2(0,-.5))*vec2(1.3,1.)))*.55);a*=1.-.38*smoothstep(.55,1.35,p.y);}
+  if(S>5.5){ // couleurs du feu : cœur clair en bas, orange, puis pointes rouges ; peu de reflet « plastique »
+   float hh=clamp((p.y+.8)/1.9+(w-.5)*.34,0.,1.);
+   col=mix(vec3(1.,.94,.56),vec3(1.,.68,.1),smoothstep(.14,.42,hh));col=mix(col,vec3(1.,.38,.03),smoothstep(.38,.64,hh));col=mix(col,vec3(.9,.13,.05),smoothstep(.62,.94,hh));
+   col*=.9+.14*dif;col+=vec3(1.,.5,.06)*fr*.4+vec3(1.,.9,.7)*sp1*.22;
+   col=mix(col,vec3(1.,.98,.8),smoothstep(.75,0.,length((p.xy-vec2(0,-.55))*vec2(1.25,1.15)))*.5);}
   if(h.y==1.)col=A>1.5?col*vec3(.78,.84,1.04):mix(col,col*vec3(1.2,.38,.25)+vec3(.12,0,0),A*.8);
   if(h.y==1.&&p.z>.15){
    vec2 f=p.xy;vec3 ink=L*.35;float c=0.,x=abs(f.x);
@@ -8467,26 +8532,86 @@ html body dialog.inv.mine.mine button.imanage{display:flex;align-items:center;ga
 .inv.ilinkmenu .iqr svg{display:block;width:100%;max-width:240px;margin:12px auto;border-radius:18px;background:#fff}
 html body dialog.inv button{-webkit-tap-highlight-color:transparent;transition:scale .25s cubic-bezier(.3,1.6,.5,1),filter .2s}
 html body dialog.inv button:active{scale:.97;filter:brightness(.92)}
+/* page d'invitation : une colonne qui tient dans l'écran ; la flamme prend la place restante */
 html body dialog.inv.land{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;overflow-x:hidden;border:0;border-radius:0;color:var(--ink);text-align:center;
- padding:calc(env(safe-area-inset-top) + 28px) max(24px,calc(50% - 210px)) calc(env(safe-area-inset-bottom) + 32px);background:radial-gradient(120% 45% at 50% 34%,color-mix(in srgb,#ffb52e 20%,transparent),transparent 70%),var(--bg)}
-.land .iby{display:inline-block;margin:0;padding:7px 14px;border-radius:99px;background:var(--glass);border:1px solid var(--line);color:var(--mute);font:600 13px system-ui}
-.land h1{margin:18px 0 12px;font:800 clamp(30px,9vw,42px)/1.08 system-ui;letter-spacing:-.035em;text-wrap:balance}
-.land .ilead{max-width:330px;margin:0 auto;color:var(--mute);font:500 16px/1.5 system-ui;text-wrap:balance}
-.ihero{margin:20px 0 34px}
-.ihero canvas,.ihero img{display:block;width:clamp(220px,36dvh,300px);height:clamp(220px,36dvh,300px);max-width:100%;margin:0 auto;object-fit:contain;pointer-events:none}
-.ihero figcaption{display:inline-block;padding:7px 16px;border-radius:99px;border:1px solid color-mix(in srgb,#ffc62e 55%,transparent);background:color-mix(in srgb,#ffc62e 12%,var(--card));box-shadow:inset 0 1px 0 var(--edge);font:700 11px system-ui;letter-spacing:.16em}
-.land ul{margin:0;padding:4px 18px;list-style:none;text-align:left;border-radius:28px;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 18px 40px -26px #000a}
-.land ul li{display:flex;gap:14px;padding:18px 0}
-.land ul li+li{border-top:1px solid;border-image:linear-gradient(90deg,transparent,var(--line) 20%,var(--line) 80%,transparent) 1}
-.land li i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:var(--off)}
-.land li i svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.land li b{display:block;font:700 16px system-ui}.land li span{display:block;margin-top:3px;color:var(--mute);font:400 14px/1.45 system-ui}
-.ijoin{margin-top:30px}
-html body dialog.inv.land .ijoin button.main{min-height:58px;font-size:17px;box-shadow:inset 0 1px 0 #fff5,0 16px 30px -16px #000b}
-.ihow{margin-top:34px;color:var(--mute);font:400 13px/1.5 system-ui}
-.ihow h3{margin:0 0 8px;font:600 13px system-ui}
-.ihow ol{display:inline-block;margin:0;padding-left:18px;text-align:left}
+ padding:calc(env(safe-area-inset-top) + 12px) max(20px,calc(50% - 200px)) calc(env(safe-area-inset-bottom) + 12px);background:radial-gradient(120% 40% at 50% 34%,color-mix(in srgb,#ff9d2e 18%,transparent),transparent 70%),var(--bg)}
+html body dialog.inv.land[open]{display:flex;flex-direction:column}
+.land>*{flex:none}
+.land .iby{align-self:center;margin:0;padding:5px 13px;border-radius:99px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge);color:var(--mute);font:600 12.5px/1.3 system-ui}
+.land h1{margin:clamp(6px,1.2dvh,14px) 0 clamp(4px,.8dvh,8px);font:800 clamp(27px,min(8vw,4.8dvh),36px)/1.08 system-ui;letter-spacing:-.035em;text-wrap:balance}
+.land h1 span{display:block;white-space:nowrap}
+html body dialog.inv.land:focus{outline:none}
+.land .ilead{max-width:330px;margin:0 auto;color:var(--mute);font:500 14.5px/1.4 system-ui;text-wrap:balance}
+.land>.ihero{position:relative;flex:1 0 108px;max-height:290px;margin:4px 0 8px}
+.ihero canvas,.ihero img{position:absolute;left:0;top:0;width:100%;height:calc(100% - 18px);object-fit:contain;pointer-events:none}
+.ihero figcaption{position:absolute;left:50%;bottom:0;translate:-50% 0;white-space:nowrap;padding:4px 12px;border-radius:99px;border:1px solid color-mix(in srgb,#ffb02e 50%,transparent);background:color-mix(in srgb,#ffb02e 12%,var(--card));box-shadow:inset 0 1px 0 var(--edge);font:700 9.5px/1.2 system-ui;letter-spacing:.16em}
+.land ul{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0;padding:0;list-style:none;text-align:left}
+.land ul li{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px;border-radius:17px;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 10px 22px -18px #000a}
+.land li i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--off)}
+.land li i svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.land li b{font:600 12.5px/1.2 system-ui}
+.ijoin{margin-top:clamp(8px,1.4dvh,16px)}
+html body dialog.inv.land .ijoin button{margin:0}
+html body dialog.inv.land .ijoin button.soft{min-height:44px;margin-bottom:6px}
+.land .iwarn{margin:0 0 6px;font-size:12.5px;line-height:1.35}
+html body dialog.inv.land .ijoin button.main{min-height:52px;font-size:17px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 16%,var(--ink)),var(--ink));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),inset 0 -2px 6px -3px #0006,0 12px 24px -14px #000b}
+.ihow{margin-top:clamp(8px,1.4dvh,16px);padding:10px 14px;border-radius:20px;text-align:left;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge)}
+.ihow h3{margin:0 0 6px;color:var(--mute);font:600 11.5px/1.3 system-ui;text-align:center}
+.ihow ol{margin:0;padding:0;list-style:none;counter-reset:pas}
+.ihow li{display:flex;align-items:flex-start;gap:9px;counter-increment:pas;font:500 13px/1.35 system-ui}
+.ihow li+li{margin-top:6px}
+.ihow li::before{content:counter(pas);flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:-1px;border-radius:50%;background:color-mix(in srgb,#ff8a2e 17%,transparent);color:color-mix(in srgb,#ff7a1a 70%,var(--ink));font:700 11.5px system-ui}
+.ihow li span{min-width:0}.ihow li small{display:block;margin-top:1px;color:var(--mute);opacity:.85;font:400 9.5px/1.25 system-ui}
+html body dialog.inv.land .ihow button{min-height:44px;margin:8px 0 0}
+.land .iwarn+button{min-height:44px}
+@media (max-height:700px){.land:has(.iwarn)>.ihero{flex-basis:76px}.land:has(.iwarn) .ihero figcaption{display:none}.land:has(.iwarn) .ihero canvas,.land:has(.iwarn) .ihero img{height:100%}}
+@media (max-height:600px){.land>.ihero{flex-basis:80px;margin:2px 0 6px}.ihero figcaption{display:none}.ihero canvas,.ihero img{height:100%}.land .ilead{font-size:13.5px}.land ul li{min-height:40px;padding:4px 8px}.land li i{width:26px;height:26px}.ihow{padding:8px 12px}.ihow li+li{margin-top:3px}html body dialog.inv.land .ijoin button.main{min-height:48px}}
 @media (prefers-reduced-motion:reduce){html body dialog.inv button{transition:none}}
+</style>
+<style>
+/* ── Compte : un écran calme, un seul geste principal ── */
+html body #login{display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:380px;margin:4px auto 0;padding:26px 20px 14px;border-radius:32px;text-align:center;
+ background:linear-gradient(170deg,color-mix(in srgb,#fff 14%,transparent),transparent 40%),var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 24px 50px -30px #000a;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+html body #login[hidden],html body #login [hidden],#lback,#lflame{display:none}
+#login h2{margin:0;font:800 28px/1.15 system-ui;letter-spacing:-.03em}
+#lsub{margin:6px 0 20px;color:var(--mute);font:500 14.5px/1.4 system-ui}
+.lfields{border-radius:22px;overflow:hidden;text-align:left;background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid var(--line);box-shadow:inset 0 1px 2px #0000000d}
+html body #amis #login .lfields input{display:block;box-sizing:border-box;width:100%;height:54px;margin:0;padding:0 18px;border:0;border-radius:0;outline:0;background:none;box-shadow:none;color:var(--ink);font:400 17px system-ui;text-align:left;transition:background .2s}
+html body #amis #login .lfields input::placeholder{color:var(--mute);font:400 16px system-ui}
+.lfields>input+input,.lfields>.lpw{border-top:1px solid var(--line)!important}
+html body #amis #login .lfields input:focus{background:color-mix(in srgb,#0a84ff 7%,transparent)}
+html body #amis #login .lfields input[aria-invalid=true]{background:color-mix(in srgb,#ff3b30 11%,transparent)}
+.lpw{position:relative}
+html body #amis #login .lfields .lpw input{padding-right:54px}
+html body #login #leye{position:absolute;right:4px;top:5px;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--mute)}
+html body #login #leye[aria-pressed=true]{color:#0a84ff}
+#leye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#lerr{min-height:18px;margin:8px 4px;color:color-mix(in srgb,#ff3b30 85%,var(--ink));font:500 13px/1.35 system-ui}
+#lerr.ok{color:var(--ok)}
+html body #amis #login button.main{position:relative;width:100%;height:54px;margin:0;border:0;border-radius:99px;color:var(--bg);font:600 17px system-ui;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 16%,var(--ink)),var(--ink));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),0 14px 26px -16px #000c;transition:scale .3s cubic-bezier(.3,1.7,.5,1),opacity .2s;-webkit-tap-highlight-color:transparent}
+html body #amis #login button.main:active{scale:.96}
+html body #amis #login[aria-busy=true] button.main{color:transparent;pointer-events:none}
+html body #amis #login[aria-busy=true] button.main::after{content:'';position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid color-mix(in srgb,var(--bg) 30%,transparent);border-top-color:var(--bg);animation:lspin .7s linear infinite}
+@keyframes lspin{to{rotate:360deg}}
+html body #amis #login button.link{min-height:44px;margin:4px auto 0;text-decoration:none;font:500 14px system-ui;background:none;border:0;box-shadow:none}
+.lswap{margin:8px 0 0;color:var(--mute);font:400 14px system-ui}
+html body #login #lmode{display:inline-block;width:auto;min-height:44px;margin:0;padding:0 4px;border:0;background:none;box-shadow:none;color:#0a84ff;font:600 14px system-ui}
+/* arrivée par un lien : uniquement la flamme et le formulaire */
+html.joining :is(#abar,#ahead,#tabs,#bell){display:none!important}
+html.joining body{background:radial-gradient(120% 36% at 50% 0,color-mix(in srgb,#ff9d2e 20%,transparent),transparent 72%),var(--bg)}
+html.joining body #login{margin:0 auto;padding:40px 4px 0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.joining #lflame{display:block;width:104px;height:104px;margin:0 auto 6px;object-fit:contain;animation:lfloat 3.6s ease-in-out infinite}
+html.joining #lback{position:absolute;left:0;top:0;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0 0 3px;border:1px solid var(--line);border-radius:50%;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge);color:var(--ink);font:400 26px system-ui}
+html.joining #login{position:relative;animation:lin .45s cubic-bezier(.32,.72,0,1)}
+@keyframes lin{from{opacity:0;translate:0 18px}}
+@keyframes lfloat{50%{translate:0 -5px}}
+@media (max-height:640px){html.joining body #login{padding-top:8px}html.joining #lflame{width:72px;height:72px}#lsub{margin-bottom:12px}}
+html.joining body{box-sizing:border-box;min-height:100dvh;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+/* demande d'ami après l'inscription */
+html body dialog.inv.ask.ask{position:fixed;inset:0;margin:auto;height:fit-content;box-sizing:border-box;padding:28px 22px 18px;border-radius:36px;border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 30px 70px -24px #000b}
+.inv.ask h3{margin:0 0 8px;font:800 23px/1.2 system-ui;letter-spacing:-.02em}
+.inv.ask .hint{margin:0 0 14px}
+html body dialog.inv.ask button{min-height:54px;font-size:17px}
 </style>
 </body>
 </html>
