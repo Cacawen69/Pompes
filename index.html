@@ -772,6 +772,8 @@ dialog.adm{box-sizing:border-box;width:100%;max-width:560px;height:100%;max-heig
 .adm input[type=number]{width:62px;font-size:16px;padding:8px 4px;text-align:center}.adm input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--ok)}.adm input[type=search]{box-sizing:border-box;width:100%;font-size:16px;padding:13px 18px;border-radius:99px}
 .adm .admgo{position:sticky;bottom:0;width:100%;margin-top:14px;padding:16px;border:0;border-radius:99px;background:linear-gradient(145deg,#ffb03a,#ff5a2b);color:#fff;font:700 17px system-ui}.admnote{text-align:center;color:var(--mute)}
 </style>
+<script>try{if(/[?&]i=[A-Z2-9]{10}(&|$)/.test(location.search)&&!localStorage.getItem('pompesCo')){const c=document.documentElement.classList;c.add('invboot');setTimeout(()=>c.remove('invboot'),5000)}}catch{}</script>
+<style>html.invboot body>:not(dialog){visibility:hidden}</style>
 </head>
 <body>
 <main id="moi">
@@ -4003,7 +4005,7 @@ function start(u){
     const fire = app.initializeApp(CONFIG);
     auth = au.getAuth(fire); db = fs.getFirestore(fire);
     au.onAuthStateChanged(auth, start);
-    auth.authStateReady?.().then(invLanding);
+    auth.authStateReady?.().then(() => { try { auth.currentUser ? localStorage.setItem('pompesCo', 1) : localStorage.removeItem('pompesCo'); } catch {} document.documentElement.classList.remove('invboot'); invLanding(); });
   } catch { say('Pas de connexion. L\u2019appli se relancera au retour d\u2019internet.'); addEventListener('online', () => location.reload(), { once: true }); }
 })();
 
@@ -4445,6 +4447,7 @@ function restoreCard(real){
 }
 
 // ───── Invitations publiques : lien permanent, page d'accueil, suivi ─────
+let invPage = null;
 const INV = 'pompesInv', invSlug = new URLSearchParams(location.search).get('i');
 if (invSlug && /^[A-Z2-9]{10}$/.test(invSlug)) try { localStorage.setItem(INV, JSON.stringify({ s: invSlug, at: Date.now() })); } catch {}
 const invCtx = () => { try { const c = JSON.parse(localStorage.getItem(INV)); return c && Date.now() - c.at < 2592e6 ? c : null; } catch { return null; } };
@@ -4624,11 +4627,18 @@ function legendStage(cv){
   };
 }
 async function invLanding(){
-  if (!invSlug || auth.currentUser) return;
+  if (!invSlug) return;
+  if (auth.currentUser) return void invPage?.close();
+  invOpenPage();
   let p; try { p = (await fs.getDoc(fs.doc(db, 'invitePublic', invSlug))).data(); } catch { return; }
-  if (!p?.active) { invClear(); return say('Ce lien d’invitation n’est plus actif.'); }
-  try { if (!localStorage.getItem('invVu_' + invSlug)) { await fs.updateDoc(fs.doc(db, 'invitePublic', invSlug), { opens: fs.increment(1) }); localStorage.setItem('invVu_' + invSlug, 1); } } catch {}
-  if (auth.currentUser) return;
+  if (!p?.active) { invClear(); invPage?.close(); return say('Ce lien d’invitation n’est plus actif.'); }
+  const by = invPage?.querySelector('.iby'); if (by) by.textContent = p.name + ' t’invite';
+  try { localStorage.setItem('invNom_' + invSlug, p.name); if (!localStorage.getItem('invVu_' + invSlug)) { await fs.updateDoc(fs.doc(db, 'invitePublic', invSlug), { opens: fs.increment(1) }); localStorage.setItem('invVu_' + invSlug, 1); } } catch {}
+}
+// construit la page tout de suite, sans attendre Firebase
+function invOpenPage(){
+  if (!invSlug || invPage) return;
+  let name = ''; try { name = localStorage.getItem('invNom_' + invSlug) || ''; } catch {}
   const d = invSheet('land'), ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua);
   const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua);
   const hero = el('figure', 'ihero'), cv = document.createElement('canvas'), stage = legendStage(cv);
@@ -4636,10 +4646,10 @@ async function invLanding(){
   hero.append(cv);
   const list = el('ul');
   for (const [ico, title, text] of [
-    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées', 'L’appli les détecte et les certifie.'],
-    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Évolution du compagnon', 'Il évolue avec tes pompes certifiées.'],
-    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Défis entre amis', 'Progressez ensemble, partagez l’effort.'],
-    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Séries et progression', 'Reviens chaque jour, garde ta série.']]) {
+    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées', 'Ta caméra compte et valide chacune de tes pompes.'],
+    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Évolution du compagnon', 'Chaque pompe le fait grandir, palier après palier.'],
+    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Défis entre amis', 'Une flamme à faire vivre à deux ou en groupe.'],
+    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Séries et progression', 'Un objectif par jour pour ne pas casser ta série.']]) {
     const li = el('li'), txt = el('span'); li.innerHTML = invIco(ico); txt.append(el('b', '', title), el('small', '', text)); li.append(txt); list.append(li); }
   const join = el('section', 'ijoin');
   if (inApp) join.append(el('p', 'iwarn', 'Pour garder ton inscription, ouvre d’abord cette page dans ' + (ios ? 'Safari' : 'ton navigateur') + ' (menu « … »).'), btn('soft', 'Copier le lien', () => invCopy(invUrl(invSlug))));
@@ -4647,19 +4657,20 @@ async function invLanding(){
   // installation : trois étapes centrées
   const how = el('footer', 'ihow'), steps = el('ol');
   const android = /Android/i.test(ua);
-  const guide = ios ? ['Dans Safari, touche « ••• » puis « Partager »', 'Choisis « Sur l’écran d’accueil »', 'Touche « Ajouter »']
+  const guide = ios ? [['Dans Safari, touche ••• puis Partager'], ['Touche En savoir plus', 'M6 9l6 6 6-6'], ['Sur l’écran d’accueil', 'M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8v8M8 12h8']]
     : /SamsungBrowser/i.test(ua) ? ['Ouvre le menu ☰', 'Touche « Ajouter la page à »', 'Choisis « Écran d’accueil »']
     : /Firefox/i.test(ua) && android ? ['Ouvre le menu ⋮', 'Touche « Ajouter à l’écran d’accueil »', 'Confirme avec « Ajouter »']
     : android ? ['Dans Chrome, ouvre le menu ⋮', 'Touche « Ajouter à l’écran d’accueil »', 'Choisis « Installer » et confirme']
     : ['Ouvre ce lien dans Chrome ou Edge', 'Clique sur l’icône d’installation', 'Confirme avec « Installer »'];
-  guide.forEach((t, i) => { const li = el('li'); li.append(el('i', '', i + 1), el('span', '', t)); steps.append(li); });
+  guide.forEach((g, i) => { const [t, ico] = [].concat(g), li = el('li'), txt = el('span', '', t); if (ico) txt.insertAdjacentHTML('beforeend', invIco(ico)); li.append(el('i', '', (i + 1) + '.'), txt); steps.append(li); });
   how.append(el('h2', '', 'Ajouter à l’écran d’accueil'), steps);
   const offer = () => { if (!ios && invPrompt && !how.querySelector('button')) how.append(btn('', 'Installer maintenant', () => invPrompt.prompt())); };
   offer(); addEventListener('beforeinstallprompt', offer);
   const title = el('h1'); title.append(el('span', '', 'Une pompe de plus,'), ' ', el('span', '', 'chaque jour.'));
-  d.append(el('p', 'iby', p.name + ' t’invite'), title, hero, list, join, how);
+  d.append(el('p', 'iby', name ? name + ' t’invite' : 'Tu es invité'), title, hero, list, join, how);
   d.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); d.addEventListener('wheel', e => e.preventDefault(), { passive: false });
   d.showModal(); d.tabIndex = -1; d.focus(); d.scrollTop = 0;   // pas de contour sur un bouton à l’ouverture
+  invPage = d; document.documentElement.classList.remove('invboot');
   // présentation seule : rien n'est attribué ni débloqué
   d.addEventListener('close', () => { stage.stop(); removeEventListener('beforeinstallprompt', offer); });
   setTimeout(() => {
@@ -4709,6 +4720,7 @@ function invGrab(d){
   return bar;
 }
 const invIco = p => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>';
+if (/^[A-Z2-9]{10}$/.test(invSlug || '')) try { if (!localStorage.getItem('pompesCo')) invOpenPage(); } catch (e) { console.error(e); document.documentElement.classList.remove('invboot'); }
 async function invOpen(){
   if (!user || !profile) return say('Connecte-toi d’abord.');
   if (document.querySelector('dialog.inv.mine[open]')) return;
@@ -8833,17 +8845,19 @@ html body dialog.inv.land .ihow button{width:auto;min-height:44px;margin:0 auto;
 @media (max-height:600px){.land>.ihero{flex-basis:128px;margin:0}.land h1{font-size:25px}.land ul{gap:6px}.land li b{font-size:14.5px}.land li small{font-size:12px}.ijoin{margin-top:10px}html body dialog.inv.land .ijoin button.main{min-height:48px}}
 html:has(dialog.inv.land[open]),html:has(dialog.inv.land[open]) body{overflow:hidden!important;overscroll-behavior:none}
 html body dialog.inv.land{overflow:hidden;overscroll-behavior:none;touch-action:none}
-.land>*{flex-shrink:0}.land>.ihero{flex-shrink:1}
-.land ul{width:100%;max-width:320px;gap:clamp(6px,1.2dvh,12px)}.land li{align-items:center}
-html body .land li svg{box-sizing:border-box;width:36px;height:36px;margin:0;padding:8px;border-radius:12px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),0 6px 14px -10px #0009}
-.land li b{font-size:16px;font-weight:700}
-.ihow{margin-top:clamp(8px,1.6dvh,16px);text-align:center}
-.ihow h2{margin:0 0 6px;font:600 11px system-ui;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
-.ihow ol{list-style:none;width:max-content;max-width:100%;margin:0 auto;padding:0;display:grid;justify-items:start;gap:5px;text-align:left}
-html body .land .ihow li{display:flex;align-items:center;gap:8px;font:500 12.5px/1.3 system-ui;color:var(--ink)}
-.ihow li i{display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:50%;font:700 11.5px system-ui;background:var(--glass);border:1px solid color-mix(in srgb,#ff7a1a 55%,var(--line));box-shadow:inset 0 1px 0 var(--edge)}
-html body dialog.inv.land .ihow button{min-height:36px}
-@media (max-height:700px){.land li small{display:none}.land ul{gap:5px}html body .land li svg{width:30px;height:30px;padding:6px}.land h1{font-size:24px}.ijoin{margin-top:8px}html body dialog.inv.land .ijoin button.main{min-height:48px}.ihow h2{margin-bottom:4px}.ihow ol{gap:3px}}
+.land>*{flex-shrink:0}.land>.ihero{flex:1 1 0;min-height:70px;max-height:180px}
+html body .land ul{align-self:center;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:380px;margin:0 auto;text-align:center}
+html body .land li{display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 8px;border-radius:24px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),0 12px 22px -18px #0009}
+html body .land li svg{width:28px;height:28px;margin:0}
+.land li b{font:750 16px/1.18 system-ui;text-wrap:balance}.land li small{display:block;margin-top:4px;font:400 12.5px/1.3 system-ui;color:var(--mute);text-wrap:balance}
+.ihow{margin-top:clamp(14px,3dvh,28px);text-align:center;color:var(--mute)}
+.ihow h2{margin:0 0 5px;font:500 10.5px system-ui;letter-spacing:.04em;color:var(--mute)}
+.ihow ol{list-style:none;width:max-content;max-width:100%;margin:0 auto;padding:0;display:grid;gap:3px;text-align:left}
+html body .land .ihow li{flex-direction:row;align-items:center;gap:6px;padding:0;background:none;border:0;box-shadow:none;border-radius:0;font:400 11px/1.35 system-ui;color:var(--mute)}
+.ihow li i{font-style:normal;min-width:11px}
+html body .land .ihow li svg{display:inline-block;width:13px;height:13px;margin:0 0 0 4px;vertical-align:-2px;stroke:currentColor;stroke-width:1.8;fill:none}
+html body dialog.inv.land .ihow button{min-height:32px;font-size:11.5px}
+@media (max-height:700px){.land h1{font-size:23px}html body .land ul{gap:6px}html body .land li{padding:7px 6px;gap:3px;border-radius:18px}html body .land li svg{width:20px;height:20px}.land li b{font-size:13.5px}.land li small{margin-top:2px;font-size:11px;line-height:1.2}.ijoin{margin-top:8px}html body dialog.inv.land .ijoin button.main{min-height:46px}.ihow{margin-top:9px}.ihow h2{display:none}.ihow ol{gap:0}}
 @media (prefers-reduced-motion:reduce){html body dialog.inv button{transition:none}}
 </style>
 <style>
