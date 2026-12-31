@@ -2,6 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>
+// Heure serveur (en-tête Date de l'hébergeur), jour calculé à Paris. Saison 2027 : rien n'est effacé, l'ancien est ignoré.
+(()=>{let off=0;try{off=+localStorage.getItem('srvOff')||0}catch{}
+const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
+window.srvNow=()=>Date.now()+off;window.parisIso=()=>f.format(srvNow());window.SEASON_DAY=Date.parse('2027-01-01')/864e5;
+let busy=false;async function sync(){if(busy||location.protocol==='file:')return;busy=true;const c=new AbortController(),k=setTimeout(()=>c.abort(),8000);
+try{const a=Date.now(),r=await fetch(location.pathname+'?t='+a,{method:'HEAD',cache:'no-store',signal:c.signal}),b=Date.now(),d=Date.parse(r.headers.get('date'));
+if(d){off=d+500-(a+b)/2;try{localStorage.setItem('srvOff',off)}catch{}}}catch{}clearTimeout(k);busy=false}
+sync();setInterval(sync,300000);addEventListener('online',sync);addEventListener('pageshow',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})})();
+</script>
 <meta name="theme-color" content="#f3f4f2">
 <script>try{const t=localStorage.getItem('pompesTheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;const p=localStorage.getItem('pompesPalette'),m={"ciel":"light","rose":"light","lavande":"light","soleil":"light","ocean":"dark","foret":"dark","hiver":"dark","noel":"dark"}[p];if(m){document.documentElement.dataset.palette=p;document.documentElement.dataset.theme=m}}catch{}</script>
 <title>Challenge pompes 2027</title>
@@ -904,6 +914,7 @@ html body #certme:active{transform:scale(.97)}
   <div class="vduo"><div><span>Pompes au total</span><b id="vtotal">0</b></div><div class="ok"><span>Dont certifiées</span><b id="vcert">—</b></div></div>
   <section class="card" id="vlevel" aria-label="Progression du compagnon commun"></section>
   <div><div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div><div class="grid" id="vdays"></div></div>
+  <div id="vhist"></div>
   <details id="vmanage"><summary>Gérer cette amitié</summary><div id="vsafe"></div></details>
 </div>
 </main>
@@ -1159,6 +1170,7 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #amis #grouplist .card.friend.group{align-items:flex-start;border-radius:30px;border-color:color-mix(in srgb,var(--ok) 32%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--c2) 38%,var(--card)),var(--card) 70%);box-shadow:inset 0 1px 0 var(--edge),0 16px 34px -22px #0009}
 #amis #grouplist .card.group button.fpic{width:80px;padding:16px 0 0 16px;min-height:80px;align-content:start}
 #grouplist .friend.group button.fpic .ava{width:62px;height:62px;font-size:24px;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px color-mix(in srgb,var(--ok) 65%,transparent)}
+#list .friend button.fpic .ava{box-shadow:0 0 0 2px var(--card),0 0 0 3px color-mix(in srgb,var(--ok) 48%,transparent),0 6px 14px -8px #0009}
 #amis #grouplist .card.group button.fbody{padding:16px 14px 14px 12px}
 .gtop{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:64px;min-width:0}
 .group .fl1 b{font-size:21px;font-weight:700}
@@ -1433,7 +1445,7 @@ const $ = id => document.getElementById(id);
 const KEY = 'pompes2027';
 const fmt = n => n.toLocaleString('fr-FR');
 const pl = (n, w) => fmt(n) + ' ' + w + (n > 1 ? 's' : '');
-const iso = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const iso = d => !d ? parisIso() : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 let entries = {}, pending = null, armed = false, storageOk = true;
 let col = null, remote = null, state = 'loading';
 
@@ -1495,7 +1507,7 @@ function render(){
   const done = doneFor(total, day), ok = validated(total);
   paintDaily(list, today);
   $('day').textContent = 'Jour ' + day;
-  $('date').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('date').textContent = new Date(srvNow()).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
   $('trial').hidden = today >= START;
   $('trial').textContent = 'Mode essai : le challenge commence le 1er janvier 2027. Les saisies faites avant seront remises à zéro.';
   $('done').textContent = done; $('goal').textContent = day;
@@ -3228,6 +3240,7 @@ paint();
 // Le jour change à minuit UTC+1 (minuit à Paris en hiver, 1 h en été), pour tout le monde.
 const flameDay = ms => Math.floor((ms + 3600000) / 86400000);
 function flame(marks, restores, today){
+  if (today >= SEASON_DAY) { marks = marks.filter(m => m.day >= SEASON_DAY); restores = restores.filter(r => r.day >= SEASON_DAY); }
   const who = new Map();
   for (const m of marks) { if (!who.has(m.day)) who.set(m.day, new Set()); who.get(m.day).add(m.uid); }
   const ok = d => (who.get(d)?.size || 0) >= 2;
@@ -3617,6 +3630,18 @@ setInterval(newDay, 30000); document.addEventListener('visibilitychange', newDay
 function openFriend(id){ opened = id; $('vmanage').open = false; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
 function closeFriend(){ opened = null; closeFriendPet(); $('home').hidden = false; $('view').hidden = true; }
 $('back').onclick = closeFriend;
+// Historique des pompes certifiées d’une discussion, depuis le début (toutes saisons)
+const histShown = new Set();
+function pumpHistory(id){
+  const certs = [...(lastMsg.get(id)?.certs || [])].sort((x, y) => y.ms - x.ms), total = certs.reduce((t, c) => t + c.n, 0);
+  const box = el('details', 'phist'), head = el('summary'), list = el('ul');
+  head.append(el('span', '', 'Historique'), el('b', '', fmt(total)));
+  const who = u => u === user.uid ? 'Toi' : (isGroup(id) ? groupOf(id)?.names?.[u] : friends.get(u)?.data?.name) || 'Ancien membre';
+  for (const c of certs) { const li = el('li'); li.append(el('span', '', who(c.uid) + ' : ' + fmt(c.n) + shownDur(c)), el('small', '', new Date(c.day * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }))); list.append(li); }
+  box.append(head, el('p', '', fmt(total) + (total > 1 ? ' pompes certifiées' : ' pompe certifiée') + ' depuis le début'), list);
+  box.open = histShown.has(id); box.ontoggle = () => box.open ? histShown.add(id) : histShown.delete(id);
+  return box;
+}
 function renderFriend(){
   if (!opened) return;
   const d = friends.get(opened)?.data;
@@ -3626,7 +3651,7 @@ function renderFriend(){
   $('vtotal').textContent = fmt(s.total);
   const safe = $('vsafe'); safe.textContent = '';
   safe.append(twice('link', 'Signaler ce profil', () => report(opened)), twice('link', 'Bloquer', () => block(opened, d.name)), btn('link danger', 'Supprimer cet ami', () => askRemove(opened, d.name || 'cet ami')));
-  $('vava').replaceChildren(avatar(d)); $('vlevel').replaceChildren(levelBar(opened));
+  $('vava').replaceChildren(avatar(d)); $('vlevel').replaceChildren(levelBar(opened)); $('vhist').replaceChildren(pumpHistory(opened));
   const reset = d.trial && P.iso() >= P.START;
   $('vcert').textContent = Number.isInteger(d.cert) ? fmt(reset ? 0 : Math.min(d.cert, s.total)) : '—';
   paintFriendPet(d);
@@ -4021,7 +4046,7 @@ const roomName = id => isGroup(id) ? groupOf(id)?.name || 'Groupe' : friends.get
 const roomFace = id => isGroup(id) ? avatar(groupOf(id) || {}) : avatar(friends.get(id)?.data || {});
 const roomIds = () => !user ? [] : [...links.map(l => l.members.find(m => m !== user.uid)), ...groups.map(g => 'g:' + g.id)];
 const messagesOf = id => sub(id, 'messages');
-const flameOf = id => { const v = lastMsg.get(id); return flame(v?.marks || [], v?.restores || [], flameDay(Date.now())); };
+const flameOf = id => { const v = lastMsg.get(id); return flame(v?.marks || [], v?.restores || [], flameDay(srvNow())); };
 const flameTag = id => { const f = flameOf(id); return f.count ? f.count + (f.risk ? ' ⏳' : '') : ''; };
 
 function watchMessages(){
@@ -4048,7 +4073,7 @@ function watchMessages(){
   paintUnread(); paintRooms();
 }
 function watchCar(id, v){
-  v.stops.push(fs.onSnapshot(sub(id, 'certs'), snap => { v.certs = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); if (chatWith === id) markCerts(); }, () => {}));
+  v.stops.push(fs.onSnapshot(sub(id, 'certs'), snap => { v.certs = snap.docs.filter(d => !isPun(d.id)).map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); if (chatWith === id) markCerts(); }, () => {}));
   v.stops.push(fs.onSnapshot(fs.doc(db, ...pathOf(id), 'car', 'main'), snap => { v.brand = snap.exists() ? snap.data().brand : null; paintRooms(); }, () => {}));
 }
 const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || []).map(c => [c.id, c])), box = document.getElementById('msgs'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -4057,7 +4082,7 @@ const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || [
   if (bottom) box.scrollTop = box.scrollHeight; };
 function paintRooms(){
   paintNotifs();
-  renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo(); renderGroupPage(); refreshGive(); if (opened) $('vlevel').replaceChildren(levelBar(opened));
+  renderList(); renderGroups(); renderFlames(); if (infoFor) renderInfo(); renderGroupPage(); refreshGive(); if (opened) $('vhist').replaceChildren(pumpHistory(opened)), $('vlevel').replaceChildren(levelBar(opened));
   if (chatWith) { $('cflame').textContent = flameTag(chatWith); fireBanner(chatWith); }
   paintFire();
 }
@@ -4212,7 +4237,7 @@ function renderGroupPage(){
   const foot = el('div', 'gfoot');
   if (boss) foot.append(btn('', 'Renommer', () => renameGroup(id)));
   foot.append(btn('gleave', 'Quitter le groupe', () => askLeave(id)));
-  box.append(foot); box.scrollTop = y;
+  box.append(pumpHistory(id), foot); box.scrollTop = y;
   paintMedals(box, id);
 }
 // Quitter : le groupe reste intact pour les autres ; l'administrateur transmet d'abord son rôle
@@ -4330,7 +4355,7 @@ function restoreCard(real){
   card.append(where, n, twice('main', 'Restaurer la flamme', async () => {
     const [col, id, extra] = where.value.trim().split('/'), days = +n.value;
     if (!['chats', 'groups'].includes(col) || !id || extra || !Number.isInteger(days) || days < 1 || days > 3650) return say('Code ou nombre de jours invalide.');
-    try { await fs.addDoc(fs.collection(db, col, id, 'restores'), { n: days, day: flameDay(Date.now()), by: user.uid, at: fs.serverTimestamp() }); say('Flamme restaurée : ' + days + ' jours.'); }
+    try { await fs.addDoc(fs.collection(db, col, id, 'restores'), { n: days, day: flameDay(srvNow()), by: user.uid, at: fs.serverTimestamp() }); say('Flamme restaurée : ' + days + ' jours.'); }
     catch { say('Restauration refusée.'); }
   }), el('p', 'hint', 'Chaque restauration reste enregistrée dans la base.'));
   return card;
@@ -4345,6 +4370,176 @@ const invUrl = s => location.origin + location.pathname + '?i=' + s;
 let invPrompt = null, invAsking = false;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invPrompt = e; });
 function invSheet(cls){ document.querySelector('dialog.inv.' + cls)?.remove(); const d = el('dialog'); d.className = 'inv ' + cls; d.onclose = () => d.remove(); document.body.append(d); return d; }
+// ── Compagnon légendaire de la page d’invitation : un volume 3D complet (les autres compagnons ne changent pas) ──
+const LEGEND_FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 R;uniform float T,Y,P,E;
+float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float cone(vec3 p,vec3 a,vec3 b,float r,float s){vec3 v=b-a;float h=clamp(dot(p-a,v)/dot(v,v),0.,1.);return length(p-a-v*h)-mix(r,s,h);}
+// langue de feu : courbe en S qui s'affine jusqu'à une pointe
+float tongue(vec3 p,vec3 a,vec3 b,vec3 c,vec3 d,float r){return sm(sm(cone(p,a,b,r,r*.7),cone(p,b,c,r*.7,r*.36),.05),cone(p,c,d,r*.36,.004),.035);}
+float hs(vec3 p){p=fract(p*.3183099+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float map(vec3 p){
+ float up=smoothstep(-.25,1.1,p.y),f=sin(T*1.9),g=sin(T*2.7+1.7);
+ vec3 q=p;q.x+=(sin(p.y*4.2-T*2.9)*.052+sin(p.y*9.-T*4.6+p.z*4.)*.014)*up;q.z+=sin(p.y*3.6-T*2.3+1.4)*.045*up;
+ float b=(length((q-vec3(0,-.46,0))/vec3(1.04,.93,.96))-.6)*.9;
+ // la grande mèche : une volute qui monte et se retourne
+ b=sm(b,tongue(q,vec3(0,-.34,-.02),vec3(-.17,.17,-.04),vec3(.13+.04*f,.66,.02),vec3(-.09+.09*f,1.34+.04*g,0),.52),.19);
+ // couronne inégale, répartie tout autour : elle se découvre en tournant
+ b=sm(b,tongue(q,vec3(-.25,-.38,0),vec3(-.6,-.1,.02),vec3(-.47-.03*g,.27,0),vec3(-.7+.06*g,.76+.05*f,-.04),.31),.11);
+ b=sm(b,tongue(q,vec3(.27,-.42,0),vec3(.6,-.18,0),vec3(.49+.03*g,.14,-.02),vec3(.72-.05*f,.55+.04*g,.02),.29),.11);
+ b=sm(b,tongue(q,vec3(.13,-.14,-.08),vec3(.38,.2,-.16),vec3(.24,.5,-.12),vec3(.43+.06*g,.97+.05*f,-.18),.23),.07);
+ if(q.z+.08<b+.16){ // mèches arrière : calculées seulement près d’elles
+ b=sm(b,tongue(q,vec3(-.1,-.3,-.3),vec3(-.34,.02,-.57),vec3(-.14,.38,-.46),vec3(-.31-.05*f,.86+.05*g,-.6),.27),.1);
+ b=sm(b,tongue(q,vec3(.14,-.45,-.34),vec3(.34,-.22,-.66),vec3(.17,.08,-.6),vec3(.33+.04*g,.44+.04*f,-.74),.22),.1);
+ b=sm(b,tongue(q,vec3(0,-.62,-.36),vec3(-.08,-.42,-.68),vec3(.06,-.2,-.64),vec3(-.05+.04*f,.1,-.8),.18),.12);}
+ return b;}
+// joyau du front : octaèdre taillé
+float gem(vec3 p){p-=vec3(0,-.05,.52);p=abs(p);return (p.x*1.45+p.y*.82+p.z*1.1-.135)*.52;}
+float seg(vec2 p,vec2 a,vec2 b){vec2 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
+vec3 spectre(float x){return .5+.5*cos(6.2832*(x+vec3(0.,.67,.33)));}
+// irisation adoucie : rose, lilas, bleu glacier, or pâle (jamais de vert franc)
+vec3 nacre(float x){vec3 c=spectre(x);return vec3(.5+.5*c.r,.48+.3*c.g,.45+.55*c.b);}
+void main(){
+ vec2 u=(gl_FragCoord.xy*2.-R)/R.y*1.42;
+ float cy=cos(Y),sy=sin(Y),cp=cos(P),sp=sin(P),px=2.84/R.y;
+ mat3 m=mat3(cy,0,-sy,0,1,0,sy,0,cy)*mat3(1,0,0,0,cp,sp,0,-sp,cp);
+ vec3 C=vec3(0,.1,-.08),o=m*vec3(u,4)+C,d=m*vec3(0,0,-1);
+ float bb=dot(o-C,d),disc=bb*bb-dot(o-C,o-C)+2.4,near=9.,t=0.,h=9.,fin=0.;
+ if(disc>0.){t=max(0.,-bb-sqrt(disc));fin=-bb+sqrt(disc);
+  for(int i=0;i<64;i++){h=map(o+d*t);near=min(near,h);if(h<px*.2||t>fin)break;t+=h*.72;}if(t<=fin)t+=h;}
+ float a=1.-smoothstep(0.,px*1.6,near);vec3 col=vec3(0);float depth=9.;
+ float pulse=.5+.5*sin(T*1.7);
+ vec3 p=o+d*t;
+ float tg=9.;vec3 gc=vec3(0,-.05,.52)-o;float gz=dot(gc,d);
+ if(length(gc-d*gz)<.19){float s=gz-.2;for(int i=0;i<20;i++){float x=gem(o+d*s);if(x<px*.3){tg=s;break;}s+=x;if(s>gz+.2)break;}}
+ if(a>0.){
+  depth=t;vec2 k=vec2(.005,-.005);
+  vec3 n=normalize(k.xyy*map(p+k.xyy)+k.yyx*map(p+k.yyx)+k.yxy*map(p+k.yxy)+k.xxx*map(p+k.xxx));
+  vec3 v=-d,l=normalize(m*vec3(-.55,.65,.75));
+  float nv=clamp(dot(n,v),0.,1.),fr=1.-nv,dif=clamp(dot(n,l)*.5+.5,0.,1.);
+  // matière en mouvement : des courants qui montent à l’intérieur
+  float w1=ns(p*vec3(3.,2.,3.)-vec3(0,T*.8,0)),w2=ns(p*vec3(7.,4.,7.)+w1*2.-vec3(0,T*1.7,0));
+  float w=w1*.65+w2*.35,hh=clamp((p.y+.95)/2.15+(w-.5)*.42,0.,1.);
+  col=mix(vec3(1.,.74,.22),vec3(1.,.5,.04),smoothstep(.16,.4,hh));
+  col=mix(col,vec3(.98,.25,.04),smoothstep(.36,.58,hh));
+  col=mix(col,vec3(.78,.04,.17),smoothstep(.56,.77,hh));
+  col=mix(col,vec3(.36,.05,.45),smoothstep(.76,.98,hh));
+  col*=.8+.3*dif;
+  col*=mix(vec3(1),vec3(.96,.66,.55),smoothstep(-.6,-1.05,p.y));
+  col+=vec3(1.,.66,.2)*pow(1.-abs(w2-.5)*2.,8.)*.28*(1.-hh*.6);
+  col=mix(col,col*vec3(1.,.66,.7),smoothstep(.3,.8,fr)*(1.-smoothstep(.86,1.,fr))*.7);
+  // cœur lumineux qui respire, vu à travers la surface
+  vec3 c=vec3(0,-.55,0)-p;float prof=length(c-d*dot(c,d));
+  col=mix(col,vec3(1.,.93,.72),exp(-prof*prof*9.)*(.48+.2*pulse));
+  col*=1.-.24*smoothstep(.45,.95,fr)*(1.-smoothstep(.95,1.,fr));
+  // irisation : suit l’angle de vue, seulement sur les bords
+  vec3 iri=nacre(fr*.9+n.x*.28+n.y*.2+p.y*.22+T*.025);
+  col=mix(col,iri*1.05,smoothstep(.2,.9,fr)*.5);
+  // reflet holographique : une bande fine qui passe de temps en temps
+  float bande=u.x*.55+u.y*.83-(mod(T,6.5)*1.3-2.6);
+  col+=mix(vec3(1),nacre(bande*1.6+.1),.7)*exp(-bande*bande*26.)*(.12+.3*fr);
+  // liseré et éclats
+  col+=mix(vec3(1.,.82,.5),vec3(.72,.72,1.),smoothstep(-.2,1.,p.y))*smoothstep(.72,.97,fr)*.55;
+  vec3 hv=normalize(l+v);col+=vec3(1.,.95,.9)*(pow(max(dot(n,hv),0.),90.)*.55+pow(max(dot(n,hv),0.),14.)*.07);
+  float gr=ns(p*34.);col+=nacre(gr*3.+fr)*step(.86,gr)*pow(max(0.,sin(T*2.2+gr*60.)),14.)*.55;
+  // visage, posé sur l’avant du corps
+  if(p.z>.2&&p.y<.05){
+   vec2 f=p.xy;float x=abs(f.x),aa=.006;vec2 e=vec2(x-.212,f.y+.33);
+   vec3 ink=vec3(.2,.03,.07);
+   float open=max(E,.06);
+   float eye=(length(e/vec2(.088,.112*open))-1.)*.088*min(1.,open+.25);
+   float lid=e.y-(.07*open+(x-.212)*.2);eye=max(eye,lid);
+   col=mix(col,vec3(1.,.92,.72),smoothstep(.055,0.,max(eye,0.))*.35);
+   float in_=1.-smoothstep(-aa,aa,eye);
+   vec3 iris=mix(ink,vec3(1.,.58,.08),smoothstep(.02,-.085,e.y));
+   iris=mix(iris,vec3(.07,0.,.05),1.-smoothstep(.026,.052,length(e-vec2(0,.004))));
+   iris=mix(iris,vec3(1),1.-smoothstep(.019,.03,length(e-vec2(-.026,.02))));
+   iris=mix(iris,vec3(.8,.9,1.),1.-smoothstep(.007,.015,length(e-vec2(.03,-.052))));
+   col=mix(col,iris,in_);
+   col=mix(col,ink,1.-smoothstep(-aa,aa,seg(vec2(x,f.y),vec2(.128,-.27),vec2(.3,-.232))-.009*(.6+x)));
+   vec2 q=vec2(f.x,f.y+.445);float mo=max(max(abs(length(q-vec2(0,.085))-.118)-.0115,abs(q.x)-.07),q.y-.04);
+   col=mix(col,ink,1.-smoothstep(-aa,aa,mo));
+   col=mix(col,vec3(1.,.3,.34),smoothstep(.12,0.,length((f-vec2(sign(f.x)*.36,-.43))*vec2(1,1.5)))*.3);
+  }
+  a*=1.-.3*smoothstep(.75,1.4,p.y);
+ }
+ if(tg<9.&&tg<t+.08){vec3 g=o+d*tg;vec2 k=vec2(.003,-.003);
+  vec3 n=normalize(k.xyy*gem(g+k.xyy)+k.yyx*gem(g+k.yyx)+k.yxy*gem(g+k.yxy)+k.xxx*gem(g+k.xxx));
+  float nv=clamp(dot(n,-d),0.,1.),l=max(dot(n,normalize(m*vec3(-.5,.6,.6))),0.);
+  col=mix(vec3(.45,.8,1.),spectre(n.x*.6+n.y*.45+T*.08+.5),.42)*(.62+.55*l)+vec3(1)*(pow(l,18.)*.7+pow(1.-nv,3.)*.5);a=1.;depth=tg;}
+ // halo : chaud près du corps, à peine violet au loin
+ float bord=smoothstep(1.42,.92,length(u*vec2(1.,.94)));
+ float halo=exp(-max(near,0.)*9.)*(.4+.09*pulse)*bord;
+ vec3 hc=mix(vec3(.66,.3,.95),vec3(1.,.5,.1),exp(-max(near,0.)*11.));
+ vec3 rgb=col*a+hc*halo*(1.-a);float al=a+halo*(1.-a);
+ // quelques braises en orbite, devant ou derrière selon l’angle
+ for(int i=0;i<7;i++){float k=float(i),an=T*(.22+.03*k)+k*2.4,life=fract(T*(.055+.006*k)+k*.37);
+  vec3 b=vec3(cos(an)*(.86+.04*k),-.8+life*1.95,sin(an)*(.86+.04*k)),ob=b-o;float zb=dot(ob,d);
+  if(zb<depth){float r=length(ob-d*zb),fo=sin(life*3.1416);float e=(smoothstep(.02,.004,r)+exp(-r*48.)*.45)*fo;
+   vec3 ec=mix(vec3(1.,.78,.35),spectre(k*.23),.3);rgb+=ec*e;al=min(1.,al+e);}}
+ gl_FragColor=vec4(min(rgb,vec3(al)),al);}`;
+function legendRig(cv){
+  const gl = cv.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true }); if (!gl) return null;
+  const pr = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'], [gl.FRAGMENT_SHADER, LEGEND_FS]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } gl.attachShader(pr, s); }
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const u = ['R', 'T', 'Y', 'P', 'E'].map(n => gl.getUniformLocation(pr, n));
+  return (yaw, pitch, time, eyes) => { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(u[0], cv.width, cv.height); gl.uniform1f(u[1], time); gl.uniform1f(u[2], yaw); gl.uniform1f(u[3], pitch); gl.uniform1f(u[4], eyes); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+}
+// Scène : on tourne le volume au doigt ou à la souris, avec une légère inertie ; au repos il vit et revient de face.
+function legendStage(cv){
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, limit = (v, m) => Math.max(-m, Math.min(m, v));
+  let draw = null, raf = 0, prev = 0, drawn = 0, drag = null, yaw = -.12, pitch = .05, vy = 0, vx = 0, idle = 9, scale = 1, slow = 0, dead = false;
+  const render = (now) => {
+    const s = Math.round(Math.min(640, cv.clientHeight * Math.min(2, devicePixelRatio || 1)) * scale * (drag ? .75 : 1));   // plus léger pendant le geste if (!s) return;
+    if (cv.width !== s) cv.width = cv.height = s;
+    const t = calm ? 1.3 : now / 1000 % 600, c = t % 4.6;
+    draw(yaw, pitch, t, !calm && c < .16 ? Math.abs(c - .08) / .08 : 1);
+    cv.dataset.yaw = yaw.toFixed(3); cv.dataset.pitch = pitch.toFixed(3);
+  };
+  const loop = now => {
+    raf = requestAnimationFrame(loop);
+    const gap = prev ? now - prev : 16, dt = Math.min(.05, gap / 1000); prev = now;
+    if (!drag) {
+      idle += dt;
+      yaw += vy * dt; pitch = limit(pitch + vx * dt, 1); const k = Math.exp(-dt * 3.2); vy *= k; vx *= k;
+      if (idle > 2.6) { const home = Math.round(yaw / 6.2832) * 6.2832 + (calm ? -.12 : Math.sin(now / 2600) * .3), e = 1 - Math.exp(-dt * 1.8); yaw += (home - yaw) * e; pitch += (.05 - pitch) * e; }
+    }
+    const busy = drag || Math.abs(vy) + Math.abs(vx) > .05;
+    if (calm && !busy && idle > 5 && drawn) return;                // animations réduites : image fixe au repos
+    if (!busy && now - drawn < 30) return;
+    if (drawn && now - drawn > 70 && now - drawn < 500) { if (++slow > 10 && scale > .5) { scale *= .82; slow = 0; } } else slow = 0;   // téléphone modeste : on allège
+    drawn = now; render(now);
+  };
+  cv.style.touchAction = 'none'; cv.tabIndex = 0;
+  cv.addEventListener('pointerdown', e => { if (drag || e.button > 0) return; e.preventDefault(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; vy = vx = 0; idle = 0; try { cv.setPointerCapture(e.pointerId); } catch {} cv.classList.add('held'); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = -(e.clientX - drag.x) * .012, dx = (e.clientY - drag.y) * .009, dt = Math.max(.008, (e.timeStamp - drag.t) / 1000);
+    yaw += dy; pitch = limit(pitch + dx, 1);
+    vy = limit(vy * .5 + dy / dt * .5, 5); vx = limit(vx * .5 + dx / dt * .5, 2.5);
+    drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp;
+  });
+  const up = e => { if (!drag || e.pointerId !== drag.id) return; if (calm || e.timeStamp - drag.t > 90 || e.type !== 'pointerup') vy = vx = 0; drag = null; idle = 0; cv.classList.remove('held'); };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, up);
+  cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  cv.addEventListener('keydown', e => { const k = { ArrowLeft: [.3, 0], ArrowRight: [-.3, 0], ArrowUp: [0, -.2], ArrowDown: [0, .2] }[e.key]; if (!k) return; e.preventDefault(); yaw += k[0]; pitch = limit(pitch + k[1], 1); idle = 0; drawn = 0; });
+  return {
+    start(){ if (dead) return false; try { draw = legendRig(cv); } catch {} if (!draw) return false; raf = requestAnimationFrame(loop); return true; },
+    // portrait de face, repris sur l’écran d’inscription
+    portrait(){ if (!draw) return ''; yaw = 0; pitch = .05; render(performance.now()); return cv.toDataURL(); },
+    stop(){ dead = true; cancelAnimationFrame(raf); cv.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); }
+  };
+}
 async function invLanding(){
   if (!invSlug || auth.currentUser) return;
   let p; try { p = (await fs.getDoc(fs.doc(db, 'invitePublic', invSlug))).data(); } catch { return; }
@@ -4353,46 +4548,36 @@ async function invLanding(){
   if (auth.currentUser) return;
   const d = invSheet('land'), ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua);
   const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua);
-  const hero = el('figure', 'ihero'), cv = document.createElement('canvas'); cv.setAttribute('aria-label', 'Boule de feu légendaire en 3D'); cv.setAttribute('role', 'img');
-  hero.append(cv, el('figcaption', '', 'COMPAGNON LÉGENDAIRE'));
+  const hero = el('figure', 'ihero'), cv = document.createElement('canvas'), stage = legendStage(cv);
+  cv.setAttribute('aria-label', 'Compagnon légendaire en 3D : fais-le glisser pour le tourner'); cv.setAttribute('role', 'img');
+  hero.append(cv);
   const list = el('ul');
-  for (const [ico, title] of [
-    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées'],
-    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Compagnon évolutif'],
-    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Amis et groupes'],
-    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Séries et défis']]) {
-    const li = el('li'); li.innerHTML = '<i>' + invIco(ico) + '</i>'; li.append(el('b', '', title)); list.append(li); }
+  for (const [ico, title, text] of [
+    ['M4 8h3l2-3h6l2 3h3v11H4zM9 13l2 2 4-4', 'Pompes certifiées', 'L’appli les détecte et les certifie.'],
+    ['M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z', 'Évolution du compagnon', 'Il évolue avec tes pompes certifiées.'],
+    ['M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6', 'Défis entre amis', 'Progressez ensemble, partagez l’effort.'],
+    ['M4 20V14M10 20V9M16 20V12M22 20V4', 'Séries et progression', 'Reviens chaque jour, garde ta série.']]) {
+    const li = el('li'), txt = el('span'); li.innerHTML = invIco(ico); txt.append(el('b', '', title), el('small', '', text)); li.append(txt); list.append(li); }
   const join = el('section', 'ijoin');
   if (inApp) join.append(el('p', 'iwarn', 'Pour garder ton inscription, ouvre d’abord cette page dans ' + (ios ? 'Safari' : 'ton navigateur') + ' (menu « … »).'), btn('soft', 'Copier le lien', () => invCopy(invUrl(invSlug))));
-  join.append(btn('main', 'Rejoindre l’application', () => { d.close(); show('amis', true); joining(true); }));
-  const how = el('section', 'ihow'), steps = el('ol');
-  // iPhone : le libellé et l'emplacement varient selon la version d'iOS, d'où la précision sous chaque étape
-  for (const [t, hint] of ios ? [['Ouvre Safari et touche le bouton « Partager ».', 'Introuvable ? Touche d’abord « ••• ».'],
-      ['Touche « En savoir plus ».', 'Absent ? Fais défiler la liste.'],
-      ['Choisis « Sur l’écran d’accueil ».', '']]
-    : [['Dans Chrome, ouvre le menu ⋮.', ''], ['Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».', '']]) {
-    const li = el('li'), t2 = el('span', '', t); if (hint) t2.append(el('small', '', hint)); li.append(t2); steps.append(li); }
-  how.append(el('h3', '', ios ? 'Sur ton écran d’accueil · iPhone' : 'Sur ton écran d’accueil · Android'), steps);
-  const offer = () => { if (!ios && invPrompt && !how.querySelector('button')) how.append(btn('soft', 'Installer l’application', () => invPrompt.prompt())); };
+  join.append(btn('main', 'Rejoindre l’application', () => { try { const face = stage.portrait(); if (face) $('lflame').src = face; } catch {} d.close(); show('amis', true); joining(true); }));
+  // installation : une simple note en bas de page
+  const how = el('footer', 'ihow'), note = el('p');
+  note.innerHTML = invIco(ios ? 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1' : 'M12 4v11M8 11l4 4 4-4M5 20h14');
+  note.append(el('span', '', ios
+    ? 'Sur ton écran d’accueil : dans Safari, touche « Partager » (ou « ••• » puis « Partager »), « En savoir plus » si besoin, puis « Sur l’écran d’accueil ».'
+    : 'Sur ton écran d’accueil : ouvre le menu ⋮ de Chrome (ou de ton navigateur), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'));
+  how.append(note);
+  const offer = () => { if (!ios && invPrompt && !how.querySelector('button')) how.append(btn('', 'Installer maintenant', () => invPrompt.prompt())); };
   offer(); addEventListener('beforeinstallprompt', offer);
   const title = el('h1'); title.append(el('span', '', 'Une pompe de plus,'), ' ', el('span', '', 'chaque jour.'));
-  d.append(el('p', 'iby', p.name + ' t’invite'), title, el('p', 'ilead', 'Certifie tes progrès, fais évoluer ton compagnon et relève des défis avec tes amis.'), hero, list, join, how);
+  d.append(el('p', 'iby', p.name + ' t’invite'), title, hero, list, join, how);
   d.showModal(); d.tabIndex = -1; d.focus(); d.scrollTop = 0;   // pas de contour sur un bouton à l’ouverture
   // présentation seule : rien n'est attribué ni débloqué
-  let raf = 0, last = 0;
-  d.addEventListener('close', () => { cancelAnimationFrame(raf); cv.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); removeEventListener('beforeinstallprompt', offer); });
+  d.addEventListener('close', () => { stage.stop(); removeEventListener('beforeinstallprompt', offer); });
   setTimeout(() => {
-    if (!d.open) return;
-    let draw = null; try { draw = rig(cv); } catch {}
-    if (!draw) { const img = new Image(); img.src = shot(6, 24); img.alt = 'Boule de feu légendaire'; return cv.replaceWith(img); }   // sans 3D : image fixe
-    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    const loop = now => {
-      raf = requestAnimationFrame(loop); if (now - last < 32) return; last = now;
-      const size = Math.round(Math.min(720, cv.clientWidth && cv.clientHeight ? Math.min(cv.clientWidth, cv.clientHeight) * Math.min(2, devicePixelRatio || 1) : 0));
-      if (!size) return; if (cv.width !== size) cv.width = cv.height = size;
-      draw(6, 24, calm ? -.18 : Math.sin(now / 2600) * .32, .04, calm ? 1.3 : now / 1000 % 600, 1);
-    };
-    raf = requestAnimationFrame(loop);
+    if (!d.open || stage.start()) return;
+    const img = new Image(); img.src = shot(6, 24); img.alt = 'Compagnon légendaire'; cv.replaceWith(img);   // sans 3D : image fixe
   }, 60);
 }
 async function invPropose(){
@@ -4739,7 +4924,7 @@ $('composer').onsubmit = ev => {
 };
 // Envoi commun : le premier message du jour compte pour la flamme, les deux écritures partent ensemble
 async function post(id, data, text){
-  const today = flameDay(Date.now());
+  const today = flameDay(srvNow());
   try {
     const msg = fs.doc(messagesOf(id));
     if ((lastMsg.get(id)?.marks || []).some(m => m.uid === user.uid && m.day === today)) await fs.setDoc(msg, data);
@@ -4783,14 +4968,18 @@ segTabs.forEach((b, i) => b.onclick = () => {
   if (!calm()) sec.animate?.([{ transform: `translateX(${46 * dir}px) scale(.98)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' });
 });
 setInterval(() => { if (user && fs && !document.hidden) paintRooms(); }, 60000);
+// nouveau jour : les barres collectives repartent de zéro, sans rechargement
+let roomDay = flameDay(srvNow());
+const newRoomDay = () => { if (!user || !fs || document.hidden || flameDay(srvNow()) === roomDay) return; roomDay = flameDay(srvNow()); paintRooms(); };
+setInterval(newRoomDay, 1000); document.addEventListener('visibilitychange', newRoomDay); addEventListener('pageshow', newRoomDay);
 // ───── Flamme collective : une par discussion, elle n'avance qu'avec les pompes certifiées ─────
-const NEED = ['10 jours de suite avec au moins 1 pompe certifiée', 'Après le palier 1 : 10 jours de suite à 10 pompes', 'Après le palier 2 : 10 jours de suite à 50 pompes', 'Après le palier 3 : 10 jours de suite à 100 pompes', 'Après le palier 4 : 10 jours de suite à 300 pompes', 'Après le palier 5 : 3 jours de suite à 1 000 pompes'];
+const NEED = ['10 jours de suite avec au moins 1 pompe certifiée', 'Après le palier 1 : 10 jours de suite à 10 pompes', 'Après le palier 2 : 10 jours de suite à 50 pompes', 'Après le palier 3 : 10 jours de suite à 100 pompes', 'Après le palier 4 : 10 jours de suite à 300 pompes', 'Après le palier 5 : 3 jours de suite à 1 000 pompes, puis 500 par jour (3 jours manqués tolérés)'];
 // classement de chaque marque : du plus simple au plus prestigieux (gamme, sport, compétition, puis ancienneté)
 const unlockAt = k => k <= 12 ? 25 * k : k <= 26 ? 300 + 200 * (k - 12) : 3100 + 600 * (k - 26);
 const flameLevel = (total, size) => { let k = 0; while (k < size - 1 && unlockAt(k + 1) <= total) k++; return k; };
 const monthOf = d => new Date(d * 86400000 + 43200000).toISOString().slice(0, 7);
 // ── quatre paliers, jour par jour : chaque palier demande 10 jours de suite à son objectif ──
-const GOALS = [1, 1, 10, 50, 100, 300, 300];   // GOALS[p] = objectif quotidien du palier p (p = 0 : rien encore)
+const GOALS = [1, 1, 10, 50, 100, 300, 500];   // GOALS[p] = objectif quotidien du palier p (p = 0 : rien encore)
 function progression(days, today){
   let tier = 0, max = 0, streak = 0, under = 0, total = 0; const events = [], held = {};
   let leg = 0;
@@ -4799,7 +4988,7 @@ function progression(days, today){
     const n = days.get(d) || 0, closed = d < end; total += n;
     if (tier) {
       if (n >= GOALS[tier]) under = 0;
-      else if (closed && ++under >= (tier >= 5 ? 4 : 3)) { under = 0; leg = 0; if (tier > 1) { tier--; streak = 0; events.push({ day: d, tier, down: true }); } }
+      else if (closed && ++under >= 4) { under = 0; leg = 0; if (tier > 1) { tier--; streak = 0; events.push({ day: d, tier, down: true }); } }
     }
     if (tier < 5) {
       if (n >= GOALS[tier + 1]) streak++; else if (closed) streak = 0;       // la journée en cours n'est pas encore perdue
@@ -4815,20 +5004,21 @@ function progression(days, today){
 }
 // certs : [{ uid, n, day }] ; today : numéro du jour
 function collective(certs, today){
+  if (today >= SEASON_DAY) certs = certs.filter(c => c.day >= SEASON_DAY);
   const days = new Map(), by = {}; let total = 0;
   for (const c of certs) { total += c.n; by[c.uid] = (by[c.uid] || 0) + c.n; days.set(c.day, (days.get(c.day) || 0) + c.n); }
-  let series = 0, best = 0, graces = {};
+  let series = 0, best = 0, miss = 0;
   const first = days.size ? Math.min(...days.keys()) : today;
   for (let d = first; d <= today; d++) {
-    if (days.has(d)) series++;
-    else if (d < today && series) { const m = monthOf(d); if ((graces[m] || 0) < 3) graces[m] = (graces[m] || 0) + 1; else series = 0; }
+    if (days.has(d)) { series++; miss = 0; }
+    else if (d < today && series && ++miss > 3) { series = 0; miss = 0; }
     best = Math.max(best, series);
   }
   const p = progression(days, today);
-  return { total, by, series, best, used: graces[monthOf(today)] || 0, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4, 5, 6].map(t => p.tier >= t) };
+  return { total, by, series, best, miss, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4, 5, 6].map(t => p.tier >= t) };
 }
 function roomFire(id){
-  const st = collective(lastMsg.get(id)?.certs || [], flameDay(Date.now()));
+  const st = collective(lastMsg.get(id)?.certs || [], flameDay(srvNow()));
   return { st, level: flameLevel(st.total, 25) };
 }
 const tierName = t => 'Palier ' + t + (t === 5 ? ' · Diamant 💎' : t === 6 ? ' · Légendaire' : '');
@@ -4838,9 +5028,9 @@ const todayText = st => (st.today > st.goal ? pompes(st.today) : fmtN(st.today) 
 const nextText = st => st.tier === 5 ? 'Prochain : Légendaire · ' + st.leg + '/3 jours à 1 000 pompes' : st.next ? 'Prochain : ' + LOOKS[st.tier + 1][0] + ' · ' + st.streak + '/10 jours à ' + pompes(st.next) : 'Palier maximum atteint';
 function careText(st){
   if (st.today >= st.goal) return '✓ Objectif du jour validé';
-  if (st.tier > 1 && st.under === (st.tier >= 5 ? 3 : 2)) return 'Dernier jour pour garder le palier ' + st.tier + ' : encore ' + pompes(st.goal - st.today);
+  if (st.tier > 1 && st.under === 3) return 'Dernier jour pour garder le palier ' + st.tier + ' : encore ' + pompes(st.goal - st.today);
   const left = 'Encore ' + pompes(st.goal - st.today) + ' pour l’objectif du jour';
-  return st.tier > 1 && st.under ? left + ' · ' + st.under + ' jour sous le seuil' : left;
+  return st.tier > 1 && st.under ? left + ' · ' + st.under + (st.under > 1 ? ' jours' : ' jour') + ' sous le seuil' : left;
 }
 const meter = (value, max) => { const bar = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, 100 * value / max)) + '%'; bar.append(i); return bar; };
 
@@ -5804,24 +5994,21 @@ function fireBanner(id){
   const info = document.getElementById('cinfo'); if (!info.firstElementChild) info.replaceChildren(fireThumb(0, 0));
   const box = document.getElementById('cbanner'), r = roomFire(id), st = r.st, key = [id, r.level, st.total, st.today, st.tier, st.streak, st.under].join();
   if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
-  const mid = el('span', 'cprog'), done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === (st.tier >= 5 ? 3 : 2);
-  const ratio = fmtN(st.today) + ' / ' + pompes(st.goal);
-  const bar = meter(st.today, st.goal), fill = bar.firstChild, pct = fill.style.width;
-  const total = el('b', 'ctit'); total.append(el('em', '', fmtN(st.today)), el('span', '', st.today > 1 ? 'pompes réalisées' : 'pompe réalisée'));
-  mid.append(total, bar, el('span', 'cnum', st.today > st.goal ? 'Objectif : ' + pompes(st.goal) : fmtN(st.today) + ' sur ' + fmtN(st.goal)));
-  if (done) { const ok = el('span', 'cdone'); ok.append(icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'ctick'), el('span', '', 'Objectif du jour atteint')); mid.append(ok); }
+  const day = dailyBar(st), done = day.done, mid = el('span', 'cprog'), risk = st.today < st.goal && st.tier > 1 && st.under === 3;
+  const bar = meter(day.n, day.max), fill = bar.firstChild, pct = fill.style.width;
+  mid.append(bar, el('span', 'cnum', barText(day)));
   const game = jeu.button(st.tier, r.level); game.setAttribute('aria-label', 'Jouer au jeu 3D');
   game.innerHTML = '<svg viewBox="0 0 32 20" aria-hidden="true"><path class="pad" d="M9 2h14a8 8 0 010 16c-2.4 0-3.7-1.2-5-2.600h-4c-1.3 1.4-2.600 2.600-5 2.600A8 8 0 019 2z"/><path class="cut" d="M9.500 7v6M6.500 10h6"/><circle class="dot" cx="20.3" cy="11.6" r="1.7"/><circle class="dot" cx="24.4" cy="8.4" r="1.7"/></svg>';
   const from = box.dataset.room === id ? box.dataset.pct : '0%'; box.dataset.room = id; box.dataset.pct = pct;
   if (from !== pct && !matchMedia('(prefers-reduced-motion:reduce)').matches) fill.animate?.([{ width: from }, { width: pct }], { duration: 900, easing: 'cubic-bezier(.22,1,.36,1)' });
   box.classList.toggle('done', done);
   box.classList.toggle('dia', st.tier === 5); box.classList.toggle('risk', risk);
-  box.setAttribute('aria-label', palier(st) + ', pompes certifiées aujourd’hui : ' + ratio);
+  box.setAttribute('aria-label', palier(st) + ', pompes certifiées aujourd’hui : ' + barText(day));
   // révélation Diamant : le jour du déblocage, une fois par discussion
-  if (st.tier === 5 && chatWith === id) { const e = st.events.at(-1), k = 'diamant_' + user.uid + '_' + id; try { if (e && !e.down && e.tier === 5 && e.day === flameDay(Date.now()) && localStorage.getItem(k) !== String(e.day)) { localStorage.setItem(k, e.day); const o = el('div'); o.id = 'diafx'; o.setAttribute('role', 'status'); o.append(el('i', '', '💎'), el('b', '', 'Palier Diamant débloqué')); o.onclick = () => o.remove(); document.body.append(o); setTimeout(() => o.remove(), 3600); } } catch {} }
+  if (st.tier === 5 && chatWith === id) { const e = st.events.at(-1), k = 'diamant_' + user.uid + '_' + id; try { if (e && !e.down && e.tier === 5 && e.day === flameDay(srvNow()) && localStorage.getItem(k) !== String(e.day)) { localStorage.setItem(k, e.day); const o = el('div'); o.id = 'diafx'; o.setAttribute('role', 'status'); o.append(el('i', '', '💎'), el('b', '', 'Palier Diamant débloqué')); o.onclick = () => o.remove(); document.body.append(o); setTimeout(() => o.remove(), 3600); } } catch {} }
   box.append(sleeper(st.tier, r.level), mid, game); box.onclick = () => openFire(id);
   // petite fête, une seule fois par discussion et par jour
-  if (done && chatWith === id) { const k = 'pompesObjectif_' + user.uid + '_' + id, day = flameDay(Date.now()) + '-' + st.goal; try { if (localStorage.getItem(k) !== day) { localStorage.setItem(k, day); box.classList.remove('reached'); void box.offsetWidth; box.classList.add('reached'); say('Objectif du jour atteint ✅'); } } catch {} }
+  if (done && chatWith === id) { const k = 'pompesObjectif_' + user.uid + '_' + id, today = flameDay(srvNow()) + '-' + day.max; try { if (localStorage.getItem(k) !== today) { localStorage.setItem(k, today); box.classList.remove('reached'); void box.offsetWidth; box.classList.add('reached'); say('Objectif du jour atteint ✅'); } } catch {} }
 }
 const fmtN = n => n.toLocaleString('fr-FR');
 { const box = document.getElementById('cbanner');
@@ -5864,18 +6051,18 @@ const fmtN = n => n.toLocaleString('fr-FR');
   box.addEventListener('click', e => { if (swallow && e.detail) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { id = null; held = false; rest(); } });
 }
-// Progression collective vers le niveau suivant : uniquement le registre certs de la discussion.
-// Au dernier niveau, il ne reste que l’objectif quotidien du palier suivant (ou du palier légendaire) (aucun niveau n’est ajouté).
-const LAST_LEVEL = 24;
+// Barre collective du jour : uniquement les pompes du registre certs de la discussion, datées d'aujourd'hui.
+// Objectif = seuil du palier suivant ; au palier Légendaire, objectif quotidien pour le conserver.
+// Rien n'est stocké : le compte est recalculé depuis le registre daté, il repart donc de zéro à chaque nouveau jour.
+const dailyBar = st => { const max = st.next || st.goal; return { n: Math.min(st.today, max), max, done: st.today >= max }; };
+const barText = p => fmtN(p.n) + ' sur ' + pompes(p.max);
 function levelProgress(id){
   const { st, level } = roomFire(id);
-  if (level >= LAST_LEVEL) { const max = st.next || st.goal; return { n: Math.min(st.today, max), max, today: true, level }; }
-  const from = level ? unlockAt(level) : 0;
-  return { n: st.total - from, max: unlockAt(level + 1) - from, today: false, level };
+  return { ...dailyBar(st), level };
 }
 function levelBar(id){
   const p = levelProgress(id), box = el('span', 'lvl'), track = el('span', 'lvtrack'), fill = el('i');
-  const text = fmtN(p.n) + ' sur ' + pompes(p.max) + (p.today ? ' aujourd’hui' : '');
+  const text = barText(p);
   fill.style.width = Math.max(0, Math.min(100, 100 * p.n / p.max)) + '%'; if (p.n > 0) fill.style.minWidth = '7px';
   track.setAttribute('aria-hidden', 'true'); track.append(fill);
   box.append(track, el('span', 'lvtext', text));
@@ -5902,7 +6089,7 @@ function paintFire(){
   if (fireView) { fireView.set(look, preview == null ? r.level : 24); fireView.start(); }
   const body = $c('cbody'); body.textContent = '';
   const play = jeu.button(look, r.level); play.className = 'cjouer';
-  play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.500 4.640A1 1 0 008 5.500z"/></svg><span><b>Jouer avec Braise</b><small>Mini-jeu en 3D</small></span>';
+  play.innerHTML = '<span><b>Jouer avec Braise</b><small>Mini-jeu en 3D</small></span>';
   $c('cplay').replaceChildren(play);
 
   const card = (cls, ...nodes) => { const c = el('section', 'pc ' + cls); c.append(...nodes); body.append(c); return c; };
@@ -5923,9 +6110,8 @@ function paintFire(){
     fete.onclick = () => fete.remove(); $c('cstagebox').append(fete); setTimeout(() => fete.remove(), 4200); navigator.vibrate?.([20, 60, 30]);
   }
   // 1. aujourd'hui, prochain palier, taille
-  const day = el('p', 'cday'); day.append(el('b', '', fmtN(st.today)), el('span', '', st.today > st.goal ? ' ' + (st.today > 1 ? 'pompes' : 'pompe') + ' aujourd’hui' : ' / ' + pompes(st.goal) + ' aujourd’hui'));
-  const done = st.today >= st.goal, risk = !done && st.tier > 1 && st.under === (st.tier >= 5 ? 3 : 2);
-  const now = card('cnow', day, meter(st.today, st.goal), el('p', 'cnote' + (done ? ' ok' : risk ? ' warn' : ''), careText(st)));
+  const today = dailyBar(st), risk = st.today < st.goal && st.tier > 1 && st.under === 3;
+  const now = card('cnow', ...(risk ? [el('p', 'cnote warn', careText(st))] : []), meter(today.n, today.max), el('p', 'cnum', barText(today)));
   if (st.tier === 5) now.append(line('cline', 'Flamme légendaire', st.leg + '/3 jours'), meter(st.leg, 3), el('p', 'cnote', '3 jours de suite à au moins 1 000 pompes'));
   else if (st.next) now.append(line('cline', LOOKS[st.tier + 1][0], st.streak + '/10 jours'), meter(st.streak, 10), el('p', 'cnote', '10 jours de suite à au moins ' + pompes(st.next) + ' par jour'));
   else now.append(line('cline', 'Palier maximum atteint', '👑'));
@@ -5943,26 +6129,11 @@ function paintFire(){
     li.append(badge, el('b', '', who(u)), el('span', '', fmtN(st.by[u] || 0))); list.append(li);
   }
   card('', line('chead', 'Contributions', pompes(st.total)), list);
-  // 4. jours de grâce
-  const left = Math.max(0, 3 - st.used), reset = new Date(); reset.setMonth(reset.getMonth() + 1, 1);
-  const serie = st.series > 3 ? st.series + ' jours d’affilée' : '';
-  const flames = el('p', 'cserie', serie); flames.hidden = !serie;
-  card('cgrace', el('h3', '', 'Jours de grâce'), el('p', 'cnote', left ? left + ' jour' + s(left) + ' disponible' + s(left) : 'Aucun jour disponible'), flames, el('p', 'cfoot', 'Recharge le ' + reset.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ')));
-  // 5. historique replié
-  const year = new Date().getFullYear();
-  const short = d => { const x = new Date(d * 86400000 + 43200000); return x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(x.getFullYear() !== year && { year: 'numeric' }) }); };
-  const log = [
-    ...st.events.slice(-12).map(e => ({ day: e.day, ms: Infinity, text: e.down ? 'Retour au ' + tierName(e.tier).replace('Palier', 'palier') : tierName(e.tier) + ' débloqué' })),
-    ...[...(lastMsg.get(id)?.certs || [])].sort((x, y) => y.ms - x.ms).slice(0, 15).map(c => ({ day: c.day, ms: c.ms, text: who(c.uid) + ' : ' + pompes(c.n) + shownDur(c) }))
-  ].sort((x, y) => y.day - x.day || y.ms - x.ms);
-  const items = el('ul');
-  if (log.length) for (const x of log) items.append(line('', x.text, short(x.day))); else items.append(el('li', 'cnote', 'Aucune séance certifiée pour l’instant.'));
-  for (const d of [...items.children]) if (d.tagName === 'DIV') { const li = el('li'); li.append(...d.children); d.replaceWith(li); }
-  const fold = el('div', 'cfold'), inner = el('div'); inner.append(items); fold.append(inner);
-  const hist = card('chist');
-  const toggle = btn('ctoggle', 'Historique', () => { histOpen = hist.classList.toggle('open'); toggle.setAttribute('aria-expanded', histOpen); inner.inert = !histOpen; });
-  hist.classList.toggle('open', histOpen); toggle.setAttribute('aria-expanded', histOpen); inner.inert = !histOpen;
-  hist.append(toggle, fold);
+  // 4. jours de grâce : 3 manqués d’affilée permis, un jour réussi les rend tous
+  const left = Math.max(0, 3 - (st.tier > 1 ? st.under : st.miss)), dots = el('div', 'gdots');
+  dots.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 3; i++) dots.append(el('i', i < left ? 'on' : '', i < left ? '🛡️' : ''));
+  card('cgrace', el('h3', '', 'Jours de grâce'), dots, el('p', 'cnote', left ? 'Il t’en reste ' + left : 'Plus aucun'));
 }
 $c('cclose').onclick = closeFire;
 document.addEventListener('visibilitychange', () => { if (document.hidden) fireView?.stop(); else if (fireRoom) fireView?.start(); });
@@ -6910,7 +7081,7 @@ function finishCam(){
   cq('camdone').hidden = false; cq('camcount').textContent = n;
   cq('camwhen').textContent = 'Durée ' + Math.floor(dur / 60) + ' min ' + dur % 60 + ' s · ' + now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   cq('camnote').textContent = 'Ajouté à ton suivi personnel.' + (user ? '' : ' Connecte-toi dans « Amis » avant la séance pour pouvoir l’envoyer.');
-  cq('camsend').hidden = !user; register({ ...cam.result, day: flameDay(Date.now()), ms: Date.now() });
+  cq('camsend').hidden = !user; register({ ...cam.result, day: flameDay(srvNow()), ms: Date.now() });
 }
 cq('camgo').onclick = startCam;
 cq('camclose').onclick = () => { if (cam.run && cam.counter.count) finishCam(); else closeCam(); };
@@ -7009,7 +7180,7 @@ function registerPending(){
         if (!(await fs.getDoc(ref).then(d => d.exists(), () => false))) await fs.setDoc(ref, { uid: user.uid, n: s.n, dur: s.dur, day: s.day, at: fs.serverTimestamp(), sent: 0 });
         lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id));
       } catch (e) {
-        if (e?.code === 'permission-denied' && s.day < flameDay(Date.now()) - 1) lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id));   // trop ancienne
+        if (e?.code === 'permission-denied' && s.day < flameDay(srvNow()) - 1) lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id));   // trop ancienne
       }
     }
   })().finally(() => registering = null);
@@ -7018,7 +7189,7 @@ function ledgerStart(){
   ledgerStop?.(); ledgerStop = null; ledger = []; closeGive(); paintRest();
   if (!user) return;
   ledgerStop = fs.onSnapshot(fs.query(fs.collection(db, 'certs'), fs.where('uid', '==', user.uid)), snap => {
-    ledger = snap.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).filter(c => Number.isInteger(c.sent) && !isPun(c.id))
+    ledger = snap.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).filter(c => Number.isInteger(c.sent) && !isPun(c.id) && (flameDay(srvNow()) < SEASON_DAY || c.day >= SEASON_DAY))
       .map(c => ({ id: c.id, n: c.n, sent: c.sent, dur: c.dur, day: c.day, ms: c.at?.toMillis ? c.at.toMillis() : +c.at || Date.now() })).sort((a, b) => b.ms - a.ms);
     paintRest(); if (give && !giving) paintGive();
   }, () => {});
@@ -7067,7 +7238,7 @@ function paintMore(){
 // ── envoi d'une part : tout ou rien ──
 async function sendPart(sid, id, n, lot){
   if (isPun(sid)) throw new Error('punition');
-  const [kind, rid] = pathOf(id), aid = sid + '-' + lot, today = flameDay(Date.now());
+  const [kind, rid] = pathOf(id), aid = sid + '-' + lot, today = flameDay(srvNow());
   const led = fs.doc(db, 'certs', sid), att = fs.doc(db, kind, rid, 'certs', aid), msg = fs.doc(db, kind, rid, 'messages', aid), mark = fs.doc(db, kind, rid, 'days', today + '_' + user.uid);
   const proof = isGroup(id) ? 0 : proofDay(id);
   await fs.runTransaction(db, async tx => {
@@ -7213,6 +7384,7 @@ gq('gclose').onclick = closeGive;
 // Une part = un document, compté une fois. Deux places à deux, trois en groupe ; les ex æquo partagent la médaille.
 const MEDALS = ['Médaille d’or, 1re place', 'Médaille d’argent, 2e place', 'Médaille de bronze, 3e place'];
 function ranking(certs, members, places){
+  if (flameDay(srvNow()) >= SEASON_DAY) certs = certs.filter(c => c.day >= SEASON_DAY);
   const by = new Map(members.map(u => [u, 0]));
   for (const c of certs) if (by.has(c.uid)) by.set(c.uid, by.get(c.uid) + c.n);
   const out = new Map();
@@ -8196,6 +8368,9 @@ html body #jeu button{display:grid;place-items:center;color:#fff;background:#101
 #cbanner.dia .bar i{background:linear-gradient(90deg,#66e0ff,#e9fdff,#a9b8ff)}
 #cbody#cbody .cgrace{text-align:center;padding:24px 20px}
 #cbody#cbody .cgrace h3{font-size:22px}
+#cbody .cgrace .gdots{display:flex;justify-content:center;gap:16px;margin:16px 0 12px}
+#cbody .cgrace .gdots i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;font:normal 26px system-ui;border:2px dashed color-mix(in srgb,#7d8cff 45%,transparent)}
+#cbody .cgrace .gdots i.on{border:0;background:radial-gradient(circle at 32% 26%,#e4ecff,#7d9bff 48%,#6a4fd8);box-shadow:inset 0 2px 3px #fff9,inset 0 -5px 9px #0003,0 9px 16px -7px #5b5fe0}
 #cbody#cbody .cpips{justify-content:center;gap:22px;margin:18px 0 14px}
 #cbody#cbody .cpips i{width:42px;height:42px}
 #cbody#cbody .cpips i:not(.on){border:2px dashed color-mix(in srgb,var(--mute) 70%,transparent);background:transparent;box-shadow:none}
@@ -8308,10 +8483,18 @@ html body dialog.inv button.main{background:var(--ink);color:var(--bg)}
 .istats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.istats>*{background:var(--off);border-radius:18px;padding:10px}.istats button{border:0;margin:0;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}.istats b{display:block;font:700 28px var(--num)}.istats span{font-size:12px}
 .fsay.out img{position:absolute;right:-22px;bottom:calc(100% - 38px);width:140px;height:140px;pointer-events:auto;touch-action:manipulation;filter:drop-shadow(0 10px 12px #0006)}
 /* bouton Jouer */
-html body #cplay .cjouer{width:calc(100% - 40px);max-width:340px;min-height:62px;padding:8px 20px 8px 9px;gap:14px;text-align:left;background:var(--card);border:1px solid color-mix(in srgb,#ff8a3d 40%,transparent);box-shadow:inset 0 1px 0 var(--edge),0 14px 30px -18px #ff6a2b}
-#cplay .cjouer svg{box-sizing:border-box;width:44px;height:44px;flex:none;padding:13px;border-radius:50%;fill:#fff;background:linear-gradient(145deg,#ffb03a,#ff5a2b);box-shadow:inset 0 1px 0 #fff7}
+html body #cplay .cjouer{position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center;text-align:center;width:calc(100% - 40px);max-width:340px;min-height:64px;padding:11px 24px;border-radius:99px;color:var(--ink);background:linear-gradient(180deg,color-mix(in srgb,#ff8a3d 8%,var(--card)),color-mix(in srgb,#ff8a3d 24%,var(--card)));border:2px solid #ff8a3d;box-shadow:inset 0 2px 1px #fff7,0 4px 0 color-mix(in srgb,#e8651f 55%,transparent),0 16px 28px -14px #ff6a2b}
+html body #cplay .cjouer:active{transform:translateY(3px);box-shadow:inset 0 2px 1px #fff7,0 1px 0 color-mix(in srgb,#e8651f 55%,transparent)}
+#cplay .cjouer::after{content:"";position:absolute;left:8%;right:8%;top:3px;height:36%;border-radius:99px;background:linear-gradient(#ffffff55,#ffffff00);pointer-events:none}
 #cplay .cjouer b,#cplay .cjouer small{display:block}
+#cplay .cjouer b{font:800 17px system-ui}
 #cplay .cjouer small{font:500 12px system-ui;color:var(--mute);margin-top:2px}
+.phist{margin:12px 0;padding:0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.phist summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;cursor:pointer;font:600 15px system-ui;list-style:none}
+.phist summary b::after{content:" ›";color:var(--mute)}.phist[open] summary b::after{content:" ⌄"}
+.phist p{margin:0 0 8px;font:500 13px system-ui;color:var(--mute)}
+.phist ul{list-style:none;margin:0;padding:0 0 10px;max-height:320px;overflow:auto}
+.phist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font:500 14px system-ui}.phist li small{color:var(--mute);white-space:nowrap}
 </style>
 <style>
 /* ── Mes amis : même en-tête que « Moi » ── */
@@ -8338,7 +8521,8 @@ html body #cbanner#cbanner .cprog .ctit{display:flex;flex-wrap:wrap;justify-cont
 html body #cbanner#cbanner .cprog .bar{width:100%;max-width:190px;height:7px;margin:2px auto 0}
 html body #cbanner#cbanner#cbanner .cprog .bar i{background:linear-gradient(90deg,#9ad8ff,#3f9dff 55%,#2b63e6);box-shadow:inset 0 1px 0 #fff9,0 0 8px #3f9dff77}
 html body #cbanner#cbanner#cbanner.risk .bar i{background:#ff9f0a;box-shadow:none}
-html body #cbanner#cbanner .cnum{font:500 10.5px/1 system-ui;color:var(--mute);font-variant-numeric:tabular-nums}
+html body #cbanner#cbanner .cnum{font:400 12px/1.3 system-ui;color:var(--mute);font-variant-numeric:tabular-nums}
+#cbody .cnow .bar{margin:4px 0 0}#cbody .cnow .cnum{margin:8px 0 0;text-align:center;font:400 12px/1.3 system-ui;color:var(--mute);font-variant-numeric:tabular-nums}
 #cbanner .cdone{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;font:400 11.5px/1.25 system-ui;color:color-mix(in srgb,#12b39a 82%,var(--ink))}
 #cbanner .ctick{display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:linear-gradient(145deg,#45e0c0,#109c86);color:#fff}
 #cbanner .ctick svg{width:9px;height:9px;stroke-width:3.4}
@@ -8541,31 +8725,25 @@ html body dialog.inv.land[open]{display:flex;flex-direction:column}
 .land h1{margin:clamp(6px,1.2dvh,14px) 0 clamp(4px,.8dvh,8px);font:800 clamp(27px,min(8vw,4.8dvh),36px)/1.08 system-ui;letter-spacing:-.035em;text-wrap:balance}
 .land h1 span{display:block;white-space:nowrap}
 html body dialog.inv.land:focus{outline:none}
-.land .ilead{max-width:330px;margin:0 auto;color:var(--mute);font:500 14.5px/1.4 system-ui;text-wrap:balance}
-.land>.ihero{position:relative;flex:1 0 108px;max-height:290px;margin:4px 0 8px}
-.ihero canvas,.ihero img{position:absolute;left:0;top:0;width:100%;height:calc(100% - 18px);object-fit:contain;pointer-events:none}
-.ihero figcaption{position:absolute;left:50%;bottom:0;translate:-50% 0;white-space:nowrap;padding:4px 12px;border-radius:99px;border:1px solid color-mix(in srgb,#ffb02e 50%,transparent);background:color-mix(in srgb,#ffb02e 12%,var(--card));box-shadow:inset 0 1px 0 var(--edge);font:700 9.5px/1.2 system-ui;letter-spacing:.16em}
-.land ul{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0;padding:0;list-style:none;text-align:left}
-.land ul li{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px;border-radius:17px;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 10px 22px -18px #000a}
-.land li i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--off)}
-.land li i svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.land li b{font:600 12.5px/1.2 system-ui}
-.ijoin{margin-top:clamp(8px,1.4dvh,16px)}
+.land>.ihero{position:relative;flex:1 0 156px;max-height:264px;margin:clamp(2px,1dvh,10px) 0;display:grid;place-items:center}
+.ihero canvas,.ihero img{position:absolute;height:100%;aspect-ratio:1;max-width:100%;object-fit:contain;left:50%;top:0;translate:-50% 0}
+.ihero canvas{cursor:grab;touch-action:none;outline:none;border-radius:50%;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ihero canvas.held{cursor:grabbing}.ihero canvas:focus-visible{outline:2px solid color-mix(in srgb,var(--ink) 40%,transparent)}
+.land ul{align-self:center;display:grid;gap:clamp(8px,1.5dvh,14px);margin:0;padding:0;list-style:none;text-align:left}
+.land li{display:flex;align-items:flex-start;gap:13px}
+.land li svg{flex:none;width:21px;height:21px;margin-top:1px;fill:none;stroke:color-mix(in srgb,#ff7a1a 72%,var(--ink));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.land li b{display:block;font:650 15.5px/1.25 system-ui;letter-spacing:-.012em}
+.land li small{display:block;margin-top:1px;color:var(--mute);font:400 12.5px/1.3 system-ui}
+.ijoin{margin-top:clamp(12px,2.2dvh,22px)}
 html body dialog.inv.land .ijoin button{margin:0}
 html body dialog.inv.land .ijoin button.soft{min-height:44px;margin-bottom:6px}
 .land .iwarn{margin:0 0 6px;font-size:12.5px;line-height:1.35}
 html body dialog.inv.land .ijoin button.main{min-height:52px;font-size:17px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 16%,var(--ink)),var(--ink));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 45%,transparent),inset 0 -2px 6px -3px #0006,0 12px 24px -14px #000b}
-.ihow{margin-top:clamp(8px,1.4dvh,16px);padding:10px 14px;border-radius:20px;text-align:left;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge)}
-.ihow h3{margin:0 0 6px;color:var(--mute);font:600 11.5px/1.3 system-ui;text-align:center}
-.ihow ol{margin:0;padding:0;list-style:none;counter-reset:pas}
-.ihow li{display:flex;align-items:flex-start;gap:9px;counter-increment:pas;font:500 13px/1.35 system-ui}
-.ihow li+li{margin-top:6px}
-.ihow li::before{content:counter(pas);flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:-1px;border-radius:50%;background:color-mix(in srgb,#ff8a2e 17%,transparent);color:color-mix(in srgb,#ff7a1a 70%,var(--ink));font:700 11.5px system-ui}
-.ihow li span{min-width:0}.ihow li small{display:block;margin-top:1px;color:var(--mute);opacity:.85;font:400 9.5px/1.25 system-ui}
-html body dialog.inv.land .ihow button{min-height:44px;margin:8px 0 0}
-.land .iwarn+button{min-height:44px}
-@media (max-height:700px){.land:has(.iwarn)>.ihero{flex-basis:76px}.land:has(.iwarn) .ihero figcaption{display:none}.land:has(.iwarn) .ihero canvas,.land:has(.iwarn) .ihero img{height:100%}}
-@media (max-height:600px){.land>.ihero{flex-basis:80px;margin:2px 0 6px}.ihero figcaption{display:none}.ihero canvas,.ihero img{height:100%}.land .ilead{font-size:13.5px}.land ul li{min-height:40px;padding:4px 8px}.land li i{width:26px;height:26px}.ihow{padding:8px 12px}.ihow li+li{margin-top:3px}html body dialog.inv.land .ijoin button.main{min-height:48px}}
+.ihow{margin-top:clamp(10px,1.8dvh,18px);color:var(--mute)}
+.ihow p{display:flex;justify-content:center;align-items:flex-start;gap:8px;max-width:340px;margin:0 auto;text-align:left;font:400 11.5px/1.45 system-ui}
+.ihow svg{flex:none;width:15px;height:15px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html body dialog.inv.land .ihow button{width:auto;min-height:44px;margin:0 auto;padding:0 16px;background:none;color:var(--ink);font:600 13px system-ui;text-decoration:underline}
+@media (max-height:600px){.land>.ihero{flex-basis:128px;margin:0}.land h1{font-size:25px}.land ul{gap:6px}.land li b{font-size:14.5px}.land li small{font-size:12px}.ijoin{margin-top:10px}html body dialog.inv.land .ijoin button.main{min-height:48px}}
 @media (prefers-reduced-motion:reduce){html body dialog.inv button{transition:none}}
 </style>
 <style>
