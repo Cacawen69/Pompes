@@ -4389,27 +4389,20 @@ function adminPanel(){
     const groupNames = new Map(gs.map(g => [g.id, g.data().name])), rooms = new Map();
     const add = (x, key) => { const path = x.ref.parent.parent.path; if (!rooms.has(path)) rooms.set(path, { marks: [], restores: [] }); rooms.get(path)[key].push({ ...x.data(), ms: x.data().at?.toMillis?.() || 0 }); };
     marks.forEach(x => add(x, 'marks')); restores.forEach(x => add(x, 'restores'));
-    const list = el('div', 'admcard'), picks = [];
+    const list = el('div', 'admcard'), past = el('div', 'admcard'), done = [];
+    const empty = el('p', 'admnote', 'Aucune flamme perdue.');
+    const labelOf = (col, id) => col === 'groups' ? groupNames.get(id) || 'Groupe' : id.split('_').map(u => who.get(u) || 'Compte supprimé').join(' et ');
+    const date = ms => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
     for (const [path, v] of rooms) {
-      const lost = flame(v.marks, v.restores, flameDay(srvNow())).history[0];
-      if (!lost || v.restores.some(r => r.day > lost.end)) continue;
-      const [col, id] = path.split('/'), label = col === 'groups' ? groupNames.get(id) || 'Groupe' : id.split('_').map(u => who.get(u) || 'Compte supprimé').join(' et ');
-      const r = row('🔥', label, lost.n + ' jours · perdue après le ' + new Date(lost.end * 86400000 + 43200000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }));
-      const n = el('input'), box = el('input'); n.type = 'number'; n.min = 1; n.max = 3650; n.value = lost.n; n.setAttribute('aria-label', 'Jours à restaurer pour ' + label);
-      box.type = 'checkbox'; box.setAttribute('aria-label', 'Sélectionner ' + label); r.append(n, box); list.append(r); picks.push({ col, id, n, box, r });
+      const [col, id] = path.split('/'), label = labelOf(col, id), lost = lostFlame(v.marks, v.restores);
+      for (const x of v.restores) done.push({ ...x, label });
+      if (!lost) continue;
+      const r = row('🔥', label, lost.n + ' jours, perdue après le ' + date(lost.end * 86400000 + 43200000));
+      r.append(restoreButton(col, id, () => { r.remove(); if (!list.children.length) list.replaceWith(empty); })); list.append(r);
     }
-    if (!picks.length) return out.append(el('p', 'admnote', 'Aucune flamme perdue. 🎉'));
-    const info = el('p', 'admnote'); info.setAttribute('role', 'status');
-    const go = btn('admgo', 'Raviver', async () => {
-      const chosen = picks.filter(p => p.box.checked); if (!chosen.length) return void (info.textContent = 'Sélectionne au moins une flamme.');
-      go.disabled = true; let ok = 0;
-      for (const p of chosen) {
-        const days = +p.n.value; if (!Number.isInteger(days) || days < 1 || days > 3650) continue;
-        try { await fs.addDoc(fs.collection(db, p.col, p.id, 'restores'), { n: days, day: flameDay(srvNow()), by: user.uid, at: fs.serverTimestamp() }); ok++; p.r.remove(); picks.splice(picks.indexOf(p), 1); } catch {}
-      }
-      go.disabled = false; info.textContent = ok + ' sur ' + chosen.length + ' flamme(s) ravivée(s).';
-    });
-    out.append(list, info, go);
+    out.append(list.children.length ? list : empty);
+    for (const x of done.sort((a, b) => b.ms - a.ms).slice(0, 20)) past.append(row('↺', x.label, x.n + ' jours, le ' + date(x.ms) + ' par ' + (who.get(x.by) || 'administrateur')));
+    if (done.length) out.append(el('p', 'admnote', 'Restaurations effectuées'), past);
   };
   const reports = async out => {
     const [who, docs] = await Promise.all([names(), all('reports')]), list = el('div', 'admcard');
@@ -4424,7 +4417,7 @@ function adminPanel(){
   function home(){
     page++; title.textContent = 'Administrateur'; back.hidden = true;
     const list = el('div', 'admmenu');
-    for (const [icon, label, hint, fill] of [['👤', 'Comptes', 'Tous les profils', accounts], ['🔥', 'Flammes perdues', 'Sélectionner et raviver', flammes], ['🚩', 'Signalements', 'Profils signalés', reports], ['📊', 'Statistiques', 'Vue d’ensemble', stats]]) {
+    for (const [icon, label, hint, fill] of [['👤', 'Comptes', 'Tous les profils', accounts], ['🔥', 'Flammes perdues', 'Restaurer une série', flammes], ['🚩', 'Signalements', 'Profils signalés', reports], ['📊', 'Statistiques', 'Vue d’ensemble', stats]]) {
       const b = btn('', '', () => show(label, fill)); b.append(el('i', '', icon), el('b', '', label), el('small', '', hint)); list.append(b);
     }
     body.replaceChildren(list);
@@ -4432,17 +4425,41 @@ function adminPanel(){
   home();
 }
 { const row = el('div', 'list'), b = btn('ios', '🛡️ Fonctions administrateur', adminPanel); row.id = 'admrow'; row.hidden = !admin; row.append(b); $('histrow')?.parentElement.before(row); }
+// Dernière série réellement perdue et pas encore restaurée (sinon null)
+function lostFlame(marks, restores){
+  const lost = flame(marks, restores, flameDay(srvNow())).history[0];
+  return lost && !restores.some(r => r.day > lost.end + 1) ? lost : null;
+}
+async function readRoom(col, id){
+  const [m, r] = await Promise.all(['days', 'restores'].map(n => fs.getDocsFromServer(fs.collection(db, col, id, n))));
+  const data = s => s.docs.map(d => { const x = d.data(); return { ...x, ms: x.at?.toMillis?.() || 0 }; });
+  return { marks: data(m), restores: data(r) };
+}
+// L'identifiant dépend de la perte : la même perte ne peut pas être restaurée deux fois
+async function restoreFlame(col, id){
+  const v = await readRoom(col, id), lost = lostFlame(v.marks, v.restores);
+  if (!admin || !lost) throw new Error('rien à restaurer');
+  const ref = fs.doc(db, col, id, 'restores', 'perte-' + lost.end);
+  await fs.runTransaction(db, async tx => {
+    if ((await tx.get(ref)).exists()) throw new Error('déjà restaurée');
+    tx.set(ref, { n: lost.n, day: flameDay(srvNow()), by: user.uid, at: fs.serverTimestamp() });
+  });
+  return lost.n;
+}
+function restoreButton(col, id, done){
+  const b = btn('flamefix', 'Restaurer la flamme', async () => {
+    b.disabled = true;
+    try { const n = await restoreFlame(col, id); say('Flamme restaurée : ' + n + (n > 1 ? ' jours.' : ' jour.')); done(); }
+    catch (e) { console.error(e); say('Restauration impossible. Réessaie.'); b.disabled = false; }
+  });
+  return b;
+}
 function restoreCard(real){
-  const card = el('section', 'card'); card.append(el('h3', '', 'RESTAURER (ADMIN)'));
-  const where = el('input'), n = el('input');
-  where.type = 'text'; where.value = real; where.setAttribute('aria-label', 'Code de la flamme à restaurer');
-  n.type = 'number'; n.min = 1; n.max = 3650; n.inputMode = 'numeric'; n.placeholder = 'Nombre de jours'; n.setAttribute('aria-label', 'Nombre de jours');
-  card.append(where, n, twice('main', 'Restaurer la flamme', async () => {
-    const [col, id, extra] = where.value.trim().split('/'), days = +n.value;
-    if (!['chats', 'groups'].includes(col) || !id || extra || !Number.isInteger(days) || days < 1 || days > 3650) return say('Code ou nombre de jours invalide.');
-    try { await fs.addDoc(fs.collection(db, col, id, 'restores'), { n: days, day: flameDay(srvNow()), by: user.uid, at: fs.serverTimestamp() }); say('Flamme restaurée : ' + days + ' jours.'); }
-    catch { say('Restauration refusée.'); }
-  }), el('p', 'hint', 'Chaque restauration reste enregistrée dans la base.'));
+  const card = el('div', 'fixwrap'), [col, id] = real.split('/'); card.hidden = true;
+  readRoom(col, id).then(v => {
+    if (!lostFlame(v.marks, v.restores)) return;
+    card.append(restoreButton(col, id, () => { card.remove(); if (infoFor) renderInfo(); })); card.hidden = false;
+  }).catch(e => console.error(e));
   return card;
 }
 
@@ -5085,7 +5102,7 @@ let roomDay = flameDay(srvNow());
 const newRoomDay = () => { if (!user || !fs || document.hidden || flameDay(srvNow()) === roomDay) return; roomDay = flameDay(srvNow()); paintRooms(); };
 setInterval(newRoomDay, 1000); document.addEventListener('visibilitychange', newRoomDay); addEventListener('pageshow', newRoomDay);
 // ───── Flamme collective : une par discussion, elle n'avance qu'avec les pompes certifiées ─────
-const NEED = ['10 jours de suite avec au moins 1 pompe certifiée', 'Après le palier 1 : 10 jours de suite à 10 pompes', 'Après le palier 2 : 10 jours de suite à 50 pompes', 'Après le palier 3 : 10 jours de suite à 100 pompes', 'Après le palier 4 : 10 jours de suite à 300 pompes', 'Après le palier 5 : 3 jours de suite à 1 000 pompes, puis 500 par jour (3 jours manqués tolérés)'];
+const NEED = ['10 jours de suite avec au moins 1 pompe certifiée', 'Après le palier 1 : 10 jours de suite à 10 pompes', 'Après le palier 2 : 10 jours de suite à 50 pompes', 'Après le palier 3 : 10 jours de suite à 100 pompes', 'Après le palier 4 : 10 jours de suite à 300 pompes', 'Après le palier 5 : 3 jours de suite à 1 000 pompes, puis 500 par jour'];
 // classement de chaque marque : du plus simple au plus prestigieux (gamme, sport, compétition, puis ancienneté)
 const unlockAt = k => k <= 12 ? 25 * k : k <= 26 ? 300 + 200 * (k - 12) : 3100 + 600 * (k - 26);
 const flameLevel = (total, size) => { let k = 0; while (k < size - 1 && unlockAt(k + 1) <= total) k++; return k; };
@@ -6191,6 +6208,14 @@ const $c = x => document.getElementById(x);
 function openFire(id){ rendormir(); $c('cview').getAnimations().forEach(a => a.id === 'out' && a.cancel()); fireRoom = id; preview = null; histOpen = false; $c('cview').hidden = false; document.documentElement.classList.add('petting'); $c('cscroll').scrollTop = 0; $c('cbody').dataset.key = ''; if (fireView?.lost()) { fireView.stop(); fireView = null; } fireView?.reset?.(); paintFire(); }
 function closeFire(){ rendormir(); if (chatWith !== fireRoom) crise.end(); fireRoom = null; document.documentElement.classList.remove('petting'); const v = $c('cview'), done = () => { if (!fireRoom) { v.hidden = true; fireView?.stop(); } v.getAnimations().forEach(a => a.id === 'out' && a.cancel()); };
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return done(); v.animate([{}, { opacity: 0, transform: 'translateY(24px) scale(.98)' }], { duration: 220, easing: 'ease-in', fill: 'forwards', id: 'out' }).onfinish = done; }
+function lockToast(name, need){
+  const host = $('cbody').closest('dialog') || document.body;
+  document.querySelector('.locktoast')?.remove();
+  const t = el('div', 'locktoast'), txt = el('span'); t.setAttribute('role', 'status');
+  t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
+  txt.append(el('b', '', 'Palier ' + name + ' à débloquer'), el('small', '', need.replace(/(\d) (\d{3})/g, '$1\u00a0$2'))); t.append(txt); host.append(t);
+  setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3050);
+}
 function paintFire(){
   const id = fireRoom; if (!id) return;
   const r = roomFire(id), st = r.st, look = preview ?? st.tier;
@@ -6211,7 +6236,7 @@ function paintFire(){
   let seen = null; try { seen = localStorage.getItem(seenKey); localStorage.setItem(seenKey, st.tier); } catch {}
   LOOKS.forEach((l, t) => { const got = t <= st.max || t === 0, cur = st.tier === t, next = t === st.tier + 1;
     const b = btn('tier t' + Math.max(1, t) + (got ? '' : ' lock') + (cur ? ' cur' : '') + (look === t ? ' on' : '') + (seen !== null && t > +seen && cur ? ' new' : ''), '', () => {
-      if (!got) { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 250 }); say('Verrouillée 🔒 ' + NEED[t - 1]); return; }
+      if (!got) { b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 250 }); lockToast(['Simple', 'Bronze', 'Argent', 'Or', 'Diamant', 'Légende'][t - 1], NEED[t - 1]); return; }
       preview = cur ? null : t; paintFire(); });
     const orb = el('span', 'orb'); orb.innerHTML = flameArt(t);
     b.setAttribute('aria-disabled', !got); b.append(orb, el('span', '', ['Éteinte', 'Simple', 'Bronze', 'Argent', 'Or', 'Diamant', 'Légende'][t]));
@@ -6244,7 +6269,8 @@ function paintFire(){
   // 4. jours de grâce : 3 manqués d’affilée permis, un jour réussi les rend tous
   const left = Math.max(0, 3 - (st.tier > 1 ? st.under : st.miss)), dots = el('div', 'gdots');
   dots.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 3; i++) dots.append(el('i', i < left ? 'on' : '', i < left ? '🛡️' : ''));
+  for (let i = 0; i < 3; i++) dots.append(el('i', i < left ? 'on' : '', ''));
+  for (const d of dots.children) d.innerHTML = '<svg viewBox="0 0 32 32"><path d="M16 4.5 25.5 8v7.2c0 5.900-3.900 10.200-9.500 12.300-5.600-2.100-9.500-6.400-9.500-12.300V8z"/></svg>';
   card('cgrace', el('h3', '', 'Jours de grâce'), dots, el('p', 'cnote', left ? 'Il t’en reste ' + left : 'Plus aucun'));
 }
 $c('cclose').onclick = closeFire;
@@ -8968,6 +8994,22 @@ html body dialog.inv.ask.ask{position:fixed;inset:0;margin:auto;height:fit-conte
 .inv.ask h3{margin:0 0 8px;font:800 23px/1.2 system-ui;letter-spacing:-.02em}
 .inv.ask .hint{margin:0 0 14px}
 html body dialog.inv.ask button{min-height:54px;font-size:17px}
+</style>
+<style>
+.locktoast{position:fixed;z-index:60;left:0;right:0;margin:0 auto;width:min(360px,calc(100% - 32px));box-sizing:border-box;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:22px;pointer-events:none;text-align:left;font-family:system-ui;color:var(--ink);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);box-shadow:inset 0 1px 0 #ffffff66,0 10px 28px -14px #0007;opacity:1;transition:opacity .4s linear}
+.locktoast.out{opacity:0}
+.locktoast svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.locktoast b{display:block;font-size:15px;font-weight:650;line-height:1.3}
+.locktoast small{display:block;font-size:13px;line-height:1.35;opacity:.75;margin-top:2px}
+#cbody#cbody .cgrace .gdots i,#cbody#cbody .cgrace .gdots i.on{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,#4c8dff 28%,transparent);background:color-mix(in srgb,#4c8dff 7%,transparent);box-shadow:inset 0 1px 0 #ffffff80}
+#cbody#cbody .cgrace .gdots i.on{border-color:color-mix(in srgb,#4c8dff 45%,transparent);background:linear-gradient(160deg,#ffffff55,#4c8dff24 55%,#4c8dff33);box-shadow:inset 0 1px 0 #ffffffaa,0 8px 18px -12px #1f63d6}
+#cbody .cgrace .gdots svg{display:block;width:30px;height:30px;fill:none;stroke:#4c8dff66;stroke-width:1.5;stroke-linejoin:round}
+#cbody .cgrace .gdots i.on svg{fill:#2f7cf6;stroke:#8fbcff;stroke-width:1;filter:drop-shadow(0 2px 2px #1a4fb055)}
+.fixwrap{display:flex;justify-content:center;margin:12px 0}
+.fixwrap[hidden]{display:none}
+button.flamefix{min-height:44px;padding:0 20px;border-radius:99px;font:600 15px system-ui;color:var(--ink);background:color-mix(in srgb,var(--bg) 65%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:inset 0 1px 0 #ffffff66,0 6px 16px -12px #0008;transition:opacity .2s}
+button.flamefix:disabled{opacity:.45}
+.admrow button.flamefix{margin-left:auto;flex:none;padding:0 14px;font-size:13px}
 </style>
 </body>
 </html>
