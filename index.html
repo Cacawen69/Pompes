@@ -905,8 +905,6 @@ html body #certme:active{transform:scale(.97)}
 #cstagebox{background:radial-gradient(90% 80% at 50% 45%,#2b1d33,#09070d);border-radius:32px;overflow:hidden}html body #ctools button{color:#fff;background:#ffffff26}
 
 #list .fbody{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#list .fl1 .pin{display:inline-flex;flex:none;margin:0 auto 0 6px;color:var(--mute);transform:rotate(35deg)}
-#list .fl1 .pin svg{width:13px;height:13px}
 #pinsheet{box-sizing:border-box;width:min(440px,100% - 20px);max-width:none;margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));padding:0;border:0;background:none;color:var(--ink);overflow:visible}
 #pinsheet[open]{animation:pinup .34s cubic-bezier(.22,1,.36,1)}
 #pinsheet::backdrop{background:#0007;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -978,7 +976,7 @@ html body #certme:active{transform:scale(.97)}
 <div id="view" hidden>
   <button type="button" class="soft" id="back">‹ Mes amis</button>
   <div id="vhero"><span id="vava"></span><div><h2 id="vname"></h2></div></div>
-  <div id="vactions"><button type="button" id="vmsg">Message</button><button type="button" id="vpin">Épingler</button></div>
+  <div id="vactions"><button type="button" id="vmsg">Message</button></div>
   <button type="button" id="vpet" hidden><canvas id="vpetpic" aria-hidden="true"></canvas><span><small>SON COMPAGNON</small><b id="vpetname"></b></span><i>3D ›</i></button>
   <div class="vduo"><div><span>Pompes au total</span><b id="vtotal">0</b></div><div class="ok"><span>Dont certifiées</span><b id="vcert">—</b></div></div>
   <section class="card" id="vlevel" aria-label="Progression du compagnon commun"></section>
@@ -1244,7 +1242,7 @@ html body #logout{display:block;width:100%;min-height:52px;margin-top:22px;borde
 #view #vhero{flex-direction:column;gap:10px;padding:2px 4px 0;text-align:center}
 #view #vhero .ava{width:96px;height:96px;font-size:36px}
 #view #vhero h2{font-size:28px;overflow-wrap:anywhere}
-#amis #vactions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#amis #vactions{display:grid;grid-template-columns:1fr;gap:10px}
 #amis #vactions button{width:100%;min-height:48px;margin:0;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:600 16px/1 inherit;font-family:inherit;cursor:pointer;transition:transform .15s}
 #amis #vactions #vmsg{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
 #amis #vactions button:active{transform:scale(.96)}
@@ -3759,12 +3757,11 @@ function chercheRecu(id, recent){
 function renderList(){
   const list = $('list'), box = el('div'); listDay = P.iso();
   const label = id => friends.get(id).data?.name || '';
-  const pinned = new Set(pins());
   const near = new Set(proches());
-  const cat = id => pinned.has(id) ? 0 : near.has(id) ? 1 : 2;
+  const cat = id => near.has(id) ? 0 : 1;
   const ids = [...friends.keys()].sort((a, b) => cat(a) - cat(b) || recuAt(b) - recuAt(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
   if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut à gauche, pour inviter un ami.'));
-  const titres = ['Épinglés', 'Amis proches', 'Autres amis'];
+  const titres = ['Amis proches', 'Autres amis'];
   let last = -1;
   for (const id of ids) {
     if (cat(id) !== last) box.append(el('h3', 'lcat', titres[last = cat(id)]));
@@ -3780,12 +3777,11 @@ function renderList(){
       const fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), level = levelBar(id);
       fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
       line.append(el('b', '', name));
-      if (pinned.has(id)) { const p = el('span', 'pin'); p.innerHTML = PIN; line.append(p); card.classList.add('pinned'); }
       line.append(fire);
       body.append(line);
       if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', news[1])); body.append(n); }
       body.append(level);
-      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + news[1] : '') + (pinned.has(id) ? ', épinglée' : ''));
+      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + news[1] : ''));
       const pic = btn('fpic', '', () => openFriend(id));
       pic.setAttribute('aria-label', 'Profil de ' + name); pic.append(avatar(d)); card.append(pic);
     }
@@ -3807,40 +3803,25 @@ function swapList(list, box){
     if (dy) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
 }
-// ── Épingles : propres à chaque compte (base + copie sur l'appareil) ──
+// anciennes conversations épinglées : reprises comme amis proches, effacées à la prochaine modification
 const pinKey = () => 'pompesPins_' + (user?.uid || '');
-function pins(){ if (Array.isArray(mine?.pins)) return mine.pins; try { return JSON.parse(localStorage.getItem(pinKey())) || []; } catch { return []; } }
-function savePins(list){
-  if (!user) return;
-  try { localStorage.setItem(pinKey(), JSON.stringify(list)); } catch {}
-  if (mine) mine = { ...mine, pins: list };
-  fs.setDoc(fs.doc(db, 'users', user.uid), { pins: list }, { merge: true }).catch(() => pinToast('Épingle gardée sur cet appareil seulement'));
-}
-const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 6 3 4v2H6v-2l3-4zM12 15v6" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+function anciens(){ if (Array.isArray(mine?.pins)) return mine.pins; try { return JSON.parse(localStorage.getItem(pinKey())) || []; } catch { return []; } }
 const calmPin = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pinToast(text){
   document.getElementById('pintoast')?.remove();
   const t = el('div', '', text); t.id = 'pintoast'; t.setAttribute('role', 'status'); document.body.append(t); setTimeout(() => t.remove(), 2200);
 }
-function proches(){ let l = mine?.proches; if (!Array.isArray(l)) { try { l = JSON.parse(localStorage.getItem('pompesProches_' + (user?.uid || ''))); } catch {} } return [...new Set([...(l || []), ...pins()])]; }
+function proches(){ let l = mine?.proches; if (!Array.isArray(l)) { try { l = JSON.parse(localStorage.getItem('pompesProches_' + (user?.uid || ''))); } catch {} } return [...new Set([...(l || []), ...anciens()])]; }
 function saveProches(list){
   if (!user) return;
-  try { localStorage.setItem('pompesProches_' + user.uid, JSON.stringify(list)); } catch {}
-  if (mine) mine = { ...mine, proches: list };
-  fs.setDoc(fs.doc(db, 'users', user.uid), { proches: list }, { merge: true }).catch(() => pinToast('Gardé sur cet appareil seulement'));
+  try { localStorage.setItem('pompesProches_' + user.uid, JSON.stringify(list)); localStorage.removeItem(pinKey()); } catch {}
+  if (mine) mine = { ...mine, proches: list, pins: [] };
+  fs.setDoc(fs.doc(db, 'users', user.uid), { proches: list, pins: [] }, { merge: true }).catch(() => pinToast('Gardé sur cet appareil seulement'));
 }
 function toggleProche(id){
   const on = !proches().includes(id);
   saveProches(on ? [...proches(), id] : proches().filter(x => x !== id));
-  if (!on && pins().includes(id)) savePins(pins().filter(x => x !== id));
   renderList(); pinToast(on ? 'Ajouté aux amis proches' : 'Retiré des amis proches');
-}
-function togglePin(id){
-  const on = !pins().includes(id);
-  saveProches([...new Set([...proches(), id])]);
-  savePins(on ? [...pins(), id] : pins().filter(x => x !== id));
-  renderList();
-  navigator.vibrate?.(10); pinToast(on ? 'Conversation épinglée' : 'Conversation désépinglée');
 }
 function friendMenu(id){
   const d = friends.get(id)?.data; if (!d || document.getElementById('pinsheet')) return;
@@ -3852,8 +3833,7 @@ function friendMenu(id){
   const act = (svg, text, run) => { const b = btn('act', '', () => { box.close(); box.remove(); run(); }); const i = el('i'); i.innerHTML = svg; b.append(i, el('span', '', text)); return b; };
   const who = el('div', 'who'); who.append(avatar(d), el('b', '', d.name || 'Ami'));
   const group = el('div', 'grp');
-  group.append(act(PIN, pins().includes(id) ? 'Désépingler la conversation' : 'Épingler la conversation', () => togglePin(id)),
-    act('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.500-.8z"/></svg>', proches().includes(id) ? 'Retirer des amis proches' : 'Ajouter aux amis proches', () => toggleProche(id)),
+  group.append(act('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.500-.8z"/></svg>', proches().includes(id) ? 'Retirer des amis proches' : 'Ajouter aux amis proches', () => toggleProche(id)),
     act('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-6 7-6s7 2 7 6"/></svg>', 'Gérer l’amitié', () => manageFriend(id)));
   const fermer = () => {
     if (calmPin() || !box.animate) return box.close();
@@ -3925,9 +3905,7 @@ function pumpHistory(id){
   box.open = histShown.has(id); box.ontoggle = () => box.open ? histShown.add(id) : histShown.delete(id);
   return box;
 }
-function paintPin(){ const on = pins().includes(opened); $('vpin').textContent = on ? 'Désépingler' : 'Épingler'; $('vpin').setAttribute('aria-pressed', on); }
 $('vmsg').onclick = () => { if (opened) openChat(opened); };
-$('vpin').onclick = () => { if (opened) { togglePin(opened); paintPin(); } };
 function renderFriend(){
   if (!opened) return;
   const d = friends.get(opened)?.data;
@@ -3935,7 +3913,6 @@ function renderFriend(){
   const s = friendStats(d);
   $('vname').textContent = d.name || 'Ami';
   $('vtotal').textContent = fmt(s.total);
-  paintPin();
   const safe = $('vsafe'); safe.textContent = '';
   safe.append(twice('link', 'Signaler cette personne', () => report(opened)), twice('link', 'Bloquer cette personne', () => block(opened, d.name)), btn('link danger', 'Supprimer de mes amis', () => askRemove(opened, d.name || 'cet ami')));
   $('vava').replaceChildren(avatar(d)); $('vlevel').replaceChildren(levelBar(opened)); $('vhist').replaceChildren(pumpHistory(opened));
@@ -4037,7 +4014,6 @@ function askRemove(id, name){
 async function removeFriend(id){
   const del = k => fs.deleteDoc(fs.doc(db, 'links', k)).catch(() => {});
   await Promise.all([del(id + '_' + user.uid), del(user.uid + '_' + id)]);
-  if (pins().includes(id)) savePins(pins().filter(x => x !== id));
   if (mine.code) {   // l'ancien code ne doit plus fonctionner
     await fs.deleteDoc(fs.doc(db, 'invites', mine.code)).catch(() => {});
     mine = { ...mine, code: '' };
