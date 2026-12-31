@@ -11,9 +11,9 @@
   "theme_color": "#f3f4f2",
   "prefer_related_applications": false,
   "icons": [
-    { "src": "android-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "android-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "android-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "android-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "flamme-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "flamme-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "flamme-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "flamme-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

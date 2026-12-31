@@ -1,1 +1,1 @@
-{"name":"Pompes 2027","short_name":"Pompes 2027","start_url":"./","scope":"./","display":"standalone"}
+{"name":"Pompes 2027","short_name":"Pompes 2027","start_url":"./","scope":"./","display":"standalone","icons":[{"src":"flamme-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"flamme-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"flamme-maskable-192.png","sizes":"192x192","type":"image/png","purpose":"maskable"},{"src":"flamme-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
