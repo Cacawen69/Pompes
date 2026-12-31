@@ -932,7 +932,7 @@ html body #certme:active{transform:scale(.97)}
   <div id="pempty"><b>Mon compagnon 3D</b><p class="hint">Chaque journée validée le fait grandir.</p><button type="button" id="pchoose">Choisir mon compagnon</button></div>
   <div id="pfull" hidden><button type="button" id="popen" aria-label="Ouvrir mon compagnon en 3D"><canvas id="pmini" width="236" height="224"></canvas></button><div id="pinfo"><span id="pkicker">Ton compagnon</span><div id="pnamerow"><b id="pname"></b></div><span class="hint" id="pstage"></span><div id="plevel"><span>LEVEL</span><b id="plvl"></b></div><div class="pvbar" id="ptrack" role="progressbar" aria-label="Progression vers le prochain niveau" aria-valuemin="0" aria-valuemax="100"><i id="pbar"></i></div><span class="hint" id="pnext"></span></div></div>
 </section>
-<dialog id="namer" aria-label="Prénom du compagnon"><form id="nform"><b>Son prénom</b><input id="ninput" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du compagnon"><div><button type="button" id="ncancel">Annuler</button><button type="submit" id="nok">Valider</button></div></form></dialog>
+<dialog id="namer" aria-label="Prénom du compagnon"><form id="nform"><b>Son prénom</b><input id="ninput" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du compagnon"><div><button type="button" id="ncancel">Annuler</button><button type="submit" id="nok">Enregistrer</button></div></form></dialog>
 <button type="button" class="restbtn" hidden></button>
 <div class="legend"><span><i style="background:var(--ok)"></i>Validé ✅</span><span><i style="background:var(--part)"></i>En cours</span><span><i style="background:var(--mute)"></i>À faire</span></div>
 <div>
@@ -3244,8 +3244,8 @@ function flames(){
   }
   return f;
 }
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(pet)); } catch {} };
-function save(change) { pet = { ...pet, ...change, t: Date.now() }; store(); paint(); dispatchEvent(new Event('pet-change')); }
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(pet)); return true; } catch { return false; } };
+function save(change) { pet = { ...pet, ...change, t: Date.now() }; if (!store()) pinToast('Enregistrement impossible sur cet appareil'); paint(); dispatchEvent(new Event('pet-change')); }
 P.pet = { get: () => pet, reset() { pet = {}; paint(); }, adopt(remote) { if (remote && (remote.t || 0) > (pet.t || 0)) { pet = { ...remote }; store(); paint(); } } };
 
 let card, mini, big, stage = -1;
@@ -3322,8 +3322,9 @@ function fill() {
   if (sculpted(pet, k).head) chips('Accessoires', ACC, 'acc', { '': '🚫', noeud: '🎀', lunettes: '👓', chapeau: '🎩', couronne: '👑', halo: '😇' });
   const metal = (a, b, c) => 'linear-gradient(145deg,' + a + ',' + b + ' 45%,' + c + ')';
   chips('Apparence', SKINS, 'skin', { '': '🌿' }, { bronze: metal('#f3c39a', '#b96c34', '#6d3a18'), argent: metal('#ffffff', '#b9c4d1', '#6f7b8a'), or: metal('#fff1a8', '#f0b41f', '#8f6200'), diamant: metal('#ffffff', '#8fdcff', '#4b7fd6'), legendaire: 'conic-gradient(#ffd34d,#ff6fb1,#8f7bff,#4fd6ff,#7dffa8,#ffd34d)' });
-  const named = h('button', pet.name ? 'petname' : 'petname empty'); named.type = 'button'; named.setAttribute('aria-label', pet.name ? 'Modifier le prénom' : 'Donner un prénom'); named.onclick = rename;
-  if (pet.name) { const t = h('span'); t.append(h('small', '', 'Ton compagnon s’appelle'), h('b', '', pet.name)); named.append(t); named.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>'); } else named.textContent = 'Donner un prénom';
+  const named = h('div', pet.name ? 'petname' : 'petname empty');
+  const tap = (cls, text) => { const x = h('button', cls, text); x.type = 'button'; x.onclick = e => { e.stopPropagation(); rename(); }; return x; };
+  if (pet.name) { const t = h('span'); t.append(h('small', '', 'Ton compagnon s’appelle'), tap('ptap', pet.name)); named.append(t, tap('pmod', 'Modifier')); } else named.append(tap('pmod', 'Donner un prénom'));
   card('', named);
   const change = h('button', 'pchange', 'Changer de compagnon'); change.type = 'button'; change.onclick = () => { closeView(); openPick(); };
   body.append(change);
@@ -3357,7 +3358,7 @@ $p('pchoose').onclick = () => openPick();
 $p('popen').onclick = openView;
 const namer = $p('namer'), ninput = $p('ninput'), ncheck = () => { $p('nok').disabled = !ninput.value.trim(); };
 function rename() { ninput.value = pet.name || ''; ncheck(); namer.classList.remove('bye'); namer.showModal(); ninput.focus(); }
-function unname() { if (!namer.open || namer.classList.contains('bye')) return; ninput.blur(); namer.classList.add('bye'); setTimeout(() => { namer.close(); namer.classList.remove('bye'); }, 180); }
+function unname() { ninput.blur(); if (namer.open) namer.close(); }
 ninput.oninput = ncheck;
 $p('ncancel').onclick = unname;
 namer.oncancel = ev => { ev.preventDefault(); unname(); };
@@ -3759,10 +3760,11 @@ function renderList(){
   const list = $('list'), box = el('div'); listDay = P.iso();
   const label = id => friends.get(id).data?.name || '';
   const pinned = new Set(pins());
-  const cat = id => pinned.has(id) ? 0 : recuAt(id) ? 1 : 2;
+  const near = new Set(proches());
+  const cat = id => pinned.has(id) ? 0 : near.has(id) ? 1 : 2;
   const ids = [...friends.keys()].sort((a, b) => cat(a) - cat(b) || recuAt(b) - recuAt(a) || label(a).localeCompare(label(b), 'fr') || a.localeCompare(b));
   if (!ids.length) box.append(el('p', 'hint', 'Pas encore d\u2019ami. Ouvre ton profil, en haut à gauche, pour inviter un ami.'));
-  const titres = ['Épinglées', 'Messages reçus', 'Autres amis'];
+  const titres = ['Épinglées', 'Amis proches', 'Autres amis'];
   let last = -1;
   for (const id of ids) {
     if (cat(id) !== last) box.append(el('h3', 'lcat', titres[last = cat(id)]));
@@ -3820,8 +3822,22 @@ function pinToast(text){
   document.getElementById('pintoast')?.remove();
   const t = el('div', '', text); t.id = 'pintoast'; t.setAttribute('role', 'status'); document.body.append(t); setTimeout(() => t.remove(), 2200);
 }
+function proches(){ let l = mine?.proches; if (!Array.isArray(l)) { try { l = JSON.parse(localStorage.getItem('pompesProches_' + (user?.uid || ''))); } catch {} } return [...new Set([...(l || []), ...pins()])]; }
+function saveProches(list){
+  if (!user) return;
+  try { localStorage.setItem('pompesProches_' + user.uid, JSON.stringify(list)); } catch {}
+  if (mine) mine = { ...mine, proches: list };
+  fs.setDoc(fs.doc(db, 'users', user.uid), { proches: list }, { merge: true }).catch(() => pinToast('Gardé sur cet appareil seulement'));
+}
+function toggleProche(id){
+  const on = !proches().includes(id);
+  saveProches(on ? [...proches(), id] : proches().filter(x => x !== id));
+  if (!on && pins().includes(id)) savePins(pins().filter(x => x !== id));
+  renderList(); pinToast(on ? 'Ajouté aux amis proches' : 'Retiré des amis proches');
+}
 function togglePin(id){
   const on = !pins().includes(id);
+  saveProches([...new Set([...proches(), id])]);
   savePins(on ? [...pins(), id] : pins().filter(x => x !== id));
   renderList();
   navigator.vibrate?.(10); pinToast(on ? 'Conversation épinglée' : 'Conversation désépinglée');
@@ -3834,6 +3850,7 @@ function friendMenu(id){
   const who = el('div', 'who'); who.append(avatar(d), el('b', '', d.name || 'Ami'));
   const group = el('div', 'grp');
   group.append(act(PIN, pins().includes(id) ? 'Désépingler la conversation' : 'Épingler la conversation', () => togglePin(id)),
+    act('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.500-.8z"/></svg>', proches().includes(id) ? 'Retirer des amis proches' : 'Ajouter aux amis proches', () => toggleProche(id)),
     act('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-6 7-6s7 2 7 6"/></svg>', 'Gérer l’amitié', () => manageFriend(id)));
   const fermer = () => {
     if (calmPin() || !box.animate) return box.close();
@@ -4304,7 +4321,7 @@ function socialStart(){
 // ───── Salons : duos (uid de l'ami) et groupes ('g:' + id) ─────
 let groups = [], admin = false, infoFor = null;
 // Le lien public n'est proposé qu'à l'administrateur (les règles Firestore font foi)
-function paintAdmin(){ for (const id of ['invrow', 'admrow']) { const r = $(id); if (r) r.hidden = !admin; } if (!admin) document.querySelector('dialog.adm')?.close(); }
+function paintAdmin(){ const br = $('bugrow'); if (br) br.hidden = admin; for (const id of ['invrow', 'admrow']) { const r = $(id); if (r) r.hidden = !admin; } if (!admin) document.querySelector('dialog.adm')?.close(); }
 const isGroup = id => id.startsWith('g:');
 const groupOf = id => groups.find(g => 'g:' + g.id === id);
 const pathOf = id => isGroup(id) ? ['groups', id.slice(2)] : ['chats', pair(id)];
@@ -4536,7 +4553,7 @@ function gsheet(title, ...nodes){
   const box = el('div'); box.append(el('h3', '', title), ...nodes, btn('gcancel', 'Annuler', () => d.close()));
   d.append(box); document.body.append(d); d.showModal(); return d;
 }
-function confirmSheet(title, label, run){ const d = gsheet(title, btn('danger', label, () => { d.close(); run(); })); }
+function confirmSheet(title, label, run){ const bloc = label === 'Bloquer le lien'; const d = gsheet(title, ...(bloc ? [el('p', 'hint', 'Les personnes disposant de ce lien ne pourront plus l’utiliser pour rejoindre l’application.')] : []), btn('danger', label, () => { d.close(); run(); }), ...(bloc ? [btn('soft', 'Annuler', () => d.close())] : [])); }
 const offline = () => navigator.onLine === false && (say('Pas de connexion. Réessaie dans un instant.'), true);
 function askKick(id, u){
   const g = groupOf(id); if (!isBoss(g)) return;
@@ -4781,6 +4798,7 @@ function bugCards(list){
 }
 function bugForm(){
   if (!user) return say('Connecte-toi pour signaler un bug.');
+  if (admin) return;
   const ta = el('textarea'), msg = el('p', 'admnote'), mine = el('div');
   ta.placeholder = 'Décris le problème que tu as rencontré…'; ta.maxLength = 2000; ta.rows = 6;
   const send = btn('bsend', 'Envoyer le signalement', async () => {
@@ -4827,7 +4845,7 @@ function bugThread(id){
   d.addEventListener('close', stop); mark();
 }
 navRow('bugrow', '#ff375f', BUGICON, 'Signaler un bug', bugForm);
-$('bugrow') && ($('bugrow').hidden = false);
+$('bugrow') && ($('bugrow').hidden = admin);
 // Dernière série réellement perdue et pas encore restaurée (sinon null)
 function lostFlame(marks, restores){
   const lost = flame(marks, restores, flameDay(srvNow())).history[0];
@@ -5236,7 +5254,7 @@ async function invOpen(){
       stats.append(opens, joined);
 
       // action secondaire : discrète et confirmée
-      const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer ce lien ?', 'Bloquer', () => setActive(false, 'Blocage impossible. Réessaie.')));
+      const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer le lien d’invitation ?', 'Bloquer le lien', () => setActive(false, 'Blocage impossible. Réessaie.')));
 
       const note_ = el('div', 'icard imsg'); note_.append(el('label', '', 'Ton message'), msg);
       box.append(link, share, status, note_, stats, who, stop);
@@ -7460,6 +7478,14 @@ function repCounter(){
     return { ok: torso && legs, sw };
   };
   const deg = (a, b, c) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]); return Math.acos(Math.max(-1, Math.min(1, u.reduce((t, v, i) => t + v * w[i], 0) / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180 / Math.PI; };
+  // Genoux en 3D, quelle que soit la vue. null = jambes mal vues : ce n'est jamais une preuve d'appui.
+  const legs3d = (lm, world) => {
+    if (!world) return null;
+    const a = [[23, 25, 27], [24, 26, 28]].filter(l => l.every(i => (lm[i]?.visibility ?? 0) > .7))
+      .map(l => deg(...l.map(i => [world[i].x, world[i].y, world[i].z])));
+    return a.length ? a.every(v => v < 115) : null;
+  };
+  let seenLegs = [], side = false;
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
   s.push = (lm, ms, aspect = .75, world = null) => {
     s.issue = ''; s.ready = false;
@@ -7483,8 +7509,11 @@ function repCounter(){
     if (ang > 122 && hgt > arm * .5) {
       const down = vis(k0) > .85 && Math.abs(lm[k0].x - lm[c0].x) * aspect > arm * .65 && lm[c0].y - lm[k0].y < arm * .18 && lm[k0].y - lm[a0].y > arm * .4;
       if (down) { s.kOn++; s.kOff = 0; } else { s.kOff++; s.kOn = 0; }
-      if (s.kOn >= 8) s.knees = true; if (s.kOff >= 5) s.knees = false;
+      if (s.kOn >= 8) side = true; if (s.kOff >= 5) side = false;
     }
+    // refus seulement si 12 des 15 dernières images montrent les genoux nettement pliés
+    seenLegs.push(legs3d(lm, world)); if (seenLegs.length > 15) seenLegs.shift();
+    s.knees = side || seenLegs.filter(v => v === true).length >= 12;
     if (s.knees) spoiled = true;
     const pos = posture(lm, aspect);
     bad = pos.ok ? 0 : bad + 1;
@@ -9796,6 +9825,27 @@ html body .bst.nouveau:is(span,.on){background:#ff3b30;color:#fff}html body .bst
 .bchat p{align-self:flex-start;max-width:85%;margin:0;padding:10px 14px;border-radius:20px;background:var(--off);white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
 .bchat p.me{align-self:flex-end;background:#0a84ff;color:#fff}.bchat small{display:block;margin-top:4px;opacity:.65;font-size:11px}
 html body button.btoast{position:fixed;z-index:9999;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));padding:14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px system-ui;box-shadow:0 12px 30px #0008;animation:bup .3s}
+</style>
+<style>
+#list,#list *,#pinsheet,#pinsheet *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#namer::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:transparent;animation:none}
+#namer[open]{box-shadow:0 0 0 100vmax #0007,inset 0 1px 1px #ffffff80,inset 0 0 0 .5px #ffffff40}
+html body .petname:active{scale:1}
+html body .petname .ptap{display:block;max-width:100%;margin:0;padding:0;border:0;background:none;color:var(--ink);font:700 24px/30px ui-rounded,system-ui;text-align:left;overflow-wrap:anywhere}
+html body button.pmod{flex:none;width:auto;min-height:36px;margin:0 0 0 8px;padding:0 14px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);font:600 14px system-ui}
+html body dialog.inv.mine.mine{overflow:hidden;overscroll-behavior:none}
+html body dialog.inv.mine.mine .ilink{color:#ff3b30;font:600 15px system-ui;margin-bottom:10px}
+.inv.mine.mine h3{margin:0 0 8px}
+.inv.mine .iqr{width:clamp(96px,17dvh,190px)}
+.inv.mine .ilinkcard{padding:12px 16px}
+.inv.mine .iwho{max-height:14dvh;overflow:auto;overscroll-behavior:contain}
+.inv.mine .imsg{margin-top:8px;padding:8px 16px}
+html body dialog.inv.mine.mine .istats{margin-top:8px}
+html body dialog.inv.mine.mine .istats>*{min-height:56px;padding:6px}
+html body dialog.inv.mine .ibox>button.main{margin-top:8px}
+@media (max-height:760px){.inv.mine .iscan,.inv.mine .imsg label{display:none}.inv.mine .istats i{display:none}}
+@media (max-height:680px){.inv.mine .imsg{display:none}}
+@media (max-height:540px){html body dialog.inv.mine.mine{overflow:auto}}
 </style>
 </body>
 </html>
