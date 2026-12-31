@@ -569,6 +569,13 @@ html body #chat .mx button.mxread{display:flex;align-items:center;gap:3px;backgr
 @keyframes fetepop{from{transform:scale(.1) rotate(-20deg);filter:brightness(4)}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+// Android et Samsung uniquement : manifeste et service worker dédiés. Sur iPhone, rien ne change.
+if (/Android/i.test(navigator.userAgent)) {
+  document.querySelector('link[rel="manifest"]').href = 'manifest.json';
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw-android.js').catch(e => console.warn('pwa', e)));
+}
+</script>
 <style>
 #view:not([hidden]){display:flex;flex-direction:column;gap:12px}
 #view #back{align-self:flex-start;width:auto;padding:0 18px;border-radius:99px}
@@ -8131,7 +8138,7 @@ function checkPush(register = false){
     if (Notification.permission !== 'granted') return setPush('ask');
     const saved = pushSaved();
     try {
-      await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+      await navigator.serviceWorker.register(/Android/i.test(navigator.userAgent) ? 'sw-android.js' : 'sw.js'); const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       const known = sub && saved?.endpoint === sub.endpoint;
       if (known) setPush('on');
