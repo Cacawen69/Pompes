@@ -4772,14 +4772,16 @@ function invOpenPage(){
   // installation : trois étapes verticales, selon le téléphone et le navigateur
   const how = el('footer', 'ihow'), steps = el('ol');
   const android = /Android/i.test(ua), ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, apple = ios || ipad;
-  const SHARE = 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2', PLUS = 'M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8v8M8 12h8';
-  const guide = apple ? [['Ouvre ce lien dans Safari'], ['Touche Partager (ou ••• puis Partager)', SHARE], ['Choisis « Sur l’écran d’accueil »', PLUS]]
+  const LINES = 'M4 6.5h16M4 12h16M4 17.5h16', MORE = 'M5 9l7 7 7-7', SHARE = 'M12 14.500V2.500M8 6.500l4-4 4 4M8.500 9.500H7a2 2 0 00-2 2V19a2 2 0 002 2h10a2 2 0 002-2v-7.500a2 2 0 00-2-2h-1.500', PLUS = 'M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8v8M8 12h8';
+  const guide = apple ? [['Partager', SHARE], ['En savoir plus', MORE], ['Sur l’écran d’accueil', PLUS]]
     : /SamsungBrowser/i.test(ua) ? [['Ouvre ce lien dans Samsung Internet'], ['Touche le menu ☰ puis « Ajouter à »'], ['Choisis « Écran d’accueil »', PLUS]]
     : /Firefox/i.test(ua) && android ? [['Ouvre ce lien dans Firefox'], ['Touche le menu ⋮'], ['« Ajouter à l’écran d’accueil »', PLUS]]
     : /EdgA/i.test(ua) ? [['Ouvre ce lien dans Edge'], ['Touche le menu ☰'], ['« Ajouter au téléphone »', PLUS]]
     : android ? [['Ouvre ce lien dans Chrome'], ['Touche le menu ⋮'], ['« Ajouter à l’écran d’accueil »', PLUS]]
     : [['Ouvre ce lien dans Chrome ou Edge'], ['Clique sur l’icône d’installation'], ['Confirme avec « Installer »']];
-  guide.forEach(([t, ico], i) => { const li = el('li'), txt = el('span', '', t); if (ico) txt.insertAdjacentHTML('beforeend', invIco(ico)); li.append(el('i', '', String(i + 1)), txt); steps.append(li); });
+  guide.forEach(([t, ico], i) => { const li = el('li'), txt = el('span', '', t); if (ico) txt.insertAdjacentHTML('beforeend', invIco(ico));
+    if (apple && !i) { const to = el('b', '', '→'); to.setAttribute('aria-hidden', 'true'); txt.insertAdjacentHTML('afterbegin', invIco(LINES)); txt.firstChild.setAttribute('aria-label', 'Menu de Safari'); txt.firstChild.removeAttribute('aria-hidden'); txt.firstChild.setAttribute('role', 'img'); txt.firstChild.after(to); }
+    li.append(el('i', '', String(i + 1)), txt); steps.append(li); });
   how.append(el('h2', '', apple ? (ipad || /iPad/.test(ua) ? 'Installer sur iPad' : 'Installer sur iPhone') : android ? 'Installer sur Android' : 'Installer l’application'), steps);
   const offer = () => { if (!apple && invPrompt && !how.querySelector('button')) { how.append(btn('', 'Installer maintenant', () => invPrompt.prompt())); invFit(d); } };
   const title = el('h1'); title.append(el('span', '', 'Une pompe de plus,'), ' ', el('span', '', 'chaque jour.'));
@@ -4865,7 +4867,7 @@ async function invOpen(){
   if (!admin) return box.append(el('p', 'hint', 'Le lien public est réservé à l’administrateur. Utilise « Inviter un ami » pour ton code personnel.'));
   const uref = fs.doc(db, 'users', user.uid), ref = s => fs.doc(db, 'invitePublic', s);
   const create = async () => { const n = newCode(); await fs.setDoc(ref(n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(uref, { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
-  let shown = '', seq = 0, busy = false, qrOpen = false;
+  let shown = '', seq = 0, busy = false;
   const copyText = async text => {
     try { await navigator.clipboard.writeText(text); return true; } catch {}
     const t = el('textarea'); t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;opacity:0'; d.append(t); t.select(); t.setSelectionRange(0, text.length);
@@ -4885,59 +4887,16 @@ async function invOpen(){
       const status = el('p', 'inote', note || ''); status.setAttribute('role', 'status');
       const tell = t => { status.textContent = t; };
 
-      // nom choisi : accepté seulement s'il est libre ; il remplace l'ancien lien (un seul actif)
-      const name = el('div', 'ilname'), field = el('input'), said = el('p', 'inote'); name.hidden = true; said.setAttribute('role', 'status');
-      field.type = 'text'; field.maxLength = 24; field.placeholder = 'ton-nom'; field.autocapitalize = 'none'; field.autocomplete = 'off'; field.spellcheck = false; field.setAttribute('aria-label', 'Nom du lien');
-      const wrap = el('div', 'ilbox'), fixed = el('span', 'ilfix', '…' + location.pathname.replace(/index\.html$/, '').slice(-14) + '?i='), tick = el('i', 'ilmark');
-      fixed.setAttribute('aria-label', 'Début de l’adresse, non modifiable'); tick.setAttribute('aria-hidden', 'true');
-      wrap.append(fixed, field, tick);
-      const clean = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-      // coche ou croix pendant la saisie ; le serveur reste seul juge à la validation
-      let wait = 0;
-      const mark = (t, color) => { said.textContent = t; said.style.color = color || ''; const state = t[0] === '✓' ? 'ok' : t[0] === '✕' ? 'no' : ''; wrap.className = 'ilbox ' + state; tick.textContent = state === 'ok' ? '✓' : '✕'; valid.disabled = state !== 'ok'; };
-      field.oninput = () => {
-        const v = clean(field.value); clearTimeout(wait);
-        if (v.length < 4) return mark(v ? 'Au moins 4 lettres ou chiffres.' : '');
-        mark('Vérification de « ' + v + ' »…');
-        wait = setTimeout(async () => {
-          try {
-            const old = (await fs.getDoc(ref(v))).data();
-            if (v !== clean(field.value)) return;
-            if (old && old.uid !== user.uid) mark('✕ « ' + v + ' » est déjà pris', '#ff3b30');
-            else mark('✓ « ' + v + ' » est disponible', 'var(--ok)');
-          } catch { if (v === clean(field.value)) mark('Vérification impossible. Vérifie ta connexion.'); }
-        }, 450);
-      };
-      const valid = btn('main', 'Valider ce nom', once(async () => {
-        clearTimeout(wait); const v = clean(field.value);
-        if (v.length < 4) { said.textContent = 'Au moins 4 lettres ou chiffres.'; return; }
-        busy = true;
-        try {
-          const old = (await fs.getDoc(ref(v))).data();
-          if (old && old.uid !== user.uid) { mark('✕ « ' + v + ' » est déjà pris', '#ff3b30'); return; }
-          if (old) await fs.updateDoc(ref(v), { active: true });
-          else await fs.setDoc(ref(v), { uid: user.uid, name: profile.name, active: true, opens: 0 });
-          await fs.setDoc(uref, { inv: v }, { merge: true }); mine = { ...mine, inv: v };
-          let kept = false;   // l'ancien lien (et le tout premier) ne doivent plus fonctionner
-          for (const prev of new Set([s, 'XCDD2U54WW'])) if (prev !== v) try {
-            if ((await fs.getDoc(ref(prev))).data()?.uid === user.uid) await fs.updateDoc(ref(prev), { active: false });
-          } catch { kept = true; }
-          await paint(kept ? 'Nom enregistré, mais l’ancien lien est encore actif. Valide-le à nouveau.' : 'Nouveau lien actif ✓ L’ancien est désactivé.');
-          d.scrollTo({ top: 0, behavior: 'smooth' });
-        } catch { mark('✕ Ce nom n’a pas pu être enregistré.', '#ff3b30'); }
-        finally { busy = false; }
-      }));
-      valid.disabled = true; name.append(wrap, said, valid);
-      const rename = btn('ios', '', () => { name.hidden = !name.hidden; rename.setAttribute('aria-expanded', String(!name.hidden)); if (!name.hidden) { field.focus({ preventScroll: true }); requestAnimationFrame(() => valid.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); } });
-      rename.append(tile('#5e5ce6', 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4'), el('span', '', 'Choisir le nom du lien')); rename.setAttribute('aria-expanded', 'false');
-      const nameCard = el('div', 'icard iname'); nameCard.append(rename, name);
+      const setActive = async (on, fail) => { busy = true; try { await fs.updateDoc(ref(s), { active: on }); await paint(); d.scrollTo({ top: 0 }); } catch { tell(fail); } finally { busy = false; } };
+      if (!active) {
+        const off = el('div', 'icard ioffcard'), ico = el('i'); ico.innerHTML = invIco('M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z');
+        off.append(ico, el('b', '', 'Lien bloqué'), el('p', '', 'Personne ne peut l’utiliser pour le moment.'));
+        return box.append(off, btn('main', 'Débloquer le lien', once(() => setActive(true, 'Déblocage impossible. Réessaie.'))), status);
+      }
 
-      const setActive = async (on, fail) => { busy = true; try { await fs.updateDoc(ref(s), { active: on }); await paint(on ? 'Lien réactivé ✓' : ''); } catch { tell(fail); } finally { busy = false; } };
-      if (!active) return box.append(el('p', 'istate off', 'Lien désactivé'), el('p', 'hint', 'Plus personne ne peut l’utiliser.'),
-        btn('main', 'Réactiver mon lien', once(() => setActive(true, 'Réactivation impossible. Réessaie.'))), nameCard, status);
-
-      // ── lien, copie, QR ──
-      const link = el('div', 'icard ilinkcard');
+      // ── QR, adresse, copie ──
+      const link = el('div', 'icard ilinkcard'), qr = el('div', 'iqr');
+      try { qr.innerHTML = qrSvg(url); } catch (e) { console.error(e); qr.append(el('small', '', 'QR code indisponible.')); }
       const copyB = btn('icopy', '', async () => {
         if (!await copyText(url)) return prompt('Copie ce lien :', url);
         navigator.vibrate?.(10); clearTimeout(copyB.t);
@@ -4949,14 +4908,7 @@ async function invOpen(){
       const live = el('span', 'isr'); live.setAttribute('role', 'status');
       copyB.addEventListener('pointerdown', () => copyB.classList.add('press'));
       for (const t of ['pointerup', 'pointercancel', 'pointerleave']) copyB.addEventListener(t, () => copyB.classList.remove('press'));
-      const qr = el('div', 'iqr');
-      const showQr = () => { qr.hidden = !qrOpen; qrB.setAttribute('aria-expanded', String(qrOpen)); qr.textContent = ''; if (!qrOpen) return;
-        try { qr.innerHTML = qrSvg(url); qr.append(el('small', '', 'À scanner avec l’appareil photo')); } catch (e) { console.error(e); qr.append(el('small', '', 'QR code indisponible.')); } };
-      const qrB = btn('iqrb', '', () => { qrOpen = !qrOpen; showQr(); if (qrOpen) qr.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
-      qrB.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></svg><span>QR code</span>';
-      const pair = el('div', 'ipair'); pair.append(copyB, qrB);
-      link.append(el('p', 'istate', 'Lien actif'), el('p', 'ilink', url), pair, qr, live);
-      showQr();
+      link.append(qr, el('p', 'iscan', 'Scanne pour me rejoindre'), el('p', 'ilink', url.replace(/^https?:\/\//, '')), copyB, live);
 
       // ── invitation ──
       const msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
@@ -4978,9 +4930,10 @@ async function invOpen(){
       stats.append(opens, joined);
 
       // action secondaire : discrète et confirmée
-      const stop = btn('ioff', 'Désactiver le lien', () => confirmSheet('Désactiver ce lien ?', 'Désactiver', () => setActive(false, 'Désactivation impossible. Réessaie.')));
+      const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer ce lien ?', 'Bloquer', () => setActive(false, 'Blocage impossible. Réessaie.')));
 
-      box.append(link, status, el('p', 'ilead', 'Ton message'), msg, share, stats, who, nameCard, stop);
+      const note_ = el('div', 'icard imsg'); note_.append(el('label', '', 'Ton message'), msg);
+      box.append(link, share, status, note_, stats, who, stop);
     } catch (e) {
       if (me !== seq) return;
       console.error(e); box.textContent = ''; box.append(el('p', 'hint', 'Chargement impossible. Vérifie ta connexion et les règles Firebase.'), btn('soft', 'Réessayer', () => paint()));
@@ -9083,10 +9036,11 @@ html body dialog.inv.land .ijoin button.main{position:relative;overflow:hidden;m
 /* installation : simple texte, discret, à distance du bouton */
 html body .land .ihow{align-self:center;max-width:100%;margin-top:clamp(18px,3.2dvh,30px);padding:0;color:var(--mute)}
 .ihow h2{margin:0 0 6px;font:600 10px system-ui;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
-.ihow ol{list-style:none;width:max-content;max-width:100%;margin:0 auto;padding:0;display:grid;gap:3px;text-align:left}
+.ihow ol{list-style:none;width:max-content;max-width:100%;margin:0 auto;padding:0;display:grid;gap:5px;text-align:left}
+.ihow li>span{display:flex;align-items:center;gap:6px;min-height:17px}.ihow li>span b{font:400 1em system-ui;opacity:.6}
 html body .land .ihow li{display:flex;align-items:center;gap:7px;font:400 11.5px/1.4 system-ui;color:var(--mute)}
 .ihow li i{flex:none;min-width:9px;font:700 11.5px system-ui;font-style:normal;font-variant-numeric:tabular-nums;color:color-mix(in srgb,#ff8a2a 78%,var(--ink))}
-.ihow li svg{display:inline-block;width:12px;height:12px;margin-left:4px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ihow li svg{flex:none;display:block;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html body dialog.inv.land .ihow button{display:block;width:auto;min-height:36px;margin:4px auto -4px;padding:0 14px;background:none;box-shadow:none;color:var(--ink);font:650 12.5px system-ui;text-decoration:underline}
 /* petits écrans : deux colonnes de fonctionnalités */
 @media (max-height:639px){html body .land ul{grid-template-columns:1fr 1fr;column-gap:10px;padding:5px 12px}.land ul li{align-items:flex-start;gap:9px}.land ul li+li::before{display:none}.land ul li>i{width:28px;height:28px;border-radius:10px}.land ul li b{font-size:12.5px}.land ul li small{font-size:11px}}
@@ -9146,41 +9100,37 @@ html body dialog.adm .admlist button{display:flex;align-items:center;gap:13px;wi
 /* ── Gérer mon lien ── */
 .inv.mine [hidden]{display:none!important}
 html body dialog.inv.mine.mine button.igrab{margin:0 -20px;width:calc(100% + 40px);background:linear-gradient(var(--card) 55%,transparent)}
-.inv.mine.mine h3{margin:8px 0 18px}
-.icard{border-radius:24px;border:1px solid var(--line);background:var(--card);box-shadow:inset 0 1px 0 var(--edge),0 14px 30px -24px #000a}
-.ilinkcard{padding:14px}
-.istate{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 10px;color:var(--ok);font:600 13px system-ui}
-.istate::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}.istate.off{color:var(--mute)}
-.inv.mine.mine .ilink{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:var(--off);color:var(--mute);font:500 13px system-ui;text-align:center}
-.ipair{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
-html body dialog.inv.mine .ipair button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;margin:0;padding:0 10px;border:0;border-radius:15px;background:var(--off);box-shadow:none;color:var(--ink);font:600 15px system-ui;white-space:nowrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:scale .18s cubic-bezier(.32,.72,0,1),background-color .25s,color .25s,filter .18s}
-html body dialog.inv.mine .ipair button.press,html body dialog.inv.mine .ipair button:active{scale:.95;transform:none;opacity:1;filter:brightness(.9)}
-.ipair svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.inv.mine.mine h3{margin:4px 0 18px;font:700 22px system-ui;letter-spacing:-.02em}
+.icard{border-radius:24px;border:1px solid var(--line);background:var(--card);box-shadow:inset 0 1px 0 var(--edge),0 16px 32px -26px #000a}
+.ilinkcard{display:flex;flex-direction:column;align-items:center;padding:20px 16px 16px}
+.iqr{width:min(100%,208px)}.iqr svg{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:18px;background:#fff;box-shadow:0 0 0 1px #0000000f}
+.iscan{margin:12px 0 2px;color:var(--ink);font:600 15px system-ui}
+.inv.mine.mine .ilink{max-width:100%;margin:0 0 14px;padding:0;border-radius:0;background:none;color:var(--mute);font:400 13px system-ui;text-align:center}
+html body dialog.inv.mine button.icopy{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;padding:0 16px;border:0;border-radius:15px;background:var(--off);box-shadow:none;color:var(--ink);font:600 15px system-ui;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:scale .18s cubic-bezier(.32,.72,0,1),background-color .25s,color .25s,filter .18s}
+html body dialog.inv.mine button.icopy.press,html body dialog.inv.mine button.icopy:active{scale:.96;transform:none;opacity:1;filter:brightness(.9)}
+.icopy svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .icopy .c2{display:none}.icopy.done .c1{display:none}.icopy.done .c2{display:block;stroke-width:2.6}
 .icopy.done .c2 path{stroke-dasharray:1;animation:idraw .35s cubic-bezier(.32,.72,0,1) both}
-html body dialog.inv.mine .ipair button.icopy.done{background:color-mix(in srgb,#30b158 20%,var(--card));color:color-mix(in srgb,#30b158 60%,var(--ink));animation:ipop .4s cubic-bezier(.3,1.5,.5,1)}
-@keyframes idraw{from{stroke-dashoffset:1}}@keyframes ipop{40%{transform:scale(1.04)}}
+html body dialog.inv.mine button.icopy.done{background:color-mix(in srgb,#30b158 20%,var(--card));color:color-mix(in srgb,#30b158 60%,var(--ink));animation:ipop .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes idraw{from{stroke-dashoffset:1}}@keyframes ipop{40%{transform:scale(1.03)}}
 .isr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.iqr{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 2px;animation:iqrin .3s cubic-bezier(.32,.72,0,1)}
-.iqr svg{display:block;width:min(100%,232px);height:auto;aspect-ratio:1;border-radius:16px;background:#fff}
-.iqr small{color:var(--mute);font:500 12px system-ui}@keyframes iqrin{from{opacity:0;transform:scale(.94)}}
-.inv.mine .ilinkcard+.inote{margin:6px 0 0;text-align:center}.inv.mine .ilinkcard+.inote:empty{min-height:12px;margin:0}
-.inv.mine .ilead{margin:6px 4px 8px}
-.inv.mine.mine .istats{margin-top:16px}
-.iname{margin-top:16px;overflow:hidden}
-html body dialog.inv.mine .iname>button{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;margin:0;padding:8px 16px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:500 16px system-ui;text-align:left}
-html body dialog.inv.mine .iname>button:active{transform:none;opacity:1;scale:1;background:var(--off)}
-.iname>button span{flex:1}.iname>button::after{transition:transform .25s}.iname>button[aria-expanded=true]::after{transform:rotate(90deg)}
-.ilname{padding:2px 12px 12px}.ilname .inote{margin:8px 0;text-align:center}
-.ilbox{display:flex;align-items:stretch;height:52px;border-radius:15px;overflow:hidden;background:var(--card);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s}
-.ilbox:focus-within{border-color:#0a84ff;box-shadow:0 0 0 3px #0a84ff26}.ilbox.ok{border-color:var(--ok)}.ilbox.no{border-color:#ff3b30}
-.ilfix{flex:none;display:flex;align-items:center;padding:0 10px 0 14px;background:var(--off);border-right:1px solid var(--line);color:var(--mute);font:500 13px system-ui;white-space:nowrap;user-select:none;-webkit-user-select:none}
-html body dialog.inv.mine .ilbox input{flex:1;min-width:0;width:100%;height:100%;margin:0;padding:0 10px;border:0;border-radius:0;outline:0;background:none;box-shadow:none;color:var(--ink);font:600 17px system-ui}
-.ilmark{flex:none;align-self:center;display:grid;place-items:center;width:24px;height:24px;margin-right:12px;border-radius:50%;font:700 13px system-ui;font-style:normal;color:#fff;visibility:hidden}
-.ilbox.ok .ilmark{visibility:visible;background:var(--ok)}.ilbox.no .ilmark{visibility:visible;background:#ff3b30}
-html body dialog.inv.mine .ilname button:disabled{opacity:.35}
-html body dialog.inv.mine button.ioff{display:block;width:auto;min-height:32px;margin:14px auto -6px;padding:0 14px;border:0;background:none;box-shadow:none;color:var(--mute);font:500 13px system-ui}
-@media (prefers-reduced-motion:reduce){.iqr,.icopy.done,.icopy.done .c2 path{animation:none!important}}
+html body dialog.inv.mine .ibox>button.main{margin:12px 0 0;min-height:52px}
+.inv.mine .inote{margin:0;min-height:0;text-align:center}.inv.mine .inote:not(:empty){margin-top:10px}
+.imsg{margin-top:12px;padding:12px 16px}.imsg label{display:block;text-align:left;color:var(--mute);font:600 12px system-ui}
+html body dialog.inv.mine.mine .imsg textarea{margin:4px 0 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font:400 16px/1.4 system-ui;text-align:left}
+html body dialog.inv.mine.mine .istats{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:12px 0 0;border-radius:24px;border:1px solid var(--line);background:var(--card);overflow:hidden}
+html body dialog.inv.mine.mine .istats>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;margin:0;padding:12px 8px;border:0;border-radius:0;background:none;box-shadow:none;text-align:center}
+html body dialog.inv.mine.mine .istats>button{border-left:1px solid var(--line)}
+html body dialog.inv.mine.mine .istats>button:active{transform:none;background:var(--off)}
+.inv.mine.mine .istats i{display:none}
+.inv.mine.mine .istats b{font:700 26px/1.1 var(--num);color:var(--ink)}.inv.mine.mine .istats span{margin:0;color:var(--mute);font:500 12px system-ui}
+.inv.mine.mine .istats>button span::after{content:'';display:inline-block;width:5px;height:9px;margin-left:5px;background:currentColor;-webkit-mask:var(--chev) center/contain no-repeat;mask:var(--chev) center/contain no-repeat}
+.ioffcard{display:flex;flex-direction:column;align-items:center;padding:28px 20px 24px;text-align:center}
+.ioffcard i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--off);color:var(--mute)}
+.ioffcard svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ioffcard b{margin-top:12px;font:700 17px system-ui}.ioffcard p{margin:4px 0 0;color:var(--mute);font:400 14px system-ui}
+html body dialog.inv.mine button.ioff{display:block;width:auto;min-height:32px;margin:14px auto -8px;padding:0 14px;border:0;background:none;box-shadow:none;color:var(--mute);font:500 12px system-ui}
+@media (prefers-reduced-motion:reduce){.icopy.done,.icopy.done .c2 path{animation:none!important}}
 </style>
 <style>
 /* ── Compte : un écran calme, un seul geste principal ── */
