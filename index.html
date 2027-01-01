@@ -1459,11 +1459,13 @@ html button:not(:disabled):active{scale:.97}
     if (open) { pm.hidden = veil.hidden = false; pm.offsetWidth; root.classList.add('pmopen'); root.style.overflow = 'hidden'; q('pmclose').focus({ preventScroll: true }); }
     else { root.classList.remove('pmopen'); root.style.overflow = ''; timer = setTimeout(() => pm.hidden = veil.hidden = true, 500); }
   };
-  const page = id => { for (const p of pm.querySelectorAll('.pg')) p.hidden = p.id !== id; q('pmscroll').scrollTop = 0; };
+  const page = id => {   // même hauteur d'une page à l'autre : pas de saut du panneau
+    if (id === 'pg-main' || id === 'pg-add') pm.style.minHeight = ''; else if (!pm.style.minHeight) pm.style.minHeight = 'min(' + pm.offsetHeight + 'px, 96dvh)';   // pg-add : champs de saisie, hauteur libre pour le clavier
+    for (const p of pm.querySelectorAll('.pg')) p.hidden = p.id !== id; q('pmscroll').scrollTop = 0; };
   pm.querySelectorAll('[data-page]').forEach(b => b.onclick = () => page(b.dataset.page));
   pm.querySelectorAll('.pmback').forEach(b => b.onclick = () => page('pg-main'));
   q('mebtn').onclick = q('amebtn').onclick = () => { toggle(true); page('pg-main'); }; q('pmclose').onclick = veil.onclick = () => toggle(false);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !pm.hidden) toggle(false); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || pm.hidden) return; if (q('pg-main').hidden) page('pg-main'); else toggle(false); });
   const chosen = () => root.dataset.theme || 'auto', dark = matchMedia('(prefers-color-scheme:dark)');
   const paint = () => {
     for (const b of q('pmtheme').children) b.setAttribute('aria-checked', !root.dataset.palette && b.dataset.t === chosen());
@@ -9826,6 +9828,20 @@ html body .land.t1 .ihow{margin-top:14px}.land.t1 .ihow h2{display:none}.land.t1
 html body .pmback,html body .adm .admback{display:grid;place-items:center;font-size:0}
 .pmback::before,.admback::before{content:'';width:9px;height:16px;background:var(--ink);-webkit-mask:var(--chev) center/contain no-repeat;mask:var(--chev) center/contain no-repeat;transform:scaleX(-1)}
 .pmback[hidden],.adm .admback[hidden]{display:none}
+/* retour / fermeture : une seule taille, un seul tracé centré */
+html body :is(#cback,#giback,#iback,#pclose,#pickback,#cclose,#gclose,#fpclose,#camclose,.pmback):not(#_){box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;font-size:0;line-height:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html body :is(#cback,#giback,#iback,#pclose,#pickback,#cclose,#gclose,#fpclose,#camclose,.pmback):not(#_):not([hidden]){display:flex;align-items:center;justify-content:center}
+html body :is(#cback,#giback,#iback,#pclose,#pickback,#cclose,#gclose,#fpclose,#camclose,.pmback):not(#_)::before{content:'';display:block;width:9px;height:16px;margin:0;background:currentColor;-webkit-mask:var(--chev) center/contain no-repeat;mask:var(--chev) center/contain no-repeat;transform:scaleX(-1)}
+html body #camclose:not(#_)::before{width:18px;height:18px;transform:none;--x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 3l12 12M15 3L3 15' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");-webkit-mask-image:var(--x);mask-image:var(--x)}
+html body :is(#cback,#giback,#iback,#pclose,#pickback,#cclose,#gclose,.pmback){background:var(--glass);color:var(--ink);border:0;box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line)}
+html body :is(#cback,#giback,#iback,#pclose,#pickback,#cclose,#gclose,#fpclose,#camclose,.pmback):not(#_):active{transform:scale(.92)}
+/* même marge à gauche sur toutes les pages */
+html body :is(#give #gclose,#nclose){position:relative;left:2px}
+html body #fpclose{position:relative;left:-2px}
+html body #camclose{position:relative;left:-4px}
+html body #pm .pmback{position:relative;left:-3px}
+/* pendant la fermeture du profil, le voile ne bloque plus les touches */
+html:not(.pmopen) :is(#pm,#pmveil){pointer-events:none}
 /* ── Page administrateur ── */
 dialog.adm,dialog.adm *{touch-action:pan-y}
 dialog.adm{overflow:hidden}
