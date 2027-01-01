@@ -372,6 +372,8 @@ html.petting{overflow:hidden}
 #camnum{position:absolute;top:8px;left:0;right:0;text-align:center;font:700 90px/1 var(--num);text-shadow:0 2px 12px #000}
 #camready{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 26px;border-radius:999px;font:800 26px var(--num);color:#fff;background:linear-gradient(#fff3,#fff1);backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 #fff6,0 8px 24px #0006}
 #camready[hidden]{display:none}
+#camlegs{position:absolute;left:14px;right:14px;bottom:62px;padding:12px 16px;border-radius:20px;text-align:center;font:600 15px/1.35 system-ui;color:#fff;background:#1c1c1ecc;border:1px solid #ffb05c88;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);pointer-events:none}
+#camlegs[hidden]{display:none}
 .hrow{padding:14px 18px;margin-bottom:8px;border-radius:22px;background:var(--group);font-variant-numeric:tabular-nums}
 .hrow b{display:block;font-size:16px}.hrow small{display:block;margin-top:3px;opacity:.6;font-size:13px}
 #camtime{position:absolute;top:106px;left:50%;translate:-50% 0;padding:7px 16px;border-radius:99px;font:700 26px/1 var(--num);font-variant-numeric:tabular-nums;color:#fff9;background:linear-gradient(#ffffff30,#ffffff12);backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 #fff6,0 6px 18px #0005;transition:color .3s,scale .3s cubic-bezier(.3,1.6,.6,1);scale:.94}
@@ -1041,7 +1043,7 @@ html body #certme:active{transform:scale(.97)}
 <div id="cam" hidden role="dialog" aria-label="Pompes certifiées">
   <header><button type="button" class="round" id="camclose" aria-label="Fermer">×</button><b>POMPES CERTIFIÉES</b><span class="round" style="visibility:hidden"></span></header>
   <div id="camintro"><p id="camwhere"></p><p>Pose le téléphone au sol, <b>sur ton côté</b>, à environ 2 m. Épaule, coude, poignet et genou doivent être visibles.</p><p id="camerr" role="alert"></p><p id="camdenied" hidden>La caméra est refusée pour ce site. Pour la rétablir : Réglages de l’iPhone › Safari › Caméra, puis autorise le site. Reviens ici et réessaie.</p><p>L’analyse se fait sur ton téléphone. Aucune image n’est enregistrée ni envoyée.</p><p>Arrête-toi en cas de douleur ou de malaise.</p><button type="button" class="big2" id="camgo">Réessayer</button></div>
-  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camtime" role="timer" aria-label="Chronomètre">00:00</div><div id="camwhy"></div><div id="camload" role="status"><i></i>Préparation…</div><div id="camready" hidden><span>PRÊT !</span></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
+  <div id="camlive" hidden><div id="camstage"><video id="camvideo" playsinline muted></video><canvas id="camdraw"></canvas><div id="camnum">0</div><div id="camtime" role="timer" aria-label="Chronomètre">00:00</div><div id="camwhy"></div><div id="camload" role="status"><i></i>Préparation…</div><div id="camready" hidden><span>PRÊT !</span></div><div id="camlegs" role="status" hidden></div><div id="knees" hidden role="alert">EH, T’ES VRAIMENT UNE CATASTROPHE ! 😭 RELÈVE CES GENOUX, ON FAIT DES POMPES !</div></div>
     <div class="row"><button type="button" class="big2" id="camend">Terminer</button></div></div>
   <div id="camdone" hidden><p><b>POMPES CERTIFIÉES</b> 🏅</p><div id="camcount"></div><p id="camwhen"></p><p id="camnote"></p><button type="button" class="big2" id="camsend">ENVOYER MES POMPES CERTIFIÉES</button><button type="button" class="big2" id="camok">Terminer</button></div>
 </div>
@@ -7608,7 +7610,7 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 // Compteur : on suit la flexion des coudes et la descente des épaules par rapport aux mains.
 // Tout est relatif à la position haute de la personne : la place du téléphone et la morphologie ne comptent pas.
 function repCounter(){
-  const s = { go: false, count: 0, knees: false, phase: 'wait', ok: false, why: '', issue: '', ready: false, t: -1e9, kOn: 0, kOff: 0, seen: -1e9 };
+  const s = { go: true, legs: 'unseen', unseen: '', count: 0, knees: false, phase: 'wait', ok: false, why: '', issue: '', ready: false, t: -1e9, kOn: 0, kOff: 0, seen: -1e9 };
   let ang = null, hgt = null, sho = null, arm = 0, top = null, low = null, spoiled = false, bad = 0, drift = 0, held = 0, t0 = 0;
   // posture de pompe : buste plutôt horizontal (profil, trois quarts) ou raccourci par la perspective (face) ; jambes non verticales
   const posture = (lm, aspect) => {
@@ -7630,15 +7632,48 @@ function repCounter(){
       .map(l => deg(...l.map(i => [world[i].x, world[i].y, world[i].z])));
     return a.length ? a.every(v => v < 115) : null;
   };
-  let seenLegs = [], side = false;
+  // Verdict d'une image : 'knees' (appui genoux), 'ok' (jambe vérifiée tendue) ou 'unseen' (impossible à vérifier).
+  const legState = (lm, world, aspect, arm, wrist, sho, atTop) => {
+    const see = i => (lm[i]?.visibility ?? 0) > .65, sides = [[11, 15, 23, 25, 27], [12, 16, 24, 26, 28]];
+    let knees = 0, clean = 0, why = 'Genoux non visibles : dégage-les pour permettre la validation de tes pompes.';
+    for (const [, w, h, k, a] of sides) {
+      if (!see(h) || !see(k)) continue;
+      // de profil ou trois quarts, bras tendus : genou à la hauteur des mains = posé
+      if (atTop && Math.abs(lm[k].x - lm[wrist].x) * aspect > arm * .55 && lm[wrist].y - lm[k].y < arm * .14 && lm[k].y - lm[sho].y > arm * .4) { knees++; continue; }
+      if (!see(a) || !world) { why = 'Jambes mal visibles : montre tes genoux et tes pieds (essaie de trois quarts).'; continue; }
+      const v = deg(...[h, k, a].map(i => [world[i].x, world[i].y, world[i].z]));
+      if (v < 130) knees++; else if (v >= 158) clean++; else why = 'Posture incertaine : tends les jambes, genoux bien décollés.';
+    }
+    return { v: knees && knees >= clean ? 'knees' : clean ? 'ok' : 'unseen', why };
+  };
+  // recent : images bras tendus avant la descente ; rep : verdict figé pour la répétition en cours
+  let recent = [], rep = null;
+  const count = (a, v) => a.filter(x => x === v).length;
+  const newRep = () => {
+    const first = recent.slice(-12);
+    rep = { all: [...first], knees: count(first, 'knees') >= 3 && count(first, 'knees') >= first.length * .4, verified: count(first, 'ok') >= 1 && count(first, 'ok') >= first.length * .5 };
+  };
+  const see_ = v => {
+    if (rep) {
+      rep.all.push(v);
+      if (count(rep.all.slice(-12), 'knees') >= 5) rep.knees = true;   // verrou : jamais levé avant la répétition suivante
+    } else { recent.push(v); if (recent.length > 12) recent.shift(); }
+  };
+  const verdict = () => {
+    if (rep) return rep.knees ? 'knees' : rep.verified ? 'ok' : 'unseen';
+    const r = recent.slice(-8);
+    return count(r, 'knees') >= 3 ? 'knees' : count(r, 'ok') && count(r, 'ok') >= r.length * .5 ? 'ok' : 'unseen';
+  };
+  const certified = () => !rep.knees && rep.verified && count(rep.all, 'ok') >= 3 && count(rep.all, 'ok') >= rep.all.length * .5;
+  const wipe = () => { recent = []; rep = null; };
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
   s.push = (lm, ms, aspect = .75, world = null) => {
-    s.issue = ''; s.ready = false;
+    s.issue = ''; s.ready = false; s.knees = false; s.unseen = '';
     const vis = i => lm?.[i]?.visibility ?? 0, pt = i => [lm[i].x * aspect, lm[i].y];
     // un seul bras bien vu suffit
     const arms = [[11, 13, 15, 25], [12, 14, 16, 26]].map(ix => ({ ix, v: Math.min(vis(ix[0]), vis(ix[1]), vis(ix[2])) })).filter(x => x.v > .35);
-    if (!arms.length) { if (ms - s.seen > 1500) { s.phase = 'wait'; top = low = ang = null; } return idle(lm ? 'On ne voit pas suffisamment vos bras.' : 'Placez-vous dans le cadre.'); }
-    if (ms - s.seen > 1500) { s.phase = 'wait'; top = low = ang = null; }
+    if (!arms.length) { if (ms - s.seen > 1500) { s.phase = 'wait'; top = low = ang = null; wipe(); } return idle(lm ? 'On ne voit pas suffisamment vos bras.' : 'Placez-vous dans le cadre.'); }
+    if (ms - s.seen > 1500) { s.phase = 'wait'; top = low = ang = null; wipe(); }
     s.seen = ms;
     const sum = arms.reduce((t, x) => t + x.v, 0), mean = f => arms.reduce((t, x) => t + f(x.ix) * x.v, 0) / sum;
     let angle = mean(([a, b, c]) => deg(pt(a), pt(b), pt(c)));
@@ -7649,26 +7684,18 @@ function repCounter(){
     arm = Math.max(len, arm * .997);
     const mix = (old, v) => old == null ? v : old + (v - old) * .6;
     ang = mix(ang, angle); hgt = mix(hgt, h); sho = mix(sho, y);
-    // genoux posés : seulement de profil, jugé bras tendus (en bas d'une vraie pompe les genoux sont naturellement près du sol)
-    const [a0, , c0, k0] = arms.reduce((m, x) => x.v > m.v ? x : m).ix;
-    if (ang > 122 && hgt > arm * .5) {
-      const down = vis(k0) > .85 && Math.abs(lm[k0].x - lm[c0].x) * aspect > arm * .65 && lm[c0].y - lm[k0].y < arm * .18 && lm[k0].y - lm[a0].y > arm * .4;
-      if (down) { s.kOn++; s.kOff = 0; } else { s.kOff++; s.kOn = 0; }
-      if (s.kOn >= 8) side = true; if (s.kOff >= 5) side = false;
-    }
-    // refus seulement si 12 des 15 dernières images montrent les genoux nettement pliés
-    seenLegs.push(legs3d(lm, world)); if (seenLegs.length > 15) seenLegs.shift();
-    s.knees = side || seenLegs.filter(v => v === true).length >= 12;
-    if (s.knees) spoiled = true;
+    const [a0, , c0] = arms.reduce((m, x) => x.v > m.v ? x : m).ix;
+    const leg = legState(lm, world, aspect, arm, c0, a0, ang > 122 && hgt > arm * .5);
+    see_(leg.v);
     const pos = posture(lm, aspect);
     bad = pos.ok ? 0 : bad + 1;
-    if (!pos.ok && (s.phase === 'wait' || bad >= 5)) { s.phase = 'wait'; top = low = null; return idle('Placez-vous au sol, en position de pompe.'); }
-    s.ok = true;
+    if (!pos.ok && (s.phase === 'wait' || bad >= 5)) { s.phase = 'wait'; top = low = null; rep = null; return idle('Placez-vous au sol, en position de pompe.'); }
+    const paint = () => { const v = verdict(); s.legs = v; s.knees = v === 'knees'; s.unseen = v === 'unseen' ? leg.why : ''; s.ok = v === 'ok'; };
+    paint();
     const wr = () => Object.fromEntries(arms.map(x => [x.ix[0], pt(x.ix[2])]));
     if (s.phase === 'wait') {
       const straight = ang > 122 && hgt > arm * .35;              // mains sous les épaules, bras tendus
-      s.ready = !s.go && straight && !s.knees;
-      if (s.go && straight) { s.phase = 'up'; top = { ang, hgt, sho, wr: wr() }; low = null; spoiled = s.knees; }
+      if (straight) { s.phase = 'up'; top = { ang, hgt, sho, wr: wr() }; low = null; spoiled = false; s.ready = s.ok; }
       else s.why = straight ? '' : 'Position de départ : bras tendus.';
       return s;
     }
@@ -7681,10 +7708,10 @@ function repCounter(){
     const deep = bad === 0 && ((front ? bend >= 40 && ang <= 120 && drop >= .42 && move >= .34 : bend >= 45 && ang <= 112 && drop >= .38 && move >= .27) || (bend >= 60 && ang <= 115 && drop >= .34 && move >= .28));
     held = deep ? held + 1 : 0;
     if (s.phase === 'up') {
-      s.why = '';
+      s.why = ''; s.ready = s.ok && !s.count;
       if (hgt > top.hgt) top.hgt = hgt, top.sho = sho; else if (bend < 12 && drop < .08) { top.hgt += (hgt - top.hgt) * .05; top.sho += (sho - top.sho) * .05; }
       top.ang = Math.max(ang, top.ang - .15);
-      if (bend > 18 || drop > .12) { s.phase = 'going'; low = { ang, hgt }; spoiled = s.knees; t0 = ms; }
+      if (bend > 18 || drop > .12) { s.phase = 'going'; low = { ang, hgt }; spoiled = false; t0 = ms; newRep(); paint(); }
     } else {
       low.ang = Math.min(low.ang, ang); low.hgt = Math.min(low.hgt, hgt);
       if (held >= 2) s.phase = 'low';   // position basse confirmée sur deux images
@@ -7692,13 +7719,16 @@ function repCounter(){
       // remontée : l'essentiel de l'amplitude est repris, pas besoin de verrouiller les coudes
       const roseH = (hgt - low.hgt) / Math.max(1e-6, top.hgt - low.hgt), roseA = (ang - low.ang) / Math.max(1, top.ang - low.ang);
       if (roseH >= .72 && (roseA >= .65 || ang > 145) && top.hgt - hgt < top.hgt * .22) {
-        if (s.phase === 'low' && !spoiled && ms - t0 > 350 && ms - s.t > 450) { s.count++; s.t = ms; s.why = ''; }
+        if (s.phase === 'low' && !spoiled && ms - t0 > 350 && ms - s.t > 450) {
+          if (certified()) { s.count++; s.t = ms; s.why = ''; }
+          else s.why = rep.knees ? 'Pompe refusée : genoux au sol.' : 'Pompe non validée : genoux non vérifiables.';
+        }
         else if (s.phase === 'going' && (top.hgt - low.hgt) > top.hgt * .1) s.why = 'Descends un peu plus bas.';
-        s.phase = 'up'; low = null; spoiled = false;
+        s.phase = 'up'; low = null; spoiled = false; wipe(); recent.push(leg.v);
         top = { ang: Math.max(ang, top.ang - 8), hgt: Math.max(hgt, top.hgt * .93), sho: Math.min(sho, top.sho + top.hgt * .07), wr: wr() };
       }
       // la personne a changé de place ou s'est relevée : on recale la position haute, sans rien perdre
-      else if (hgt > top.hgt * 1.35) { s.phase = 'wait'; top = low = null; }
+      else if (hgt > top.hgt * 1.35) { s.phase = 'wait'; top = low = null; wipe(); }
     }
     return s;
   };
@@ -7729,7 +7759,7 @@ function repCounter(){
     } else if (s.startAt != null && x.drop < .06 && x.bend < 10) s.startAt = null;   // remonté sans pompe : faux départ annulé
     return s;
   };
-  s.restart = () => { s.phase = 'wait'; top = low = null; hist = []; strong = []; if (!s.count) s.startAt = null; };
+  s.restart = () => { wipe(); s.phase = 'wait'; top = low = null; hist = []; strong = []; if (!s.count) s.startAt = null; };
   return s;
 }
 
@@ -7742,7 +7772,7 @@ async function loadDetector(){
 }
 function openCam(room, punish = false){
   cam.punish = punish;
-  Object.assign(cam, { room, started: false, readySince: null, run: false, spent: 0, counter: repCounter(), t0: null, result: null, last: -1 });
+  Object.assign(cam, { room, started: false, readySince: null, unseenAt: null, clearAt: null, run: false, spent: 0, counter: repCounter(), t0: null, result: null, last: -1 });
   cq('cam').hidden = false; document.documentElement.classList.add('petting');
   cq('camintro').hidden = false; cq('camlive').hidden = true; cq('camdone').hidden = true; cq('camdenied').hidden = true;
   cq('camwhere').textContent = room ? 'Pour : ' + roomName(room) : 'Pour ton suivi personnel';
@@ -7759,16 +7789,17 @@ function camPanel(msg, denied){
 }
 async function startCam(){
   stopCam(); const run = cam.run_id = (cam.run_id || 0) + 1, stale = () => run !== cam.run_id;
-  cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camload').hidden = false; cq('camready').hidden = true; cq('knees').hidden = true;
+  cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camload').hidden = false; cq('camready').hidden = true; cq('knees').hidden = true; cq('camlegs').hidden = true;
   cam.t0 = null; cam.spent = 0; paintClock(0);
   cq('camnum').textContent = ''; cq('camwhy').textContent = 'Téléphone au sol, sur ton côté, à environ 2 m.'; cq('camend').disabled = true;
   cq('camdraw').width = cq('camdraw').width;
   try {
+    const loading = cam.detector ? Promise.resolve(cam.detector) : loadDetector(); loading.catch(() => {});
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     if (stale()) return stream.getTracks().forEach(t => t.stop());
     cam.stream = stream;
     const video = cq('camvideo'); video.srcObject = stream; await video.play().catch(() => {});
-    const detector = cam.detector || await loadDetector();
+    const detector = await loading;
     cam.detector = detector;
     if (stale()) return;
     cq('camload').hidden = true; cq('camend').disabled = false; cq('camnum').textContent = camShown(0); resume(); loop();
@@ -7790,7 +7821,7 @@ function paintClock(now){
   e.classList.toggle('on', cam.t0 != null);
 }
 function resume(){ cam.run = true; if (cam.t0 != null) cam.t0 = performance.now(); cam.counter.restart(); }
-function pause(){ if (!cam.run) return; cam.spent = chronoMs(performance.now()); cam.run = false; cq('knees').hidden = true; }
+function pause(){ if (!cam.run) return; cam.spent = chronoMs(performance.now()); cam.run = false; cq('knees').hidden = true; cq('camlegs').hidden = true; }
 function loop(){
   cam.raf = requestAnimationFrame(loop);
   const video = cq('camvideo'); if (!cam.run || !cam.detector || video.currentTime === cam.last && !window.__detector) return;
@@ -7802,17 +7833,19 @@ function loop(){
   if (lm) { g.lineWidth = w / 110; g.strokeStyle = s.ok ? '#5bd99a' : '#ffb05c'; g.fillStyle = '#fff';
     for (const [a, b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]) if (lm[a].visibility > .35 && lm[b].visibility > .35) { g.beginPath(); g.moveTo(lm[a].x * w, lm[a].y * h); g.lineTo(lm[b].x * w, lm[b].y * h); g.stroke(); }
     for (const i of [11,12,13,14,15,16,25,26]) if (lm[i].visibility > .35) { g.beginPath(); g.arc(lm[i].x * w, lm[i].y * h, w / 70, 0, 7); g.fill(); g.stroke(); } }
-  if (!cam.started) {
-    if (s.ready) { cam.readySince ??= now; }
-    else cam.readySince = null;
-    const held = cam.readySince && now - cam.readySince > 600;
-    if (held) { cam.started = true; cam.counter.go = true; cam.counter.count = 0; cam.counter.restart(); cam.t0 = null; cam.spent = 0; cq('camready').hidden = true; }
-    else { cq('camnum').textContent = cam.punish ? camShown(0) : ''; cq('camready').hidden = !s.ready; cq('camwhy').textContent = s.ready ? 'Restez en position.' : (s.issue || 'Mettez-vous en position de pompe, bras tendus.'); cq('knees').hidden = true; return; }
-  }
+  // « Prêt » est un simple indicateur : le comptage tourne dès la première image.
+  if (s.ready && !s.count) cam.readySince ??= now; else if (!cam.started) cam.readySince = null;
+  if (cam.readySince && now - cam.readySince > 600) cam.started = true;
+  cq('camready').hidden = !(cam.started && !s.count && now - cam.readySince < 1500 && s.phase === 'up');
+  // bulle « genoux non visibles » : après 600 ms continues, pour ne pas clignoter
+  if (s.unseen) { cam.unseenAt ??= now; cam.clearAt = null; } else { cam.unseenAt = null; cam.clearAt ??= now; }
+  const note = cq('camlegs');
+  if (cam.unseenAt != null && now - cam.unseenAt > 600) { note.textContent = s.unseen; note.hidden = false; }
+  else if (s.knees || now - cam.clearAt > 400) note.hidden = true;
   if (s.startAt == null) { if (!s.count) cam.t0 = null; }
   else cam.t0 ??= s.startAt;
   paintClock(now);
-  cq('camnum').textContent = camShown(s.count); cq('camwhy').textContent = s.why || (s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
+  cq('camnum').textContent = camShown(s.count); cq('camwhy').textContent = s.why || s.issue || (s.phase === 'wait' ? 'Mettez-vous en position de pompe, bras tendus.' : s.knees ? 'Genoux au sol : non validé.' : s.unseen ? 'Posture non vérifiée.' : s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
   keepPunition();
 }
 // mode punition : le total repart de ce qui est déjà fait, et chaque pompe est enregistrée tout de suite
@@ -7858,7 +7891,7 @@ cq('certme').onclick = () => openCam(null);
 const dbub = document.querySelector('.daily .dcert'); dbub.style.webkitTapHighlightColor = 'transparent'; dbub.onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
-  else if (cam.stream && cam.started && !cam.run) { cq('camvideo').play().catch(() => {}); resume(); }
+  else if (cam.stream && cam.detector && !cam.run) { cq('camvideo').play().catch(() => {}); resume(); }
 });
 window.__cert = { repCounter };
 // ───── Distribution des pompes certifiées : une séance, des parts par discussion ─────
