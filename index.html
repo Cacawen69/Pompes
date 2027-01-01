@@ -1552,7 +1552,7 @@ const fmt = n => n.toLocaleString('fr-FR');
 const pl = (n, w) => fmt(n) + ' ' + w + (n > 1 ? 's' : '');
 const iso = d => !d ? parisIso() : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 let entries = {}, pending = null, armed = false, storageOk = true;
-let col = null, remote = null, state = 'loading';
+let col = null, remote = null, state = 'loading', cloud = null;   // cloud = copie confirmée par le serveur
 
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 function writeLocal(){ try { localStorage.setItem(KEY, JSON.stringify(entries)); storageOk = true; } catch { storageOk = false; } }
@@ -1657,13 +1657,11 @@ function render(){
   const last = list.sort((a, b) => b[1].t - a[1].t)[0];
   $('undo').hidden = !last;
   if (last) { $('undo').dataset.id = last[0]; $('undo').textContent = (armed ? 'Confirmer : retirer ' : 'Annuler la dernière saisie : ') + pl(last[1].n, 'pompe'); }
-  $('save').hidden = state === 'synced' || state === 'saving';   // rien à signaler quand tout va bien
-  $('save').textContent =
-      state === 'loading' ? 'Chargement de ta sauvegarde…'
-    : state === 'synced' ? '✓ Sauvegardé sur ton compte'
-    : state === 'saving' ? 'Sauvegarde en cours…'
-    : storageOk ? '✓ Enregistré sur ce téléphone'
-    : "⚠️ Sauvegarde impossible : quitte la navigation privée.";
+  const wait = sum(list.filter(([id, e]) => cloud?.[id]?.n !== e.n));
+  $('save').hidden = storageOk && !wait;   // rien à signaler quand tout va bien
+  $('save').textContent = !storageOk ? '⚠️ Sauvegarde impossible : quitte la navigation privée.'
+    : cloud ? pl(wait, 'pompe') + ' en attente de synchronisation'
+    : pl(wait, 'pompe') + ' sur ce téléphone, pas encore confirmée' + (wait > 1 ? 's' : '') + ' sur ton compte';
 }
 
 // Sauvegarde en ligne : un document par mois, privé
@@ -1892,6 +1890,7 @@ window.pompes = {
   total: () => sum(counted(entries, iso())),
   add(id, n, dur, kind){ entries = merge(entries, readLocal()); if (entries[id]) return; const day = iso(), k = Math.min(n, MAX - sum(counted(entries, day))); if (k < 1) return; entries[id] = { n: k, d: day, t: Date.now(), ...(dur ? { s: dur } : {}), ...(kind ? { k: kind } : {}) }; save(); },
   merge(remote){ const next = merge(entries, remote); if (JSON.stringify(next) !== JSON.stringify(entries)) { entries = next; writeLocal(); render(); } },
+  cloud(e){ cloud = e; render(); },
   replace(next){ entries = next; writeLocal(); render(); },
   // Suppression : n = 0 est conservé, pour que la saisie ne revienne pas à la synchronisation
   remove(id, ms){ entries = merge(entries, readLocal()); const e = entries[id]; entries = { ...entries, [id]: e ? { ...e, n: 0 } : { n: 0, d: iso(new Date(ms)), t: ms } }; save(); }
@@ -4077,6 +4076,8 @@ const total = Math.min(P.total(), P.MAX), trial = P.iso() < P.START;
   }
 }
 addEventListener('pompes-change', pushMine);
+addEventListener('online', pushMine);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pushMine(); });
 addEventListener('pet-change', pushMine);
 
 function newCode(){
@@ -4307,6 +4308,7 @@ function start(u){
   user = u; mine = profile = null; links = []; closeFriend(); say('');
   pushStart(u);
   ledgerStart();
+  window.pompes.cloud(null);
   $('login').hidden = !!u; if (u) joining(false); else if (linkJoin) joining(true); linkJoin = false; $('account').hidden = !u; $('ask').hidden = true; paintAdmin(); renderList(); socialStart();
   if (!u) return;
   $('pass').value = '';
@@ -4314,12 +4316,14 @@ function start(u){
   if (u.email) fs.setDoc(fs.doc(db, 'emails', u.uid), { email: u.email }).catch(e => console.warn('email', e));
   paintSharing();
   // Un autre compte sur ce téléphone : on ne mélange pas les pompes
-  try { const prev = localStorage.getItem('pompesUid'); if (prev && prev !== u.uid) { P.replace({}); localStorage.removeItem('pompesPet'); P.pet.reset(); } localStorage.setItem('pompesUid', u.uid); } catch {}
+  try { const prev = localStorage.getItem('pompesUid'); if (prev && prev !== u.uid) { localStorage.setItem('pompesAutre_' + prev, JSON.stringify(P.entries())); P.replace(JSON.parse(localStorage.getItem('pompesAutre_' + u.uid) || '{}')); localStorage.removeItem('pompesPet'); P.pet.reset(); } localStorage.setItem('pompesUid', u.uid); } catch {}
   const live = { includeMetadataChanges: true }, fail = () => say('Connexion à la base impossible.');
-  stops.push(fs.onSnapshot(fs.doc(db, 'users', u.uid), live, snap => {
+  const watchMine = () => stops.push(fs.onSnapshot(fs.doc(db, 'users', u.uid), live, snap => {
     if (snap.metadata.fromCache) return;
     mine = snap.data() || {}; ncAdopt(mine.nc); P.merge(mine.e || {}); P.pet.adopt(mine.pet); pushMine(); paintSharing(); renderList(); if (!snap.metadata.fromCache) warmCode();
-  }, fail));
+    if (!snap.metadata.hasPendingWrites) P.cloud(mine.e || {});
+  }, e => { console.warn('compte', e.code); const t = setTimeout(watchMine, 10000); stops.push(() => clearTimeout(t)); }));
+  watchMine();
   let linkAsked = false;
   stops.push(fs.onSnapshot(fs.doc(db, 'profiles', u.uid), live, snap => {
     if (!snap.exists()) {
@@ -7638,9 +7642,9 @@ function repCounter(){
   const deg = (a, b, c) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]); return Math.acos(Math.max(-1, Math.min(1, u.reduce((t, v, i) => t + v * w[i], 0) / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180 / Math.PI; };
   const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const newSide = () => ({ wr: null, since: null, sh: [], h: null, top: null, arm: 0, seen: -1e9 });
-  let side = [newSide(), newSide()], rep = null, topAng = null, angs = [], ready = 0, floor = 0, bad = 0, seen = -1e9, still = [], knee = [], known = 'unseen', quiet = null, up = null, said = { text: '', until: 0 };
+  let side = [newSide(), newSide()], rep = null, topAng = null, angs = [], ready = 0, floor = 0, bad = 0, seen = -1e9, still = [], knee = [], known = 'unseen', clear = 0, quiet = null, up = null, khs = [], said = { text: '', until: 0 };
   // genoux : ce qu'on sait de la position, oublié seulement quand la personne quitte la position
-  const forget = () => { knee = []; known = 'unseen'; quiet = null; up = null; };
+  const forget = () => { khs = []; knee = []; known = 'unseen'; quiet = null; up = null; };
   const say = (text, ms) => { said = { text, until: ms + 2500 }; s.why = text; };
   const wipe = () => { s.phase = 'wait'; rep = null; topAng = null; ready = 0; floor = 0; still = []; side.forEach(a => a.top = null); };
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
@@ -7666,6 +7670,22 @@ function repCounter(){
     const v = i => lm[i]?.visibility ?? 0, pt = i => [lm[i].x * aspect, lm[i].y];
     const [sh, , wr, hip, kn, an] = vis3.map(l => ({ l, v: v(l[4]) + v(l[5]) * .3 })).sort((a, b) => b.v - a.v)[0].l;
     if (v(kn) < sure || v(sh) < .4) return 'unseen';
+    // Jambes tendues en 3D (hanche, genou, cheville alignés) : jamais « à genoux », quel que soit l'angle de la caméra.
+    // Décision sur la médiane de près d'une seconde d'images : hauteur du genou au-dessus des mains et flexion de la jambe.
+    // « À genoux » exige les deux : genou bas ET jambe pliée. Sinon la pompe compte.
+    const P3 = i => [world[i].x, world[i].y, world[i].z];
+    const flex = world && v(hip) > .2 && v(an) > .5 ? deg(P3(hip), P3(kn), P3(an)) : null;
+    if (flex !== null && flex < 135 && v(hip) > .5 && v(an) > .5) return 'knees';
+    if (world && up && v(wr) > .5) {
+      if (!extended) return 'unseen';
+      khs.push([P3(kn).reduce((t, x, j) => t + (x - world[wr][['x', 'y', 'z'][j]]) * up.dir[j], 0) / up.size, flex]);
+      if (khs.length > 12) khs.shift();
+      if (khs.length >= 6) {
+        const f = khs.map(x => x[1]).filter(x => x !== null);
+        return (f.length >= 6 && median(f) < 135) || median(khs.map(x => x[0])) < .12 && (!f.length || median(f) < 158) ? 'knees' : 'ok';
+      }
+    }
+    if (flex > 158) return 'ok';
     const W = pt(wr), K = pt(kn), S = pt(sh), torso = v(hip) > .4 ? Math.hypot(S[0] - pt(hip)[0], S[1] - pt(hip)[1]) : 0;
     if (v(an) > .5 && v(wr) > .5 && torso > .03) {            // vue de côté : la plus fiable
       const A = pt(an), span = A[0] - W[0], x = (K[0] - W[0]) / span;
@@ -7708,7 +7728,7 @@ function repCounter(){
   };
   // la classification est figée au début de la répétition ; des genoux cachés ensuite ne l'effacent pas
   const refused = r => {
-    if (r.start === 'knees') return true;
+    if (r.start === 'knees') { const a = r.knee.filter(x => x === 'ok').length, b = r.knee.filter(x => x === 'knees').length; return !(a >= 4 && a > b); }
     if (r.start === 'unseen') return judge(r.knee, 5) === 'knees';
     const k = r.knee.filter(x => x === 'knees').length, ok = r.knee.filter(x => x === 'ok').length;
     return k >= 10 && k > ok * 2;            // genoux posés franchement en cours de route
@@ -7776,14 +7796,15 @@ function repCounter(){
     const extended = (!rep || (!rep.low && rep.now < .12)) && (ang == null || ang > 115);
     // Après des genoux au sol, un genou même moyennement visible suffit pour reconnaître qu'il est relevé.
     const k = kneeFrame(lm, world, aspect, !rep || rep.now < .12, known === 'knees' ? .3 : .6);
+    if (k === 'knees') clear = 0; else if (k === 'ok' && !rep && ++clear >= 4 && known === 'knees') { known = 'ok'; knee = []; }
     knee.push({ ms, k }); while (knee.length && ms - knee[0].ms > 1000) knee.shift();
     if (rep) rep.knee.push(k);
     if (!rep || extended) {
       const now = judge(knee.map(x => x.k)), before = known;
       if (now !== 'unseen') known = now;
       // Bras tendus pendant 1,5 s sans aucun genou posé visible : l'ancien verdict ne vaut plus.
-      if (known !== 'knees' || !extended || k === 'knees') quiet = null;
-      else if (ms - (quiet ??= ms) >= 1500) known = 'unseen';
+      if (known !== 'knees' || !extended || k === 'knees' || Math.max(v(25), v(26)) < .6) quiet = null;
+      else if (ms - (quiet ??= ms) >= 500) { known = 'unseen'; knee = []; }
       if (rep && before === 'knees' && known !== 'knees') { rep.start = known; rep.knee = []; said.until = 0; s.why = ''; }
     } else quiet = null;
 
@@ -7821,7 +7842,7 @@ function repCounter(){
         const pair = [[11, 15], [12, 16]].filter(([a, b]) => v(a) > .5 && v(b) > .5);
         if (pair.length) {
           const vec = ['x', 'y', 'z'].map(c => pair.reduce((t, [a, b]) => t + world[a][c] - world[b][c], 0) / pair.length), size = Math.hypot(...vec);
-          if (size > .25) up = { dir: vec.map(x => x / size), size };
+          if (size > .25) { const dir = vec.map((x, i) => up ? up.dir[i] * .85 + x / size * .15 : x / size), n = Math.hypot(...dir); up = { dir: dir.map(x => x / n), size: up ? up.size * .85 + size * .15 : size }; }
         }
       }
       side.forEach(a => { if (a.top != null && a.h != null) { if (a.h > a.top) a.top += (a.h - a.top) * .2; else if (d < .07) a.top += (a.h - a.top) * .03; } });
@@ -8122,7 +8143,18 @@ function register(s){
   lsSet(pendKey(), [...lsGet(pendKey(), []).filter(x => x.id !== s.id), s]);
   return registerPending();
 }
-let registering = null;
+let registering = null, retryT = 0, tries = 0;
+// aucune requête ne reste bloquée indéfiniment (reprise sans doublon grâce aux identifiants fixes)
+const limit = (p, ms = 20000) => { let t; return Promise.race([p, new Promise((_, no) => t = setTimeout(() => no(Object.assign(new Error('délai'), { code: 'deadline-exceeded' })), ms))]).finally(() => clearTimeout(t)); };
+const TRANSIENT = ['unavailable', 'deadline-exceeded', 'aborted', 'cancelled', 'internal', 'unknown', 'resource-exhausted', 'failed-precondition', 'unauthenticated', 'unregistered'];
+const later = () => { clearTimeout(retryT); retryT = setTimeout(autoSend, Math.min(60000, 2000 * 2 ** tries++)); };
+function autoSend(){
+  const plan = user && fs && getPlan();
+  if (!plan?.auto || giving || !navigator.onLine) return;
+  if (plan.parts.some(p => !p.done && !isGroup(p.room) && !lastMsg.get(p.room)?.marksReady)) return later();
+  Promise.resolve(registerPending()).then(runPlan);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { registerPending(); autoSend(); } });
 function registerPending(){
   if (!user || !fs) return;
   return registering ||= (async () => {
@@ -8130,7 +8162,9 @@ function registerPending(){
       if (isPun(s.id)) { lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id)); continue; }
       try {
         const ref = fs.doc(db, 'certs', s.id);
-        if (!(await fs.getDoc(ref).then(d => d.exists(), () => false))) await fs.setDoc(ref, { uid: user.uid, n: s.n, dur: s.dur, day: s.day, at: fs.serverTimestamp(), sent: 0 });
+        // une lecture en échec réseau ne doit jamais mener à réécrire « sent: 0 »
+        const there = await limit((fs.getDocFromServer || fs.getDoc)(ref)).then(d => d.exists(), e => { if (e?.code === 'permission-denied') return false; throw e; });
+        if (!there) await limit(fs.setDoc(ref, { uid: user.uid, n: s.n, dur: s.dur, day: s.day, at: fs.serverTimestamp(), sent: 0 }));
         lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id));
       } catch (e) {
         if (e?.code === 'permission-denied' && s.day < flameDay(srvNow()) - 1) lsSet(pendKey(), lsGet(pendKey(), []).filter(x => x.id !== s.id));   // trop ancienne
@@ -8146,9 +8180,9 @@ function ledgerStart(){
       .map(c => ({ id: c.id, n: c.n, sent: c.sent, dur: c.dur, day: c.day, ms: c.at?.toMillis ? c.at.toMillis() : +c.at || Date.now() })).sort((a, b) => b.ms - a.ms);
     paintRest(); if (give && !giving) paintGive();
   }, () => {});
-  setTimeout(registerPending, 800);
+  setTimeout(() => { registerPending(); autoSend(); }, 1500);
 }
-addEventListener('online', () => registerPending());
+addEventListener('online', () => { tries = 0; registerPending(); autoSend(); });
 function paintRest(){
   const total = ledger.reduce((t, c) => t + restOf(c), 0), plan = user && getPlan();
   for (const b of document.querySelectorAll('.restbtn')) {
@@ -8197,7 +8231,8 @@ async function sendPart(sid, id, n, lot){
   await fs.runTransaction(db, async tx => {
     const done = await tx.get(att), c = (await tx.get(led)).data(), marked = await tx.get(mark);
     if (done.exists()) return;                                   // déjà envoyée (double toucher, coupure, autre appareil)
-    if (!c || c.sent + n > c.n) throw Object.assign(new Error('solde'), { solde: true });
+    if (!c) throw Object.assign(new Error('séance non enregistrée'), { code: 'unregistered' });
+    if (c.sent + n > c.n) throw Object.assign(new Error('solde'), { solde: true });
     tx.update(led, { sent: c.sent + n, last: { kind, rid, id: aid, n } });
     tx.set(att, { uid: user.uid, n, dur: c.dur, day: c.day, at: fs.serverTimestamp(), cert: sid, proof });
     tx.set(msg, { from: user.uid, text: '💪 POMPES CERTIFIÉES : ' + n + (n > 1 ? ' pompes' : ' pompe'), at: fs.serverTimestamp() });
@@ -8208,14 +8243,34 @@ async function sendPart(sid, id, n, lot){
 // le plan reste sur le téléphone jusqu'à la dernière part : une coupure ou une actualisation ne double rien
 async function runPlan(){
   const plan = getPlan(); if (!plan || giving) return;
-  giving = true; paintGive(); let error = '';
+  giving = true; clearTimeout(retryT); paintGive(); let error = '';
+  const key = planKey();
   for (const p of plan.parts) {
     if (p.done) continue;
-    try { await sendPart(plan.sid, p.room, p.n, p.lot); p.done = true; lsSet(planKey(), plan); paintGive(); }
-    catch (e) { error = e?.code === 'permission-denied' && noFlame(p.room) ? 'La base refuse l’envoi à ' + roomName(p.room) + ' (pas encore de flamme). Abandonne cette part pour redistribuer ces pompes.' : e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.' : e?.code === 'permission-denied' ? 'Envoi refusé par la base. Les nouvelles règles Firebase sont-elles publiées ?' : 'Connexion interrompue. Rien ne sera envoyé deux fois.'; break; }
+    try {
+      const send = () => limit(sendPart(plan.sid, p.room, p.n, p.lot));
+      await send().catch(async e => {   // jeton de session périmé : on le renouvelle une fois
+        if (!['permission-denied', 'unauthenticated'].includes(e?.code)) throw e;
+        await user.getIdToken?.(true); return send();
+      });
+      p.done = true; lsSet(key, plan); paintGive();
+    } catch (e) {
+      console.error('envoi', e?.code, e);
+      const code = e?.code || e?.name || 'erreur';
+      plan.auto = !e?.solde && TRANSIENT.includes(code); lsSet(key, plan);
+      error = code === 'permission-denied' && noFlame(p.room) ? 'La base refuse l’envoi à ' + roomName(p.room) + ' (pas encore de flamme). Abandonne cette part pour redistribuer ces pompes.'
+        : e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.'
+        : code === 'permission-denied' ? 'Envoi refusé par la base (permission-denied).'
+        : code === 'unavailable' || !navigator.onLine ? 'Connexion interrompue'
+        : code === 'deadline-exceeded' ? 'Le serveur met trop de temps à répondre.'
+        : code === 'resource-exhausted' ? 'Serveur saturé (quota atteint).'
+        : 'Envoi impossible (' + code + ').';
+      if (plan.auto) later();
+      break;
+    }
   }
   giving = false; if (give) give.sending = false;
-  if (!error) { lsSet(planKey(), null); if (give) { closeGive(); closeCam(); } say('✓ Pompes envoyées'); }
+  if (!error) { tries = 0; lsSet(key, null); if (give) { closeGive(); closeCam(); } say('✓ Pompes envoyées'); }
   else if (give) { give.step = 'retry'; give.error = error; }
   paintGive(); paintRest();
 }
@@ -8292,7 +8347,7 @@ function sendNow(){
   if (!c || giving || getPlan() || !spent() || spent() > restOf(c)) return;
   document.activeElement?.blur();
   const lot = newId('e'), parts = [...give.sel].filter(k => give.qty[k] > 0).sort((a, b) => noFlame(a) - noFlame(b));
-  lsSet(planKey(), { sid: c.id, parts: parts.map(k => ({ room: k, n: give.qty[k], lot: give.qty[k] < c.n ? lot + '-r' : lot, done: false })) });
+  lsSet(planKey(), { sid: c.id, auto: true, parts: parts.map(k => ({ room: k, n: give.qty[k], lot: give.qty[k] < c.n ? lot + '-r' : lot, done: false })) });
   lsSet('pompesTour', turn() + 1); give.step = 'retry'; give.sending = true; give.error = ''; paintGive();
   registerPending(); Promise.resolve(registering).then(runPlan);
 }
