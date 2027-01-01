@@ -128,6 +128,8 @@ html.paging .sec{pointer-events:none;will-change:transform}
 #moi,#amis{touch-action:pan-y pinch-zoom}   /* le vertical défile, l'horizontal change de rubrique */
 html.sliding main{pointer-events:none;will-change:transform,opacity}
 html.sliding main>*{flex-shrink:0}
+/* les animations internes se figent pendant le geste : les faces ne sont pas redessinées */
+html:is(.sliding,.paging) :is(main,.sec) *{animation-play-state:paused!important}
 /* le flou en direct pendant une rotation 3D fait saccader et clignoter Safari */
 html.sliding main *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html body .caps.follow:not(.lifted) button{color:var(--mute)}
@@ -3482,10 +3484,12 @@ function capsule(box){
     if (snap || first) { l.x = l.tx; l.vx = 0; paint(); } else run();
   };
 
-  const spot = p => { const a = Math.floor(p), b = Math.min(tabs.length - 1, a + 1); return tabs[a].offsetLeft + (tabs[b].offsetLeft - tabs[a].offsetLeft) * (p - a); };
-  box.follow = p => { if (!tabs[0].offsetWidth) return; held = true; box.classList.add('follow'); l.w = tabs[0].offsetWidth; l.x = l.tx = spot(p); l.vx = 0; hot(Math.round(p)); paint(); };
+  let geo = null;   // positions mesurées une seule fois par geste
+  const measure = () => tabs.map(t => [t.offsetLeft, t.offsetWidth]);
+  const spot = p => { const m = geo || measure(), a = Math.floor(p), b = Math.min(tabs.length - 1, a + 1); return m[a][0] + (m[b][0] - m[a][0]) * (p - a); };
+  box.follow = p => { if (!geo) { const m = measure(); if (!m[0][1]) return; geo = m; } held = true; box.classList.add('follow'); l.w = geo[0][1]; l.x = l.tx = spot(p); l.vx = 0; hot(Math.round(p)); paint(); };
   box.land = p => { if (!held) return; l.tx = spot(p); hot(p); run(); };
-  box.free = () => { if (!held) return; held = false; box.classList.remove('follow'); hot(-1); sync(); };
+  box.free = () => { geo = null; if (!held) return; held = false; box.classList.remove('follow'); hot(-1); sync(); };
 
   // Geste : un glissement horizontal prend la bulle tout de suite, un appui maintenu aussi.
   // Toucher bref = clic normal ; mouvement vertical = la page défile. Une seule rubrique par geste.
@@ -3613,7 +3617,22 @@ $('tabAmis').onclick = () => show('amis');
     const face = (angle, shade) => ({ transform: `perspective(1300px) translateZ(${-depth}px) rotateY(${angle}deg) translateZ(${w / 2}px)`, opacity: 1 - shade });
     return [face(a.s * p * 90, .35 * p), face(-a.s * (1 - p) * 90, .35 * (1 - p)), { opacity: Math.sin(Math.PI * p) * .5 }];
   };
+  // L'affichage suit le doigt image par image (60 ou 120 Hz) : les événements tactiles irréguliers sont lissés.
+  const glide = () => {
+    const a = g; if (a.raf) return;
+    let last = performance.now();
+    const step = now => {
+      if (g !== a || a.anims) return;
+      const dt = Math.max(1, Math.min(32, now - last)); last = now;
+      let p = a.shown + (a.p - a.shown) * (1 - Math.exp(-dt / 22));
+      if (Math.abs(a.p - p) < .0008) p = a.p;
+      draw(p);
+      a.raf = p === a.p ? 0 : requestAnimationFrame(step);
+    };
+    a.raf = requestAnimationFrame(step);
+  };
   const draw = p => {
+    g.shown = p;
     frames(g, p).forEach((css, i) => Object.assign(g.els[i].style, css));
     const a = +(g.from > 0);
     if (g.flat) return $('seg').follow(g.from - 1 + (g.to - g.from) * p);
@@ -3645,7 +3664,7 @@ $('tabAmis').onclick = () => show('amis');
     root.classList.add('sliding');
     for (const el of [out, into]) {
       el.hidden = false; skin(el);
-      Object.assign(el.style, { position: 'fixed', inset: '0', margin: '0', maxWidth: 'none', boxSizing: 'border-box', overflow: 'hidden', padding: pad, backfaceVisibility: 'hidden', webkitBackfaceVisibility: 'hidden' });
+      Object.assign(el.style, { position: 'fixed', inset: '0', margin: '0', maxWidth: 'none', boxSizing: 'border-box', overflow: 'hidden', padding: pad, willChange: 'transform, opacity', contain: 'paint', backfaceVisibility: 'hidden', webkitBackfaceVisibility: 'hidden' });
     }
     out.scrollTop = ys[from]; into.scrollTop = ys[to];
     const dim = document.createElement('div');
@@ -3656,7 +3675,7 @@ $('tabAmis').onclick = () => show('amis');
   };
   const done = ok => {
     const a = g; if (!a?.els) return;
-    g = null; settle = null;
+    g = null; settle = null; cancelAnimationFrame(a.raf);
     a.anims?.forEach(x => { x.onfinish = null; });
     a.els[2]?.remove();
     if (a.flat && !ok) a.els[1].hidden = true;
@@ -3676,7 +3695,9 @@ $('tabAmis').onclick = () => show('amis');
   };
   // relâchement : ressort amorti qui repart à la vitesse exacte du doigt, joué par le compositeur
   const release = (ok, v) => {
-    const a = g, target = +ok, x = a.p - target;
+    const a = g, target = +ok;
+    cancelAnimationFrame(a.raf); a.raf = 0; a.p = a.shown ?? a.p;   // on repart exactement de l'image affichée
+    const x = a.p - target;
     const speed = x ? Math.max(0, -v * Math.sign(x)) : 0;        // vitesse en direction de l'arrivée
     const om = Math.min(28, Math.max(14, speed / (Math.abs(x) || 1)));
     const v0 = speed ? -Math.sign(x) * Math.min(speed, om * Math.abs(x)) : v;
@@ -3755,7 +3776,7 @@ $('tabAmis').onclick = () => show('amis');
     g.p = Math.max(0, Math.min(1, raw)); g.x = t.clientX;
     g.hist.push([e.timeStamp, g.p]);
     while (g.hist.length > 2 && e.timeStamp - g.hist[0][0] > 90) g.hist.shift();
-    draw(g.p);
+    glide();
   }, { capture: true, passive: false });
   const up = e => {
     if (!g || !e.isTrusted || g.anims) return;
@@ -7634,24 +7655,25 @@ function repCounter(){
   };
   // Verdict d'une image : 'knees' (appui genoux), 'ok' (jambe vérifiée tendue) ou 'unseen' (impossible à vérifier).
   const legState = (lm, world, aspect, arm, wrist, sho, atTop) => {
-    const see = i => (lm[i]?.visibility ?? 0) > .65, sides = [[11, 15, 23, 25, 27], [12, 16, 24, 26, 28]];
-    let knees = 0, clean = 0, why = 'Genoux non visibles : dégage-les pour permettre la validation de tes pompes.';
-    for (const [, w, h, k, a] of sides) {
-      if (!see(h) || !see(k)) continue;
+    const vis = i => lm[i]?.visibility ?? 0;
+    let down = 0, up = 0;
+    for (const [w, h, k, a] of [[15, 23, 25, 27], [16, 24, 26, 28]]) {
+      if (vis(k) < .45) continue;
       // de profil ou trois quarts, bras tendus : genou à la hauteur des mains = posé
-      if (atTop && Math.abs(lm[k].x - lm[wrist].x) * aspect > arm * .55 && lm[wrist].y - lm[k].y < arm * .14 && lm[k].y - lm[sho].y > arm * .4) { knees++; continue; }
-      if (!see(a) || !world) { why = 'Jambes mal visibles : montre tes genoux et tes pieds (essaie de trois quarts).'; continue; }
-      const v = deg(...[h, k, a].map(i => [world[i].x, world[i].y, world[i].z]));
-      if (v < 130) knees++; else if (v >= 158) clean++; else why = 'Posture incertaine : tends les jambes, genoux bien décollés.';
+      if (atTop && Math.abs(lm[k].x - lm[wrist].x) * aspect > arm * .55 && lm[wrist].y - lm[k].y < arm * .14 && lm[k].y - lm[sho].y > arm * .4) { down++; continue; }
+      // jambe nettement pliée (il faut voir hanche et cheville pour l'affirmer)
+      if (world && vis(h) > .5 && vis(a) > .5 && deg(...[h, k, a].map(i => [world[i].x, world[i].y, world[i].z])) < 138) down++; else up++;
     }
-    return { v: knees && knees >= clean ? 'knees' : clean ? 'ok' : 'unseen', why };
+    return { v: down && down >= up ? 'knees' : up ? 'ok' : 'unseen', why: 'Dégage la zone de tes genoux pour que je puisse les vérifier.' };
   };
   // recent : images bras tendus avant la descente ; rep : verdict figé pour la répétition en cours
   let recent = [], rep = null;
   const count = (a, v) => a.filter(x => x === v).length;
+  const mostly = a => { const n = count(a, 'knees'); return n >= 3 && n > a.length / 2; };
+  const seen_ok = a => count(a, 'ok') >= Math.min(2, a.length) && count(a, 'ok') >= a.length * .25;
   const newRep = () => {
-    const first = recent.slice(-12);
-    rep = { all: [...first], knees: count(first, 'knees') >= 3 && count(first, 'knees') >= first.length * .4, verified: count(first, 'ok') >= 1 && count(first, 'ok') >= first.length * .5 };
+    const first = recent.slice(-8);   // seulement la position juste avant la descente
+    rep = { all: [...first], knees: mostly(first) };
   };
   const see_ = v => {
     if (rep) {
@@ -7660,11 +7682,11 @@ function repCounter(){
     } else { recent.push(v); if (recent.length > 12) recent.shift(); }
   };
   const verdict = () => {
-    if (rep) return rep.knees ? 'knees' : rep.verified ? 'ok' : 'unseen';
+    if (rep) return rep.knees ? 'knees' : seen_ok(rep.all) ? 'ok' : 'unseen';
     const r = recent.slice(-8);
-    return count(r, 'knees') >= 3 ? 'knees' : count(r, 'ok') && count(r, 'ok') >= r.length * .5 ? 'ok' : 'unseen';
+    return mostly(r) ? 'knees' : seen_ok(r) ? 'ok' : 'unseen';
   };
-  const certified = () => !rep.knees && rep.verified && count(rep.all, 'ok') >= 3 && count(rep.all, 'ok') >= rep.all.length * .5;
+  const certified = () => !rep.knees && seen_ok(rep.all);
   const wipe = () => { recent = []; rep = null; };
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
   s.push = (lm, ms, aspect = .75, world = null) => {
@@ -7765,10 +7787,15 @@ function repCounter(){
 
 const cam = { started: false, room: null, stream: null, detector: null, counter: null, run: false, raf: 0, start: 0, spent: 0, result: null, last: -1 };
 const cq = id => document.getElementById(id);
-async function loadDetector(){
+async function loadDetector(delegate = 'GPU'){
   if (window.__detector) return window.__detector;
   const lib = await import(POSE + '/vision_bundle.mjs'), files = await lib.FilesetResolver.forVisionTasks(POSE + '/wasm');
-  return lib.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1 });
+  const make = d => lib.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
+  try { return await make(delegate); } catch (e) { if (delegate === 'CPU') throw e; return make('CPU'); }
+}
+function detectorOnce(delegate){
+  cam.loading ||= loadDetector(delegate).then(d => cam.detector = d).catch(e => { cam.loading = null; throw e; });
+  return cam.loading;
 }
 function openCam(room, punish = false){
   cam.punish = punish;
@@ -7792,15 +7819,14 @@ async function startCam(){
   cq('camintro').hidden = true; cq('camlive').hidden = false; cq('camload').hidden = false; cq('camready').hidden = true; cq('knees').hidden = true; cq('camlegs').hidden = true;
   cam.t0 = null; cam.spent = 0; paintClock(0);
   cq('camnum').textContent = ''; cq('camwhy').textContent = 'Téléphone au sol, sur ton côté, à environ 2 m.'; cq('camend').disabled = true;
-  cq('camdraw').width = cq('camdraw').width;
+  cq('camdraw').width = cq('camdraw').width; cam.dots = []; cam.fails = 0;
   try {
-    const loading = cam.detector ? Promise.resolve(cam.detector) : loadDetector(); loading.catch(() => {});
+    const loading = detectorOnce(); loading.catch(() => {});
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     if (stale()) return stream.getTracks().forEach(t => t.stop());
     cam.stream = stream;
     const video = cq('camvideo'); video.srcObject = stream; await video.play().catch(() => {});
-    const detector = await loading;
-    cam.detector = detector;
+    await loading;
     if (stale()) return;
     cq('camload').hidden = true; cq('camend').disabled = false; cq('camnum').textContent = camShown(0); resume(); loop();
   } catch (e) {
@@ -7822,17 +7848,43 @@ function paintClock(now){
 }
 function resume(){ cam.run = true; if (cam.t0 != null) cam.t0 = performance.now(); cam.counter.restart(); }
 function pause(){ if (!cam.run) return; cam.spent = chronoMs(performance.now()); cam.run = false; cq('knees').hidden = true; cq('camlegs').hidden = true; }
+// Tracé : points lissés (sans retard sur les gestes rapides) et gardés 300 ms si le modèle les perd un instant.
+const BONES = [[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function drawPose(g, lm, w, h, ok, now){
+  const dots = cam.dots ||= [];
+  for (const i of [11,12,13,14,15,16,23,24,25,26,27,28]) {
+    const p = lm?.[i], d = dots[i];
+    if (!p || (p.visibility ?? 0) < (d ? .2 : .35)) continue;
+    const k = d && now - d.t < 300 ? Math.min(1, .5 + Math.hypot(p.x - d.x, p.y - d.y) * 15) : 1;
+    dots[i] = { x: d ? d.x + (p.x - d.x) * k : p.x, y: d ? d.y + (p.y - d.y) * k : p.y, t: now };
+  }
+  const on = i => dots[i] && now - dots[i].t < 300;
+  g.clearRect(0, 0, w, h);
+  g.lineWidth = Math.max(w, h) / 130; g.lineCap = 'round'; g.strokeStyle = ok ? '#5bd99a' : '#ffb05c'; g.fillStyle = '#fff';
+  for (const [a, b] of BONES) if (on(a) && on(b)) { g.beginPath(); g.moveTo(dots[a].x * w, dots[a].y * h); g.lineTo(dots[b].x * w, dots[b].y * h); g.stroke(); }
+  dots.forEach((d, i) => { if (on(i)) { g.beginPath(); g.arc(d.x * w, d.y * h, Math.max(w, h) / 90, 0, 7); g.fill(); g.stroke(); } });
+}
+// la détection échoue à répétition (puce graphique perdue sur iPhone) : on repart sur le processeur
+function rebuildDetector(){
+  const old = cam.detector; cam.detector = cam.loading = null; cam.fails = 0;
+  try { old?.close?.(); } catch {}
+  detectorOnce('CPU').catch(() => camPanel('La détection s’est arrêtée. Réessaie.'));
+}
 function loop(){
   cam.raf = requestAnimationFrame(loop);
-  const video = cq('camvideo'); if (!cam.run || !cam.detector || video.currentTime === cam.last && !window.__detector) return;
+  const video = cq('camvideo'); if (!cam.run || !cam.detector) return;
+  if (!window.__detector) {
+    if (video.paused) video.play()?.catch(() => {});
+    if (video.readyState < 2 || !video.videoWidth || video.currentTime === cam.last) return;
+  }
   cam.last = video.currentTime;
-  const now = performance.now(), res = cam.detector.detectForVideo(video, now), lm = res.landmarks?.[0];
-  const w = video.videoWidth || 480, h = video.videoHeight || 640, s = cam.counter.push(lm, now, w / h, res.worldLandmarks?.[0]);
-  const cv = cq('camdraw'); if (cv.width !== w) { cv.width = w; cv.height = h; }
-  const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
-  if (lm) { g.lineWidth = w / 110; g.strokeStyle = s.ok ? '#5bd99a' : '#ffb05c'; g.fillStyle = '#fff';
-    for (const [a, b] of [[11,13],[13,15],[12,14],[14,16],[11,12]]) if (lm[a].visibility > .35 && lm[b].visibility > .35) { g.beginPath(); g.moveTo(lm[a].x * w, lm[a].y * h); g.lineTo(lm[b].x * w, lm[b].y * h); g.stroke(); }
-    for (const i of [11,12,13,14,15,16,25,26]) if (lm[i].visibility > .35) { g.beginPath(); g.arc(lm[i].x * w, lm[i].y * h, w / 70, 0, 7); g.fill(); g.stroke(); } }
+  const now = performance.now(), w = video.videoWidth || 480, h = video.videoHeight || 640;
+  let res;
+  try { res = cam.detector.detectForVideo(video, now); cam.fails = 0; }
+  catch (e) { console.error(e); if (++cam.fails >= 5) rebuildDetector(); return; }
+  const lm = res.landmarks?.[0], s = cam.counter.push(lm, now, w / h, res.worldLandmarks?.[0]);
+  const cv = cq('camdraw'); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  drawPose(cv.getContext('2d'), lm, w, h, s.ok, now);
   // « Prêt » est un simple indicateur : le comptage tourne dès la première image.
   if (s.ready && !s.count) cam.readySince ??= now; else if (!cam.started) cam.readySince = null;
   if (cam.readySince && now - cam.readySince > 600) cam.started = true;
@@ -7845,7 +7897,7 @@ function loop(){
   if (s.startAt == null) { if (!s.count) cam.t0 = null; }
   else cam.t0 ??= s.startAt;
   paintClock(now);
-  cq('camnum').textContent = camShown(s.count); cq('camwhy').textContent = s.why || s.issue || (s.phase === 'wait' ? 'Mettez-vous en position de pompe, bras tendus.' : s.knees ? 'Genoux au sol : non validé.' : s.unseen ? 'Posture non vérifiée.' : s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
+  cq('camnum').textContent = camShown(s.count); cq('camwhy').textContent = s.why || s.issue || (s.phase === 'wait' ? 'Mettez-vous en position de pompe, bras tendus.' : s.knees ? 'Genoux au sol : non validé.' : s.unseen ? 'Genoux introuvables.' : s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
   keepPunition();
 }
 // mode punition : le total repart de ce qui est déjà fait, et chaque pompe est enregistrée tout de suite
@@ -7891,8 +7943,19 @@ cq('certme').onclick = () => openCam(null);
 const dbub = document.querySelector('.daily .dcert'); dbub.style.webkitTapHighlightColor = 'transparent'; dbub.onclick = () => openCam(null);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
-  else if (cam.stream && cam.detector && !cam.run) { cq('camvideo').play().catch(() => {}); resume(); }
+  else if (cam.stream && cam.detector && !cam.run) { reviveStream(); resume(); }
 });
+async function reviveStream(){
+  const video = cq('camvideo'), run = cam.run_id;
+  if (cam.stream.getVideoTracks?.().some(t => t.readyState === 'ended')) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      if (run !== cam.run_id) return stream.getTracks().forEach(t => t.stop());
+      cam.stream = stream; video.srcObject = stream;
+    } catch { return camPanel('La caméra s’est coupée. Réessaie.'); }
+  }
+  video.play()?.catch(() => {});
+}
 window.__cert = { repCounter };
 // ───── Distribution des pompes certifiées : une séance, des parts par discussion ─────
 // Registre certs/{séance} : n certifiées, sent déjà distribuées. Chaque part = une transaction, identifiant fixe (jamais deux fois).
