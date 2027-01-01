@@ -3580,17 +3580,19 @@ function show(tab, instant){
 $('tabMoi').onclick = () => show('moi');
 $('tabAmis').onclick = () => show('amis');
 
-// ───── Cube 3D : Moi → Amis → Groupes → Moi (Flammes : sa capsule, puis on glisse pour en sortir) ─────
+// ───── Moi ↔ Amis : cube 3D. Amis ↔ Groupes ↔ Flammes : glissement 2D. Même moteur de geste pour les deux ─────
 {
   let g = null;
   const root = document.documentElement, ys = [0, 0, 0, 0];
   const segAt = () => Math.max(0, segTabs.findIndex(b => b.classList.contains('on')));
   const page = () => current === 'moi' ? 0 : segAt() + 1;
   const pick = i => { segQuiet = true; segTabs[i - 1].click(); segQuiet = false; };
-  const setPage = i => { if (!i) return show('moi', true); if (current !== 'amis') show('amis', true); if (!$('account').hidden) pick(i); };
+  const setPage = i => show(i ? 'amis' : 'moi', true);
   const next = (from, s) => {                       // s = +1 : doigt vers la droite
     if ($('account').hidden) return from - s === 0 || from - s === 1 ? from - s : null;
-    return from === 3 ? (s > 0 ? 2 : 0) : (from - s + 3) % 3;
+    if (!from) return s < 0 ? segAt() + 1 : null;              // Moi → la rubrique d'Amis mémorisée
+    if (from === 1 && s > 0) return 0;
+    return from - s >= 1 && from - s <= 3 ? from - s : null;   // pas de boucle
   };
   const blocked = el => {
     if (root.classList.contains('chatting') || root.classList.contains('joining') || !$('view').hidden) return true;
@@ -3603,6 +3605,7 @@ $('tabAmis').onclick = () => show('amis');
   };
   // géométrie d'un vrai cube : les deux faces tournent autour du même axe et partagent la même arête
   const frames = (a, p) => {
+    if (a.flat) return [{ transform: `translate3d(${a.s * p * a.w}px,0,0)` }, { transform: `translate3d(${-a.s * (1 - p) * a.w}px,${a.off}px,0)` }];
     const w = a.w, depth = w / 2 + Math.sin(Math.PI * p) * w * .22;
     const face = (angle, shade) => ({ transform: `perspective(1300px) translateZ(${-depth}px) rotateY(${angle}deg) translateZ(${w / 2}px)`, opacity: 1 - shade });
     return [face(a.s * p * 90, .35 * p), face(-a.s * (1 - p) * 90, .35 * (1 - p)), { opacity: Math.sin(Math.PI * p) * .5 }];
@@ -3610,25 +3613,30 @@ $('tabAmis').onclick = () => show('amis');
   const draw = p => {
     frames(g, p).forEach((css, i) => Object.assign(g.els[i].style, css));
     const a = +(g.from > 0);
+    if (g.flat) return $('seg').follow(g.from - 1 + (g.to - g.from) * p);
     if (!g.cap) $('tabs').follow(a + (+(g.to > 0) - a) * p);
   };
   const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '24px', boxShadow: '0 24px 60px #0007' });
   const start = (from, to, s) => {
     document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
     if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();
+    if (from && to) {                          // 2D : les deux vraies rubriques côte à côte, sans copie
+      const acc = $('account'), out = $(segTabs[from - 1].dataset.sec), into = $(segTabs[to - 1].dataset.sec);
+      const saved = [acc, out, into].map(el => [el, el.style.cssText]);
+      const off = Math.max(0, $('seg').getBoundingClientRect().bottom + 12 - out.getBoundingClientRect().top);   // défilé : la suivante arrive à son début
+      acc.style.position = 'relative'; acc.style.minHeight = acc.offsetHeight + 'px';
+      into.hidden = false;
+      Object.assign(into.style, { position: 'absolute', margin: '0', top: out.offsetTop + 'px', left: out.offsetLeft + 'px', width: out.offsetWidth + 'px' });
+      acc.style.minHeight = Math.max(acc.offsetHeight, out.offsetTop + off + into.offsetHeight) + 'px';
+      root.classList.add('paging');
+      g = { from, to, s, flat: true, off, w: innerWidth, els: [out, into], saved, p: 0, hist: [] };
+      return;
+    }
     const name = i => i ? 'amis' : 'moi', src = $(name(from)), into = $(name(to)), bs = getComputedStyle(document.body);
     const pad = `${bs.paddingTop} ${bs.paddingRight} ${bs.paddingBottom} ${bs.paddingLeft}`;
     ys[from] = scrollY;
-    let out = src, copy = null;
-    if (src === into) {                        // Amis ↔ Groupes ↔ Flammes : photo de la face quittée
-      out = copy = src.cloneNode(true);
-      const drawn = src.querySelectorAll('canvas');
-      copy.querySelectorAll('canvas').forEach((c, i) => { try { c.getContext('2d').drawImage(drawn[i], 0, 0); } catch {} });
-      copy.setAttribute('aria-hidden', 'true');
-    }
-    const saved = [...new Set([src, into])].map(el => [el, el.style.cssText]);
+    const out = src, saved = [src, into].map(el => [el, el.style.cssText]);
     setPage(to);                               // la vraie page suivante est prête avant la première image
-    if (copy) into.after(copy);                // après l'originale : $() trouve toujours la vraie
     root.classList.add('sliding');
     for (const el of [out, into]) {
       el.hidden = false; skin(el);
@@ -3639,16 +3647,21 @@ $('tabAmis').onclick = () => show('amis');
     dim.style.cssText = 'position:fixed;inset:0;z-index:-1;background:#000;opacity:0;pointer-events:none';
     document.body.append(dim);
     if (to) $('seg').follow?.(to - 1);
-    g = { from, to, s, w: innerWidth, els: [out, into, dim], copy, saved, p: 0, hist: [] };
+    g = { from, to, s, w: innerWidth, els: [out, into, dim], saved, p: 0, hist: [] };
   };
   const done = ok => {
     const a = g; if (!a?.els) return;
     g = null; settle = null;
     a.anims?.forEach(x => { x.onfinish = null; });
-    a.copy?.remove(); a.els[2].remove();
+    a.els[2]?.remove();
+    if (a.flat && !ok) a.els[1].hidden = true;
     a.saved.forEach(([el, css]) => { el.style.cssText = css; });
     a.anims?.forEach(x => x.cancel());
-    root.classList.remove('sliding');
+    root.classList.remove('sliding', 'paging');
+    if (a.flat) {
+      if (ok) { pick(a.to); navigator.vibrate?.(8); }
+      return $('seg').free();
+    }
     if (ok) $(a.to ? 'amis' : 'moi').hidden = false;
     if (ok) { if (a.to) $('moi').hidden = true; else $('amis').hidden = true; } else setPage(a.from);
     const end = ok ? a.to : a.from;
@@ -3668,7 +3681,8 @@ $('tabAmis').onclick = () => show('amis');
     a.at = at; a.ok = ok;
     a.anims = a.els.map((el, i) => el.animate(keys.map(k => k[i]), { duration: n / 60 * 1000, fill: 'forwards' }));
     a.anims[0].onfinish = () => done(ok);
-    if (!a.cap) $('tabs').land(+((ok ? a.to : a.from) > 0));
+    if (a.flat) $('seg').land((ok ? a.to : a.from) - 1);
+    else if (!a.cap) $('tabs').land(+((ok ? a.to : a.from) > 0));
     settle = () => done(ok);                  // un autre changement de page termine proprement le cube
   };
   // le doigt se repose pendant la rotation : on rattrape le cube là où il est
@@ -3680,8 +3694,7 @@ $('tabAmis').onclick = () => show('amis');
   flip = (from, to) => {                      // changement par un bouton : même cube
     settle?.(); if (g?.els) done(g.p > .5);
     if (from === to) return;
-    const ring = from < 3 && to < 3 && !$('account').hidden;
-    start(from, to, ring ? ((to - from + 3) % 3 === 1 ? -1 : 1) : to > from ? -1 : 1);
+    start(from, to, to > from ? -1 : 1);
     draw(0); release(true, 0);
   };
   addEventListener('touchstart', e => {
@@ -3689,30 +3702,43 @@ $('tabAmis').onclick = () => show('amis');
     const t = e.touches[0];
     if (g?.els) {
       if (e.touches.length !== 1 || e.target.closest('#tabs')) return done(g.ok);
-      grab(); Object.assign(g, { x0: t.clientX, y0: t.clientY, p0: g.p, held: true, moved: false, cap: false });
+      // presque arrivée : on la termine et ce toucher démarre le geste suivant
+      const near = Math.abs(+g.ok - g.at((g.anims[0].currentTime || 0) / 1000)) < .18;
+      if (near) done(g.ok); else {
+      grab(); Object.assign(g, { fwd: g.ok, x0: t.clientX, y0: t.clientY, p0: g.p, held: true, moved: false, cap: false });
       return;
+      }
     }
     g = null;
     if (e.touches.length !== 1 || blocked(e.target)) return;
-    g = { x0: t.clientX, y0: t.clientY, cell: e.target.closest('.d'), cap: !!e.target.closest('#tabs') };
+    g = { t0: e.timeStamp, x0: t.clientX, y0: t.clientY, cell: e.target.closest('.d'), cap: !!e.target.closest('#tabs') };
   }, { capture: true, passive: true });
   addEventListener('touchmove', e => {
     if (!g || g.anims) return;
     const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
     if (!g.els) {
       if (Math.hypot(dx, dy) < 8) return;
-      const s = Math.sign(dx) * (g.cap ? -1 : 1), from = page(), to = next(from, s);
-      if (Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable || g.cell?.classList.contains('liquid') || to === null) { g = null; return; }
-      const keep = { y0: g.y0, cap: g.cap };
+      const s = Math.sign(dx) * (g.cap ? -1 : 1), from = page(), to = g.cap ? ((s > 0) === !!from ? (from ? 0 : segAt() + 1) : null) : next(from, s);
+      if (Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable || g.cell?.classList.contains('liquid')) { g = null; return; }
+      if (to === null) return;
+      const keep = { y0: g.y0, cap: g.cap, t0: g.t0 }, lead = Math.abs(dx);
       start(from, to, s);
       Object.assign(g, keep, { x0: t.clientX, p0: 0, held: true });   // départ sans à-coup
+      if (!g.cap) g.hist = [[g.t0, -lead / (g.flat ? g.w : g.w * .85)]];
       draw(0);
     }
     if (e.cancelable) e.preventDefault();
     e.stopPropagation();
-    const s = g.s * (g.cap ? -1 : 1), range = g.cap ? $('tabs').clientWidth / 2 : g.w * .85;
+    const s = g.s * (g.cap ? -1 : 1), range = g.cap ? $('tabs').clientWidth / 2 : g.flat ? g.w : g.w * .85;
     const raw = g.p0 + (t.clientX - g.x0) * s / range;
     g.moved = true;
+    if (g.fwd && !g.cap && g.p0 > .45 && (t.clientX - g.x0) * s > 8) {
+      const here = g.to, dir = g.s, to = next(here, dir);
+      if (to !== null) {
+        done(true); start(here, to, dir);
+        Object.assign(g, { x0: t.clientX, y0: t.clientY, p0: 0, held: true, moved: true, cap: false }); return draw(0);
+      }
+    }
     // on continue au-delà d'une face, ou on repart à l'opposé : la transition suivante s'enchaîne
     if (!g.cap && (raw > 1.04 || raw < -.04)) {
       const ok = raw > 0, here = ok ? g.to : g.from, dir = Math.sign(t.clientX - g.x0), to = next(here, dir);
@@ -3732,7 +3758,7 @@ $('tabAmis').onclick = () => show('amis');
     if (e.touches.length) return;
     const h = g.hist, a = h[0], b = h[h.length - 1];
     const v = h.length > 1 && e.timeStamp - b[0] < 90 ? (b[1] - a[1]) * 1000 / Math.max(b[0] - a[0], 8) : 0;   // faces par seconde
-    let ok = g.p + v * .2 > .28 && v > -.6 && g.p > .03;
+    let ok = g.p + v * .2 > .28 && v > -.6 && (g.p > .03 || v > 1);
     if (e.type !== 'touchend') ok = false;
     else if (!g.moved) ok = g.p > .5;
     else if (g.cap) ok = tabDrop(e.changedTouches[0].clientX, g.x0, v * .4) !== +(g.from > 0);
