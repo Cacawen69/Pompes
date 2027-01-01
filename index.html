@@ -487,6 +487,8 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 .gmain{background:var(--ink);color:var(--bg)}
 .gmain:disabled{opacity:.4}
 .gsoft{background:var(--off);color:var(--ink);min-height:44px;font-size:14px}
+.gquota{margin:24px 0;padding:28px 20px;border-radius:28px;background:var(--off);color:var(--ink);text-align:center}
+.gquota i{display:block;font-style:normal;font-size:40px}.gquota h2{margin:8px 0 12px}.gquota b{display:block;font-size:22px}.gquota p{margin:10px 0 0;opacity:.75;line-height:1.4}
 .gsoft:disabled{opacity:.45}
 .grow{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 8px 8px 10px;border-radius:24px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line);transition:box-shadow .2s}
 .grow.on{box-shadow:inset 0 1px 0 var(--edge),0 0 0 2px var(--ok)}
@@ -4348,7 +4350,9 @@ function start(u){
     const [app, a, f] = await Promise.all(['app', 'auth', 'firestore'].map(load));
     au = a; fs = f;
     const fire = app.initializeApp(CONFIG);
-    auth = au.getAuth(fire); db = fs.getFirestore(fire);
+    auth = au.getAuth(fire);
+    try { db = fs.initializeFirestore(fire, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+    catch (e) { console.warn('cache local', e); db = fs.getFirestore(fire); }
     au.onAuthStateChanged(auth, start);
     auth.authStateReady?.().then(() => { try { auth.currentUser ? localStorage.setItem('pompesCo', 1) : localStorage.removeItem('pompesCo'); } catch {} document.documentElement.classList.remove('invboot'); invLanding(); });
   } catch { say('Pas de connexion. L\u2019appli se relancera au retour d\u2019internet.'); addEventListener('online', () => location.reload(), { once: true }); }
@@ -4370,6 +4374,11 @@ const seen = who => { let local = 0; try { local = +localStorage.getItem(stamp(w
 const markSeen = who => { const ms = lastMsg.get(who)?.msg?.ms || 0; if (ncReady && ms > (nc.vu?.[who] || 0)) ncSave({ vu: { [who]: ms } }); try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
 const unread = who => { const m = lastMsg.get(who)?.msg; return !!m && m.from !== user?.uid && m.ms > seen(who); };
 const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); const old = x.keep === false && x.at?.toMillis && Date.now() - x.at.toMillis() > 864e5; return { id: d.id, keep: x.keep, expired: old || x.photo === '', purge: old && !!x.photo, from: x.from, text: String(x.text || ''), photo: !old && String(x.photo || '').startsWith('data:image/') ? x.photo : '', audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
+// seule règle d’expiration : photo non gardée de plus de 24 h ; le message reste, son image est effacée
+const purging = new Set();
+function purgePhotos(id, list){
+  for (const m of list) if (m.purge && !purging.has(m.id)) { purging.add(m.id); fs.updateDoc(fs.doc(messagesOf(id), m.id), { photo: '' }).catch(e => { if (e?.code !== 'permission-denied') purging.delete(m.id); }); /* refus des règles : on n’insiste pas */ }
+}
 const paintUnread = () => { if (friends.size) renderList(); paintDots(); };
 
 const mineGroups = () => fs.query(fs.collection(db, 'groups'), fs.where('members', 'array-contains', user.uid));
@@ -4389,7 +4398,7 @@ function socialStart(){
   watch(mineWhere('blocks', 'by'), s => { blocked = list(s); renderBlocked(); renderResults(); });
   socialStops.push(fs.onSnapshot(mineGroups(), s => { groups = s.docs.map(d => ({ ...d.data(), id: d.id })); watchMessages(); publishFaces(); }, fail));
   socialStops.push(fs.onSnapshot(fs.doc(db, 'admins', user.uid), () => { admin = user.email === 'awenxf25@gmail.com'; paintAdmin(); bugWatch(); socialStops.push(() => { bugStop?.(); bugStop = null; bugs = []; bugDots(); }); if (infoFor) renderInfo(); }, () => {}));
-  watch(fs.doc(db, 'directory', user.uid), s => { dirEntry = s.exists() ? s.data() : null; dirKnown = !s.metadata?.fromCache; paintFindable(); });
+  socialStops.push(fs.onSnapshot(fs.doc(db, 'directory', user.uid), { includeMetadataChanges: true }, s => { dirEntry = s.exists() ? s.data() : null; dirKnown = !s.metadata?.fromCache; paintFindable(); }, fail));
 }
 
 // ───── Salons : duos (uid de l'ami) et groupes ('g:' + id) ─────
@@ -4416,23 +4425,38 @@ function watchMessages(){
     if (lastMsg.has(id)) continue;
     const v = { msg: null, ready: false, marks: [], restores: [], certs: [], brand: null, stops: [] }; lastMsg.set(id, v);
     const gone = () => { v.stops.forEach(s => s()); lastMsg.delete(id); };
-    v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(1)), snap => {
-      const m = snap.docs.length ? readMsg(snap.docs[0]) : null;
+    v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => {
+      v.recent = snap.docs.map(readMsg); chercheRecu(id, v.recent); paintNotifs(); purgePhotos(id, v.recent);
+      const m = v.recent[0] || null;
       const fresh = v.ready && m && m.id !== v.msg?.id && m.from !== user.uid;
-      v.msg = m; v.ready = true; noteRecu(id, [m]);
+      v.msg = m; v.ready = true; noteRecu(id, v.recent);
       if (chatWith === id) markSeen(id);
       else if (fresh) banner(id, nameIn(id, m.from), what(m)[1] + (isGroup(id) ? ' dans ' + roomName(id) : ''), friends.get(isGroup(id) ? m.from : id)?.data);
       paintUnread(); paintRooms();
     }, gone));
-    v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => { v.recent = snap.docs.map(readMsg); noteRecu(id, v.recent); chercheRecu(id, v.recent); paintNotifs(); }, () => {}));
-    v.stops.push(fs.onSnapshot(fs.query(sub(id, 'days'), fs.orderBy('day', 'desc'), fs.limit(900)), snap => { v.marks = snap.docs.map(d => d.data()); v.marksReady = true; paintRooms(); }, () => {}));
+    growHist(id, v, 'days', 'day', d => d.data(), list => { v.marks = list.sort((a, b) => b.day - a.day); v.marksReady = true; paintRooms(); });
     watchCar(id, v);
-    v.stops.push(fs.onSnapshot(sub(id, 'restores'), snap => { v.restores = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); v.restoresReady = true; paintRooms(); }, () => {}));
+    growHist(id, v, 'restores', 'day', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.restores = list; v.restoresReady = true; paintRooms(); });
   }
   paintUnread(); paintRooms();
 }
+// Historique qui ne fait que s'allonger : gardé sur le téléphone, on ne demande au serveur que la suite.
+// Relecture complète une fois par semaine (au cas où un document serait retiré depuis la console).
+function growHist(id, v, name, field, map, done){
+  const key = 'pompesHist_' + user.uid + '_' + id + '_' + name;
+  let c; try { c = JSON.parse(localStorage.getItem(key)); } catch {}
+  if (!c || Date.now() - c.t > 6048e5) c = { t: Date.now(), d: {} };
+  const last = Object.values(c.d).reduce((m, x) => Math.max(m, x[field] || 0), 0);
+  const q = !last ? sub(id, name) : fs.query(sub(id, name), fs.where(field === 'ms' ? 'at' : field, '>=', field === 'ms' ? new Date(last) : last));
+  v.stops.push(fs.onSnapshot(q, { includeMetadataChanges: true }, snap => {
+    const waiting = {};
+    for (const d of snap.docs) (d.metadata?.hasPendingWrites ? waiting : c.d)[d.id] = map(d);   // non confirmé : jamais mémorisé
+    try { localStorage.setItem(key, JSON.stringify(c)); } catch {}
+    done(Object.values({ ...c.d, ...waiting }));
+  }, () => {}));
+}
 function watchCar(id, v){
-  v.stops.push(fs.onSnapshot(sub(id, 'certs'), snap => { v.certs = snap.docs.filter(d => !isPun(d.id)).map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }); paintRooms(); if (chatWith === id) markCerts(); }, () => {}));
+  growHist(id, v, 'certs', 'ms', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.certs = list.filter(c => !isPun(c.id)); paintRooms(); if (chatWith === id) markCerts(); });
   v.stops.push(fs.onSnapshot(fs.doc(db, ...pathOf(id), 'car', 'main'), snap => { v.brand = snap.exists() ? snap.data().brand : null; paintRooms(); }, () => {}));
 }
 const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || []).map(c => [c.id, c])), box = document.getElementById('msgs'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -4779,7 +4803,9 @@ function adminPanel(){
   back.setAttribute('aria-label', 'Retour'); close.setAttribute('aria-label', 'Fermer');
   top.append(back, title, close); d.append(top, body); d.onclose = () => d.remove(); document.body.append(d); d.showModal();
   const rows = async q => (await fs.getDocs(q)).docs;
-  const all = name => rows(fs.collection(db, name));
+  const memo = window.__adm ||= new Map();
+  const kept = (k, run) => { const h = memo.get(k); if (h && Date.now() - h.t < 6e5) return h.p; const p = run(); memo.set(k, { t: Date.now(), p }); p.catch(() => memo.delete(k)); return p; };
+  const all = name => kept(name, () => rows(fs.collection(db, name)));
   const names = async () => new Map((await all('profiles')).map(x => [x.id, x.data().name || 'Sans nom']));
   const row = (icon, main, sub) => { const r = el('div', 'admrow'), t = el('span'); t.append(el('b', '', main), el('small', '', sub)); r.append(el('i', '', icon), t); return r; };
   const show = async (label, fill) => {
@@ -4811,7 +4837,7 @@ function adminPanel(){
     out.append(find, list);
   });
   const flammes = async out => {
-    const [who, gs, marks, restores] = await Promise.all([names(), all('groups'), rows(fs.collectionGroup(db, 'days')), rows(fs.collectionGroup(db, 'restores'))]);
+    const [who, gs, marks, restores] = await Promise.all([names(), all('groups'), kept('g:days', () => rows(fs.collectionGroup(db, 'days'))), kept('g:restores', () => rows(fs.collectionGroup(db, 'restores')))]);
     const groupNames = new Map(gs.map(g => [g.id, g.data().name])), rooms = new Map();
     const add = (x, key) => { const path = x.ref.parent.parent.path; if (!rooms.has(path)) rooms.set(path, { marks: [], restores: [] }); rooms.get(path)[key].push({ ...x.data(), ms: x.data().at?.toMillis?.() || 0 }); };
     marks.forEach(x => add(x, 'marks')); restores.forEach(x => add(x, 'restores'));
@@ -5580,7 +5606,7 @@ const rxFace=u=>avatar(u===user.uid?profile||{name:'Toi'}:friends.get(u)?.data||
 function stopExtras(){ rxStops.forEach(f=>f()); rxStops=[]; rxReads=new Map(); rxAll=[]; rxSent=0; rxSeen=0; rxSig=''; closeRx(); }
 function startExtras(id){
   rxStops=[fs.onSnapshot(sub(id,'reads'),q=>{ rxReads=new Map(q.docs.map(d=>[d.id,+d.data().at||0])); paintExtras(); },()=>{}),
-    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(500)),q=>{ rxAll=q.docs.map(d=>d.data()); paintExtras(); },()=>{})];
+    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(150)),q=>{ rxAll=q.docs.map(d=>d.data()); paintExtras(); },()=>{})];
 }
 function markRead(){
   const id=chatWith, at=rxSeen; if(!id||document.visibilityState!=='visible'||at<=rxSent)return;
@@ -5669,7 +5695,7 @@ function openChat(id){
       bubble.append(m.audio ? voiceBubble(m) : m.photo ? photoBubble(m, id) : el('span', '', m.expired ? '📷 Photo expirée' : m.text), el('small', '', date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
       bubble.dataset.id = m.id; bubble.dataset.ms = m.ms; if (m.pending) bubble.dataset.pending = 1; box.append(bubble);
     }
-    for (const m of list) if (m.purge) fs.updateDoc(fs.doc(messagesOf(id), m.id), { photo: '' }).catch(() => {});
+    purgePhotos(id, list);
     markCerts(); paintExtras();
     if (chatStick || mine) { chatStick = true; box.scrollTop = box.scrollHeight; } else box.scrollTop = keepTop;
     markSeen(id); markRead();
@@ -8143,13 +8169,14 @@ gq('histrow').addEventListener('click', paintHist);
 function register(s){
   if (!user || isPun(s.id)) return;
   lsSet(pendKey(), [...lsGet(pendKey(), []).filter(x => x.id !== s.id), s]);
+  paintRest();
   return registerPending();
 }
 let registering = null, retryT = 0, tries = 0;
 // aucune requête ne reste bloquée indéfiniment (reprise sans doublon grâce aux identifiants fixes)
 const limit = (p, ms = 20000) => { let t; return Promise.race([p, new Promise((_, no) => t = setTimeout(() => no(Object.assign(new Error('délai'), { code: 'deadline-exceeded' })), ms))]).finally(() => clearTimeout(t)); };
 const TRANSIENT = ['unavailable', 'deadline-exceeded', 'aborted', 'cancelled', 'internal', 'unknown', 'resource-exhausted', 'failed-precondition', 'unauthenticated', 'unregistered'];
-const later = () => { clearTimeout(retryT); retryT = setTimeout(autoSend, Math.min(60000, 2000 * 2 ** tries++)); };
+const later = quota => { clearTimeout(retryT); retryT = setTimeout(autoSend, quota ? 36e5 : Math.min(60000, 2000 * 2 ** tries++)); };   // quota épuisé : une fois par heure
 function autoSend(){
   const plan = user && fs && getPlan();
   if (!plan?.auto || giving || !navigator.onLine) return;
@@ -8185,12 +8212,20 @@ function ledgerStart(){
   setTimeout(() => { registerPending(); autoSend(); }, 1500);
 }
 addEventListener('online', () => { tries = 0; registerPending(); autoSend(); });
+// les quotas gratuits repartent à minuit, heure du Pacifique
+function quotaBack(now = Date.now()){
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now).split(':').map(Number);
+  return new Date(now + (1440 - h * 60 - m) * 60000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
 function paintRest(){
-  const total = ledger.reduce((t, c) => t + restOf(c), 0), plan = user && getPlan();
+  const plan = user && getPlan();
+  const waiting = (user ? lsGet(pendKey(), []) : []).filter(s => !isPun(s.id) && !wasDeleted(s.id) && !ledger.some(c => c.id === s.id));
+  const total = ledger.reduce((t, c) => t + restOf(c), 0) + waiting.reduce((t, s) => t + s.n, 0);
+  const planned = plan ? plan.parts.reduce((t, p) => t + (p.done ? 0 : p.n), 0) : 0;
   for (const b of document.querySelectorAll('.restbtn')) {
     b.hidden = !total && !plan;
-    b.textContent = plan ? '⏳ Un envoi est à terminer' : '🏅 ' + fmtN(total) + ' pompe' + (total > 1 ? 's certifiées' : ' certifiée') + ' à envoyer';
-    b.onclick = () => openGive(plan?.sid || ledger.find(restOf)?.id);
+    b.textContent = plan ? '⏳ ' + fmtN(planned) + (planned > 1 ? ' pompes' : ' pompe') + ' en attente d’envoi' : '🏅 ' + fmtN(total) + ' pompe' + (total > 1 ? 's certifiées' : ' certifiée') + ' à envoyer';
+    b.onclick = () => openGive(plan?.sid || ledger.find(restOf)?.id || waiting[0]?.id);
   }
 }
 
@@ -8259,15 +8294,15 @@ async function runPlan(){
     } catch (e) {
       console.error('envoi', e?.code, e);
       const code = e?.code || e?.name || 'erreur';
-      plan.auto = !e?.solde && TRANSIENT.includes(code); lsSet(key, plan);
+      plan.auto = !e?.solde && TRANSIENT.includes(code); plan.quota = code === 'resource-exhausted'; lsSet(key, plan);
       error = code === 'permission-denied' && noFlame(p.room) ? 'La base refuse l’envoi à ' + roomName(p.room) + ' (pas encore de flamme). Abandonne cette part pour redistribuer ces pompes.'
         : e?.solde ? 'Le solde a changé (envoi depuis un autre appareil ?). Refais la répartition.'
         : code === 'permission-denied' ? 'Envoi refusé par la base (permission-denied).'
         : code === 'unavailable' || !navigator.onLine ? 'Connexion interrompue'
         : code === 'deadline-exceeded' ? 'Le serveur met trop de temps à répondre.'
-        : code === 'resource-exhausted' ? 'Serveur saturé (quota atteint).'
+        : code === 'resource-exhausted' ? 'Quota atteint. Tes pompes restent en attente sur ce téléphone.'
         : 'Envoi impossible (' + code + ').';
-      if (plan.auto) later();
+      if (plan.auto) later(code === 'resource-exhausted');
       break;
     }
   }
@@ -8365,6 +8400,15 @@ function paintGive(){
   if (give.step === 'retry') {
     const plan = getPlan(); if (!plan) { give.step = 'pick'; return paintGive(); }
     const busy = giving || give.sending;
+    if (plan.quota && !busy) {   // quota du jour épuisé : rien à décider, les pompes sont gardées
+      const n = plan.parts.reduce((t, p) => t + (p.done ? 0 : p.n), 0), many = n > 1;
+      const card = el('div', 'gquota');
+      card.append(el('i', '', '⏳'), el('h2', '', 'Quota atteint'), el('b', '', fmtN(n) + (many ? ' pompes gardées' : ' pompe gardée')),
+        el('p', '', 'Le serveur reprend vers ' + quotaBack() + '. Ouvre l’appli ensuite : l’envoi repartira.'));
+      body.append(card);
+      foot.append(action('ENVOYER PLUS TARD', () => { closeGive(); closeCam(); say(fmtN(n) + (many ? ' pompes gardées.' : ' pompe gardée.')); }), btn('gsoft', 'Réessayer maintenant', runPlan));
+      return;
+    }
     body.append(el('h2', '', busy ? 'Envoi en cours…' : 'Envoi à terminer'), el('p', 'warn', busy ? '' : give.error),
       ...plan.parts.map(p => { const r = el('div', 'gline'); r.append(el('b', '', roomName(p.room)), el('span', '', fmtN(p.n) + (p.done ? ' ✓' : ' · en attente'))); return r; }));
     const go = action(busy ? 'Envoi…' : 'RÉESSAYER', runPlan); go.disabled = busy;
