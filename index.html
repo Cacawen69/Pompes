@@ -4100,12 +4100,7 @@ const setProfile = data => fs.setDoc(fs.doc(db, 'profiles', user.uid), data, { m
 const toggle = on => setProfile({ sharing: on }).catch(() => say('Impossible de changer le partage.'));
 $('enable').onclick = () => toggle(true);
 // Rien d'asynchrone avant le partage : l'iPhone ne l'ouvre que juste après le toucher
-$('invite').onclick = () => {
-  const code = mine?.code; if (!code) return;
-  const url = location.origin + location.pathname + '?ami=' + code, text = 'Rejoins mon challenge pompes 2027 ! Mon code : ' + code;
-  if (navigator.share) navigator.share({ text, url }).catch(e => { if (e?.name !== 'AbortError') say('Partage impossible : touche « Copier mon code ».'); });
-  else navigator.clipboard.writeText(text + ' ' + url).then(() => say('Invitation copiée.'), () => say('Copie impossible : recopie le code à la main.'));
-};
+$('invite').onclick = () => invOpen();
 $('copy').onclick = () => navigator.clipboard.writeText(mine?.code || '').then(() => say('Code copié.'), () => say('Appuie longuement sur le code pour le copier.'));
 async function squarePhoto(file){
   if (!file) return '';
@@ -4969,9 +4964,12 @@ function restoreCard(real){
 // ───── Invitations publiques : lien permanent, page d'accueil, suivi ─────
 let invPage = null;
 const INV = 'pompesInv', invSlug = new URLSearchParams(location.search).get('i');
-if (invSlug && /^[A-Za-z0-9-]{4,24}$/.test(invSlug)) try { localStorage.setItem(INV, JSON.stringify({ s: invSlug, at: Date.now() })); } catch {}
-const invCtx = () => { try { const c = JSON.parse(localStorage.getItem(INV)); return c && Date.now() - c.at < 2592e6 ? c : null; } catch { return null; } };
-const invClear = () => { try { localStorage.removeItem(INV); } catch {} };
+const invRead = () => { try { return JSON.parse(localStorage.getItem(INV) || decodeURIComponent(document.cookie.match(/pompesInv=([^;]+)/)?.[1] || 'null')); } catch { return null; } };
+const invWrite = c => { try { const v = JSON.stringify(c); localStorage.setItem(INV, v); document.cookie = INV + '=' + encodeURIComponent(v) + ';max-age=2592000;path=/;SameSite=Lax;Secure'; } catch {} };
+const invPrev = invRead();
+if (invSlug && /^[A-Za-z0-9-]{4,24}$/.test(invSlug)) invWrite(invPrev?.s === invSlug ? invPrev : { s: invSlug, at: Date.now() });
+const invCtx = () => { const c = invRead(); return c && Date.now() - c.at < 2592e6 ? c : null; };
+const invClear = () => { try { localStorage.removeItem(INV); document.cookie = INV + '=;max-age=0;path=/'; } catch {} };
 const invUrl = s => location.origin + location.pathname + '?i=' + s;
 let invPrompt = null, invAsking = false;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invPrompt = e; });
@@ -5151,7 +5149,7 @@ async function invLanding(){
   if (auth.currentUser) return void invPage?.close();
   invOpenPage();
   let p; try { p = (await fs.getDoc(fs.doc(db, 'invitePublic', invSlug))).data(); } catch { return; }
-  if (!p?.active) { invClear(); invPage?.close(); return say('Ce lien d’invitation n’est plus actif.'); }
+  if (!p?.active) { invClear(); if (invPrev && invPrev.s !== invSlug) invWrite(invPrev); invPage?.close(); return say('Ce lien d’invitation n’est plus actif.'); }
   try { localStorage.setItem('invNom_' + invSlug, p.name); if (!localStorage.getItem('invVu_' + invSlug)) { await fs.updateDoc(fs.doc(db, 'invitePublic', invSlug), { opens: fs.increment(1) }); localStorage.setItem('invVu_' + invSlug, 1); } } catch {}
 }
 // construit la page tout de suite, sans attendre Firebase
@@ -5213,32 +5211,56 @@ function invFit(d){
   for (const c of ['t1', 't2']) if (over()) d.classList.add(c);
   for (let z = .95; over() && z > .6; z -= .05) d.style.setProperty('--z', z.toFixed(2));
 }
+let invPending = null, invChecked = '';
+const invKey = () => 'pompesInvPlus_' + user.uid;
+const invRelated = id => isFriend(id) || outgoing.some(o => o.to === id) || incoming.some(o => o.from === id);
+function invDone(){
+  try { localStorage.removeItem(invKey()); } catch {}
+  invPending = null; fs.updateDoc(fs.doc(db, 'arrivals', user.uid), { asked: true }).catch(() => {}); renderRequests();
+}
+async function invSend(){
+  const q = invPending; if (!q || q.me !== user?.uid) return;
+  try {
+    if (!(await fs.getDoc(fs.doc(db, 'invitePublic', q.s))).data()?.active) { invDone(); return say('Ce lien d’invitation n’est plus actif.'); }
+    if (!invRelated(q.uid)) {
+      await setProfile({ sharing: true });
+      await fs.setDoc(fs.doc(db, 'requests', q.me + '_' + q.uid), { from: q.me, to: q.uid, name: profile.name, toName: q.name });
+      pushEvent({ type: 'req', to: q.uid }); say('Demande envoyée ✅');
+    }
+    invDone();
+  } catch { say('Demande impossible. Réessaie plus tard.'); }
+}
+const invText = () => invPending.name + ' t’a invité à rejoindre l’application ! Veux-tu l’ajouter en ami ?';
+function invAsk(){
+  document.querySelector('dialog.inv.land')?.close();
+  const d = invSheet('ask');
+  d.append(el('h3', '', invText()), btn('main', 'Ajouter en ami', once(async () => { await invSend(); d.close(); })), btn('soft', 'Plus tard', () => d.close()));
+  d.showModal();
+}
 async function invPropose(){
-  const c = invCtx(); if (!c || !user || !profile || invAsking) return;
+  if (!user || !profile || invAsking) return;
+  const c = invCtx(), me = user.uid;
+  if (!c && invChecked === me) return;
   invAsking = true;
   try {
-    const p = (await fs.getDoc(fs.doc(db, 'invitePublic', c.s))).data();
-    if (!p?.active || p.uid === user.uid) return invClear();
-    const me = user.uid, arrive = fs.doc(db, 'arrivals', me);
-    // chaque personne connectée via le lien est enregistrée une fois ; la règle refuse tout second enregistrement
-    await fs.setDoc(arrive, { to: p.uid, slug: c.s, at: fs.serverTimestamp(), asked: false, friend: false }).catch(() => {});
-    if (isFriend(p.uid)) return invClear();
-    document.querySelector('dialog.inv.land')?.close();
-    const d = invSheet('ask');
-    d.append(el('h3', '', 'Ajouter ' + p.name + ' en ami ?'), el('p', 'hint', 'Une demande sera envoyée. Une fois acceptée, chacun voit la progression de l’autre.'),
-      btn('main', 'Envoyer la demande', once(async () => {
-        if (!(await fs.getDoc(fs.doc(db, 'invitePublic', c.s))).data()?.active) { invClear(); d.close(); return say('Ce lien d’invitation n’est plus actif.'); }
-        try {
-          await setProfile({ sharing: true });
-          await fs.setDoc(fs.doc(db, 'requests', me + '_' + p.uid), { from: me, to: p.uid, name: profile.name, toName: p.name });
-          pushEvent({ type: 'req', to: p.uid });
-          await fs.updateDoc(arrive, { asked: true }).catch(() => {});
-          invClear(); d.close(); say('Demande envoyée ✅');
-        } catch { say('Demande impossible. Réessaie plus tard.'); }
-      })),
-      btn('soft', 'Non merci', () => { invClear(); d.close(); }));
-    d.showModal();
-  } catch {} finally { invAsking = false; }
+    const arrive = fs.doc(db, 'arrivals', me);
+    let s = c?.s;
+    if (!s) { try { s = localStorage.getItem(invKey()); } catch {} }
+    if (!s) { const a = (await fs.getDoc(arrive)).data(); if (a && !a.asked && !a.friend) s = a.slug; }
+    invChecked = me;
+    if (!s) return;
+    const p = (await fs.getDoc(fs.doc(db, 'invitePublic', s))).data();
+    if (!p?.active || p.uid === me) { if (c) invClear(); return; }
+    // inscrit seulement si le compte a été créé après l’ouverture du lien
+    if (c && Date.parse(user.metadata.creationTime) > c.at - 6e5) await fs.setDoc(arrive, { to: p.uid, slug: s, at: fs.serverTimestamp(), asked: false, friend: false }).catch(() => {});
+    invPending = { me, s, uid: p.uid, name: p.name };
+    try { localStorage.setItem(invKey(), s); } catch {}
+    if (c) invClear();
+    const find = (col, f, op) => fs.getDocs(fs.query(fs.collection(db, col), fs.where(f, op, me))).then(x => x.docs.map(y => y.data()));
+    const found = (await Promise.all([find('links', 'members', 'array-contains'), find('requests', 'from', '=='), find('requests', 'to', '==')])).flat();
+    if (found.some(x => x.members?.includes(p.uid) || x.to === p.uid || x.from === p.uid)) return invDone();
+    renderRequests(); if (c) invAsk();
+  } catch (e) { console.warn(e); } finally { invAsking = false; }
 }
 const invCopy = t => navigator.clipboard.writeText(t).then(() => say('Copié ✅'), () => prompt('Copie ce lien :', t));
 // Feuille du lien public : poignée à tirer, contenu repeint sur place
@@ -5269,9 +5291,8 @@ async function invOpen(){
   if (document.querySelector('dialog.inv.mine[open]')) return;
   const d = invSheet('mine'), box = el('div', 'ibox');
   const grab = invGrab(d);
-  d.append(grab, el('h3', '', 'Gérer mon lien'), box);
+  d.append(grab, el('h3', '', 'Inviter un ami'), box);
   d.showModal(); d.focus();
-  if (!admin) return box.append(el('p', 'hint', 'Le lien public est réservé à l’administrateur. Utilise « Inviter un ami » pour ton code personnel.'));
   const uref = fs.doc(db, 'users', user.uid), ref = s => fs.doc(db, 'invitePublic', s);
   const create = async () => { const n = newCode(); await fs.setDoc(ref(n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(uref, { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
   let shown = '', seq = 0, busy = false;
@@ -5325,13 +5346,15 @@ async function invOpen(){
       link.append(el('span', 'istate', 'Actif'), qr, el('p', 'iscan', 'Scanne pour me rejoindre'), el('p', 'ilink', url.replace(/^https?:\/\//, '')), copyB, live);
 
       // ── invitation ──
-      const msg = el('textarea'); msg.rows = 2; msg.maxLength = 200; msg.setAttribute('aria-label', 'Message d’invitation');
+      const msg = el('textarea'); msg.rows = 3; msg.maxLength = 500; msg.setAttribute('aria-label', 'Message d’invitation');
       try { msg.value = localStorage.getItem('invMsg') || ''; } catch {}
-      msg.value ||= 'Rejoins-moi sur Challenge pompes 2027 💪'; msg.oninput = () => { try { localStorage.setItem('invMsg', msg.value); } catch {} };
+      msg.value ||= 'Rejoins-moi sur Challenge pompes 2027 ! On pourra se retrouver et se lancer des défis 🔥'; msg.oninput = () => { try { localStorage.setItem('invMsg', msg.value); } catch {} };
       const share = btn('main', 'Partager l’invitation', () => {
         if (navigator.share) return navigator.share({ text: msg.value, url }).catch(() => {});
         copyText(msg.value + ' ' + url).then(ok => ok ? tell('Invitation copiée ✓') : prompt('Copie ce lien :', url));
       });
+
+      const copyM = btn('soft', 'Copier le message', () => copyText(msg.value + '\n' + url).then(ok => ok ? tell('Message et lien copiés ✓') : prompt('Copie ce message :', msg.value + ' ' + url)));
 
       // ── suivi ──
       const stats = el('div', 'istats'), who = el('div', 'iwho'); who.hidden = true;
@@ -5344,10 +5367,10 @@ async function invOpen(){
       stats.append(opens, joined);
 
       // action sensible : texte rouge, toujours confirmée
-      const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer le lien public ?', 'Bloquer le lien', () => setActive(false, 'Blocage impossible. Réessaie.')));
+      const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer ton lien ?', 'Bloquer le lien', () => setActive(false, 'Blocage impossible. Réessaie.')));
 
       const note_ = el('div', 'icard imsg'); note_.append(el('label', '', 'Ton message'), msg);
-      box.append(link, share, note_, stats, who, stop, status);
+      box.append(note_, share, copyM, link, stats, who, stop, status);
     } catch (e) {
       if (me !== seq) return;
       console.error(e); box.textContent = ''; box.append(el('p', 'hint', 'Chargement impossible. Vérifie ta connexion et les règles Firebase.'), btn('soft', 'Réessayer', () => paint()));
@@ -5428,6 +5451,11 @@ function renderResults(){
 function renderRequests(){
   paintNotifs();
   const box = $('requests'); box.textContent = '';
+  if (invPending && invPending.me === user?.uid && !invRelated(invPending.uid)) {
+    const later = el('section', 'card');
+    later.append(el('p', '', invText()), btn('main', 'Ajouter en ami', once(invSend)));
+    box.append(later);
+  }
   for (const r of incoming) {
     const card = el('section', 'card');
     card.classList.add('demande');
@@ -9196,6 +9224,8 @@ html body #cbanner#cbanner .cprog small.ok{font:600 12px/1.25 system-ui;white-sp
 .fsay.pet.under::before{top:-10px;bottom:auto;rotate:none}
 dialog.inv{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:22px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:30px;color:var(--ink);background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);text-align:center}
 dialog.inv::backdrop{background:#000a}
+dialog.inv.ask[open]{animation:iup .45s cubic-bezier(.32,.72,0,1)}
+@media (prefers-reduced-motion:reduce){dialog.inv.ask[open]{animation:none}}
 .iwho .row{padding:8px 0}
 html body dialog.inv button{display:block;width:100%;min-height:48px;margin:8px 0 0;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
 html body dialog.inv button.main{background:var(--ink);color:var(--bg)}
