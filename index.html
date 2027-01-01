@@ -7650,6 +7650,9 @@ function repCounter(){
     const see = i => (lm[i]?.visibility ?? 0) > .6;
     const mid = ids => { const v = ids.filter(see); return v.length ? [v.reduce((t, i) => t + lm[i].x * aspect, 0) / v.length, v.reduce((t, i) => t + lm[i].y, 0) / v.length] : null; };
     const sh = mid([11, 12]), hip = mid([23, 24]), low = mid([27, 28]) || mid([25, 26]);
+    // Debout même jambes hors champ : buste vertical et mains à hauteur de hanches (en pompe, les mains sont bien plus bas).
+    const wr = mid([15, 16]);
+    if (sh && hip && wr && hip[1] - sh[1] > Math.abs(hip[0] - sh[0]) * 2.4 && see(11) && see(12) && hip[1] - sh[1] > Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y) * 1.1 && wr[1] - hip[1] < (hip[1] - sh[1]) * .35) return true;
     if (!sh || !hip || !low) return false;
     const steep = (a, b) => b[1] - a[1] > Math.abs(b[0] - a[0]) * 2.4;          // plus de ~67° et vers le bas
     const sw = see(11) && see(12) ? Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y) : 0;
@@ -7743,7 +7746,7 @@ function repCounter(){
         if (!a.wr) { a.wr = p; a.since = null; }
         else if (far < Math.max(.035, a.arm * .3)) { a.wr = a.wr.map((x, i) => x + (p[i] - x) * .06); a.since = null; }
         // la main a quitté son appui : ce côté ne compte plus, puis on reprend un appui neuf
-        else if (ms - (a.since ??= ms) >= 800) { a.wr = p; a.since = null; a.top = null; a.sh = []; }
+        else if (ms - (a.since ??= ms) >= (!rep && s.phase === 'wait' ? 480 : 800)) { a.wr = p; a.since = null; a.top = null; a.sh = []; }
       }
       if (v(sh) > .35 && a.wr && !(a.since != null && ms - a.since >= 130)) {
         a.sh.push({ ms, y: lm[sh].y }); while (a.sh.length > 3 && (ms - a.sh[0].ms > 170 || a.sh.length > 6)) a.sh.shift();
@@ -7768,7 +7771,7 @@ function repCounter(){
     if (elbows.length) { angs.push(elbows.reduce((t, x) => t + x, 0) / elbows.length); if (angs.length > 3) angs.shift(); ang = median(angs); }
 
     bad = upright(lm, aspect) ? bad + 1 : 0;
-    if (bad >= 8) { wipe(); forget(); if (!s.count) s.startAt = null; return idle('Placez-vous au sol, en position de pompe.'); }
+    if (bad >= 8) { wipe(); forget(); side = [newSide(), newSide()]; angs = []; said.until = 0; if (!s.count) s.startAt = null; return idle('Placez-vous au sol, en position de pompe.'); }
 
     const extended = (!rep || (!rep.low && rep.now < .12)) && (ang == null || ang > 115);
     // Après des genoux au sol, un genou même moyennement visible suffit pour reconnaître qu'il est relevé.
@@ -7911,25 +7914,28 @@ function paintClock(now){
 function resume(){ cam.run = true; if (cam.t0 != null) cam.t0 = performance.now(); cam.counter.restart(); }
 function pause(){ if (!cam.run) return; cam.spent = chronoMs(performance.now()); cam.run = false; cq('knees').hidden = true; cq('camlegs').hidden = true; }
 // Tracé : points lissés et gardés 300 ms si le modèle les perd un instant. Seul l'affichage est filtré, jamais le calcul.
-// De face : épaules et bras. De profil ou trois quarts : le côté le mieux vu, du poignet à la cheville.
-const FRONT = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
-const SIDES = [[[15,13],[13,11],[11,23],[23,25],[25,27]], [[16,14],[14,12],[12,24],[24,26],[26,28]]];
-// Orientation d'après la ligne des épaules en 3D ; deux seuils et 400 ms de confirmation évitent les clignotements.
+// De face : les deux bras seulement. De profil : le côté le mieux vu, du poignet à la cheville.
+// Entre les deux, fondu continu selon l'orientation. Seul le tracé change : le calcul garde toutes les articulations.
+const ARMS = [[[11,13],[13,15]], [[12,14],[14,16]]];
+const BODY = [[[11,23],[23,25],[25,27]], [[12,24],[24,26],[26,28]]];
 function viewBones(lm, world, now){
-  const v = cam.view ||= { front: true, side: 0, since: null, first: true };
+  const v = cam.view ||= { t: 0, side: 0, first: true, other: null };
   if (lm && world && (lm[11].visibility ?? 0) > .35 && (lm[12].visibility ?? 0) > .35) {
     const yaw = Math.atan2(Math.abs(world[11].z - world[12].z), Math.abs(world[11].x - world[12].x)) * 180 / Math.PI;
-    const front = v.first ? yaw < 35 : v.front ? yaw < 40 : yaw < 28;
-    if (front === v.front) v.since = null;
-    else if (v.first || now - (v.since ??= now) > 400) { v.front = front; v.since = null; }
+    const aim = Math.max(0, Math.min(1, (yaw - 30) / 30));
+    v.t = v.first ? aim : v.t + (aim - v.t) * .08;
+    if (v.t < .03) v.t = 0; else if (v.t > .97) v.t = 1;
+    v.first = false;
   }
   if (lm) {
     const seen = s => [11,13,15,23,25,27].reduce((t, i) => t + (lm[i + s]?.visibility ?? 0), 0);
-    if (v.first) v.side = +(seen(1) > seen(0)); else if (seen(1 - v.side) <= seen(v.side) + .6) v.other = null;
+    if (seen(1 - v.side) <= seen(v.side) + .6) v.other = null;
     else if (now - (v.other ??= now) > 400) { v.side = 1 - v.side; v.other = null; }
-    if (world) v.first = false;
   }
-  return v.front ? FRONT : SIDES[v.side];
+  const out = ARMS[v.side].map(b => [...b, 1]);
+  if (v.t < 1) ARMS[1 - v.side].forEach(b => out.push([...b, 1 - v.t]));
+  if (v.t > 0) BODY[v.side].forEach(b => out.push([...b, v.t]));
+  return out;
 }
 function drawPose(g, lm, w, h, ok, now, world){
   const dots = cam.dots ||= [];
@@ -7945,8 +7951,11 @@ function drawPose(g, lm, w, h, ok, now, world){
   const bones = viewBones(lm, world, now), on = i => dots[i] && now - dots[i].t < 250;
   g.clearRect(0, 0, w, h);
   g.lineWidth = Math.max(w, h) / 130; g.lineCap = 'round'; g.strokeStyle = ok ? '#5bd99a' : '#ffb05c'; g.fillStyle = '#fff';
-  for (const [a, b] of bones) if (on(a) && on(b)) { g.beginPath(); g.moveTo(dots[a].x * w, dots[a].y * h); g.lineTo(dots[b].x * w, dots[b].y * h); g.stroke(); }
-  for (const i of new Set(bones.flat())) if (on(i)) { g.beginPath(); g.arc(dots[i].x * w, dots[i].y * h, Math.max(w, h) / 90, 0, 7); g.fill(); g.stroke(); }
+  for (const [a, b, o] of bones) if (on(a) && on(b)) { g.globalAlpha = o; g.beginPath(); g.moveTo(dots[a].x * w, dots[a].y * h); g.lineTo(dots[b].x * w, dots[b].y * h); g.stroke(); }
+  // points d'articulation seulement quand le corps est affiché ; de face, deux traits nets
+  const joints = (cam.view?.t ?? 0);
+  if (joints > 0) { g.globalAlpha = joints; for (const i of new Set(bones.flatMap(x => [x[0], x[1]]))) if (on(i)) { g.beginPath(); g.arc(dots[i].x * w, dots[i].y * h, Math.max(w, h) / 90, 0, 7); g.fill(); g.stroke(); } }
+  g.globalAlpha = 1;
 }
 // la détection échoue à répétition (puce graphique perdue sur iPhone) : on repart sur le processeur
 function rebuildDetector(){
