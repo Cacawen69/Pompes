@@ -5621,10 +5621,49 @@ const QUICK=['❤️','👍','😂','🔥','😮'];
 const EMOJIS={'Visages':'😀 😁 😂 🤣 😊 😍 🥰 😘 😜 🤪 😎 🤓 🥳 😏 😒 🙄 😬 🤔 🤫 🤭 😴 🤤 🥵 🥶 🤯 😱 😭 😢 🥺 😤 😡 🤬 😈 🤡 💀 👻 👽 🤖 💩','Gestes':'👍 👎 👏 🙌 🙏 💪 🤝 👊 ✌️ 🤞 🤙 👌 🤌 🫡 🫶 👀 🧠','Animaux':'🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🐔 🐧 🦆 🦅 🐺 🐴 🦄 🐝 🐢 🐍 🦖 🐙 🦈 🐳 🦍','Nourriture':'🍎 🍌 🍉 🍓 🍒 🍑 🍆 🥑 🥦 🌶️ 🌽 🥐 🥖 🧀 🍗 🥩 🍔 🍟 🍕 🌮 🍣 🍜 🍩 🍪 🎂 🍫 ☕ 🥤 🍺 🍾','Objets':'🏆 🥇 🥈 🥉 🎯 ⚽ 🏀 🏋️ 🚴 🎮 🎧 🎸 📱 💻 ⏰ 💡 💣 💰 🎁 🎉 🚀 🚗 🛌 🧻','Symboles':'❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 ✅ ❌ ❓ ❗ ⚡ ✨ ⭐ 💥 💦 💤 🔝 🆗 ♻️'};
 const rxName=u=>u===user.uid?'Toi':(isGroup(chatWith)?groupOf(chatWith)?.names?.[u]:'')||friends.get(u)?.data?.name||'Membre';
 const rxFace=u=>avatar(u===user.uid?profile||{name:'Toi'}:friends.get(u)?.data||{name:rxName(u)});
-function stopExtras(){ rxStops.forEach(f=>f()); rxStops=[]; rxReads=new Map(); rxAll=[]; rxSent=0; rxSeen=0; rxSig=''; closeRx(); }
+// ── historique progressif : peu à l'ouverture, la suite seulement quand on remonte ──
+let pager = null, rxLive = [], rxOld = new Map();
+const mergeRx = () => { const live = new Set(rxLive.map(d => d.id)); rxAll = [...rxLive, ...[...rxOld.values()].filter(d => !live.has(d.id))].map(d => d.data()); };
+function newPager(id){
+  const docs = new Map(); let snap0 = null, live = false, busy = false, end = false;
+  return {
+    id,
+    take(snap){   // documents de l'écoute en direct → liste à afficher
+      const server = !snap.metadata?.fromCache;
+      // le cache peut avoir des trous ; une longue coupure aussi : on repart alors de la fenêtre du serveur
+      if (server && snap !== snap0 && (!live || (snap.docs.length >= 30 && docs.size && !snap.docs.some(d => docs.has(d.id))))) { docs.clear(); end = false; }
+      live ||= server; snap0 = snap;
+      const now = new Set(snap.docs.map(d => d.id));
+      for (const [k, d] of docs) if (d.metadata?.hasPendingWrites && !now.has(k)) docs.delete(k);   // envoi refusé
+      for (const d of snap.docs) docs.set(d.id, d);
+      return [...docs.values()];
+    },
+    async older(redraw){
+      if (busy || end || !live || docs.size < 30) return;
+      busy = true;
+      try {
+        const oldest = [...docs.values()].reduce((a, b) => readMsg(b).ms < readMsg(a).ms ? b : a);
+        const s = await fs.getDocs(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.startAfter(oldest), fs.limit(50)));
+        if (pager !== this) return;
+        end = s.docs.length < 50;
+        for (const d of s.docs) docs.set(d.id, d);
+        redraw(snap0);
+        const ids = s.docs.map(d => d.id);
+        for (let i = 0; i < ids.length; i += 30) {
+          const r = await fs.getDocs(fs.query(sub(id, 'reactions'), fs.where('msg', 'in', ids.slice(i, i + 30))));
+          if (pager !== this) return;
+          for (const d of r.docs) rxOld.set(d.id, d);
+        }
+        if (s.docs.length) { mergeRx(); paintExtras(); }
+      } catch (e) { console.warn('anciens messages', e?.code || e); }
+      finally { busy = false; }
+    }
+  };
+}
+function stopExtras(){ pager = null; rxLive = []; rxOld = new Map(); rxStops.forEach(f=>f()); rxStops=[]; rxReads=new Map(); rxAll=[]; rxSent=0; rxSeen=0; rxSig=''; closeRx(); }
 function startExtras(id){
   rxStops=[fs.onSnapshot(sub(id,'reads'),q=>{ rxReads=new Map(q.docs.map(d=>[d.id,+d.data().at||0])); paintExtras(); },()=>{}),
-    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(60)),q=>{ rxAll=q.docs.map(d=>d.data()); paintExtras(); },()=>{})];
+    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(60)),q=>{ rxLive=q.docs; mergeRx(); paintExtras(); },()=>{})];
 }
 function markRead(){
   const id=chatWith, at=rxSeen; if(!id||document.visibilityState!=='visible'||at<=rxSent)return;
@@ -5659,7 +5698,7 @@ function rxLayer(cls){ closeRx(); const v=el('div'), p=el('div',cls); v.id='rx';
 function react(msg,e){
   const id=chatWith; closeRx(); if(!id)return;
   const ref=fs.doc(db,...pathOf(id),'reactions',msg+'_'+user.uid), mine=rxAll.find(r=>r.msg===msg&&r.uid===user.uid);
-  (mine?.e===e?fs.deleteDoc(ref):fs.setDoc(ref,{uid:user.uid,msg,e,at:Date.now()})).catch(()=>say('Réaction refusée : ajoute les nouvelles règles Firebase.'));
+  (mine?.e===e?(rxOld.delete(ref.id),fs.deleteDoc(ref)):fs.setDoc(ref,{uid:user.uid,msg,e,at:Date.now()})).catch(()=>say('Réaction refusée : ajoute les nouvelles règles Firebase.'));
 }
 function rxPeople(title,list,msg){
   const p=rxLayer('rxsheet'); p.append(el('b','',title));
@@ -5696,8 +5735,9 @@ function openChat(id){
   $('cflame').textContent = flameTag(id);
   lockPage(); chatStick = true; $('chat').hidden = false; document.documentElement.classList.add('chatting'); fitChat(); markSeen(id);
   startExtras(id);
-  chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(50)), { includeMetadataChanges: true }, snap => {
-    const list = snap.docs.map(d => ({ ...readMsg(d), pending: !!d.metadata?.hasPendingWrites })).reverse(), box = $('msgs'); let day = '';
+  const mine_ = pager = newPager(id), box_ = $('msgs');
+  const draw = snap => {
+    const list = mine_.take(snap).map(d => ({ ...readMsg(d), pending: !!d.metadata?.hasPendingWrites })).sort((a, b) => a.ms - b.ms), box = $('msgs'); let day = '';
     const sig = 's' + list.map(m => m.id + m.ms + m.pending + m.keep + m.expired).join(); if (sig === rxSig) return; rxSig = sig;
     const newest = list.at(-1)?.id, fresh = box.dataset.room === id && box.dataset.last !== newest; box.dataset.room = id; box.dataset.last = newest || '';
     if (fresh) requestAnimationFrame(() => [...box.querySelectorAll('.bubble')].at(-1)?.classList.add('pop'));
@@ -5717,7 +5757,12 @@ function openChat(id){
     markCerts(); paintExtras();
     if (chatStick || mine) { chatStick = true; box.scrollTop = box.scrollHeight; } else box.scrollTop = keepTop;
     markSeen(id); markRead();
-  }, () => { closeChat(); say('Cette conversation n\u2019est plus disponible.'); });
+  };
+  box_.onscroll = () => {
+    if (box_.scrollTop > 120 || pager !== mine_) return;
+    mine_.older(snap => { const fromEnd = box_.scrollHeight - box_.scrollTop; chatStick = false; draw(snap); box_.scrollTop = box_.scrollHeight - fromEnd; });
+  };
+  chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(30)), { includeMetadataChanges: true }, draw, () => { closeChat(); say('Cette conversation n\u2019est plus disponible.'); });
 }
 function closeChat(){ rendormir(); crise.end(); try { vReset(); vPlaying?.pause(); vNodes.clear(); } catch {} const cb = $('cbanner'); cb.textContent = ''; cb.dataset.key = ''; cb.onclick = null; stopExtras(); chatStop?.(); chatStop = null; chatWith = null; $('chat').hidden = true; if (!infoFor && !ginfoFor) document.documentElement.classList.remove('chatting'); $('msgs').textContent = ''; $('text').value = ''; grow(); unlockPage(); renderList(); renderGroups(); }
 $('cback').onclick = closeChat;
