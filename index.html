@@ -3847,7 +3847,9 @@ function noteRecu(id, list){
 function chercheRecu(id, recent){
   if (recent.length < 10 || recuAt(id) || recent.some(m => m.from !== user.uid) || recuCherche.has(id)) return;
   recuCherche.add(id);
-  fs.getDocs(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(200))).then(s => noteRecu(id, s.docs.map(readMsg))).catch(() => recuCherche.delete(id));
+  const done = 'pompesCherche_' + user.uid + '_' + id;
+  try { if (Date.now() - (+localStorage.getItem(done) || 0) < 6048e5) return; } catch {}
+  fs.getDocs(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(50))).then(s => { try { localStorage.setItem(done, Date.now()); } catch {} noteRecu(id, s.docs.map(readMsg)); }).catch(() => recuCherche.delete(id));
 }
 function renderList(){
   const list = $('list'), box = el('div'); listDay = P.iso();
@@ -4425,15 +4427,15 @@ function watchMessages(){
     if (lastMsg.has(id)) continue;
     const v = { msg: null, ready: false, marks: [], restores: [], certs: [], brand: null, stops: [] }; lastMsg.set(id, v);
     const gone = () => { v.stops.forEach(s => s()); lastMsg.delete(id); };
-    v.stops.push(fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(10)), snap => {
-      v.recent = snap.docs.map(readMsg); chercheRecu(id, v.recent); paintNotifs(); purgePhotos(id, v.recent);
+    watchLast(id, v, list => {
+      v.recent = list; chercheRecu(id, v.recent); paintNotifs(); purgePhotos(id, v.recent);
       const m = v.recent[0] || null;
       const fresh = v.ready && m && m.id !== v.msg?.id && m.from !== user.uid;
       v.msg = m; v.ready = true; noteRecu(id, v.recent);
       if (chatWith === id) markSeen(id);
       else if (fresh) banner(id, nameIn(id, m.from), what(m)[1] + (isGroup(id) ? ' dans ' + roomName(id) : ''), friends.get(isGroup(id) ? m.from : id)?.data);
       paintUnread(); paintRooms();
-    }, gone));
+    }, gone);
     growHist(id, v, 'days', 'day', d => d.data(), list => { v.marks = list.sort((a, b) => b.day - a.day); v.marksReady = true; paintRooms(); });
     watchCar(id, v);
     growHist(id, v, 'restores', 'day', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.restores = list; v.restoresReady = true; paintRooms(); });
@@ -4454,6 +4456,22 @@ function growHist(id, v, name, field, map, done){
     try { localStorage.setItem(key, JSON.stringify(c)); } catch {}
     done(Object.values({ ...c.d, ...waiting }));
   }, () => {}));
+}
+// Un message envoyé n'est jamais modifié (règles Firestore) : inutile de relire les 10 derniers à chaque ouverture.
+function watchLast(id, v, done, gone){
+  const key = 'pompesDerniers_' + user.uid + '_' + id;
+  let c; try { c = JSON.parse(localStorage.getItem(key)); } catch {}
+  if (!c || Date.now() - c.t > 6048e5) c = { t: Date.now(), l: [] };
+  const last = c.l[0]?.ms, q = fs.query(messagesOf(id), ...(last ? [fs.where('at', '>=', new Date(last))] : []), fs.orderBy('at', 'desc'), fs.limit(10));
+  const top = (a, b) => [...new Map([...a, ...b].map(m => [m.id, m])).values()].sort((x, y) => y.ms - x.ms).slice(0, 10);
+  v.stops.push(fs.onSnapshot(q, { includeMetadataChanges: true }, snap => {
+    const sure = [], waiting = [];
+    for (const d of snap.docs) (d.metadata?.hasPendingWrites ? waiting : sure).push(readMsg(d));
+    c.l = top(c.l, sure);
+    // le son et l'image ne sont pas recopiés : la liste n'a besoin que de savoir qu'ils existent
+    try { localStorage.setItem(key, JSON.stringify({ t: c.t, l: c.l.map(m => ({ ...m, audio: m.audio ? '1' : '', photo: m.photo ? '1' : '', peaks: [] })) })); } catch {}
+    done(top(c.l, waiting));
+  }, gone));
 }
 function watchCar(id, v){
   growHist(id, v, 'certs', 'ms', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.certs = list.filter(c => !isPun(c.id)); paintRooms(); if (chatWith === id) markCerts(); });
@@ -5606,7 +5624,7 @@ const rxFace=u=>avatar(u===user.uid?profile||{name:'Toi'}:friends.get(u)?.data||
 function stopExtras(){ rxStops.forEach(f=>f()); rxStops=[]; rxReads=new Map(); rxAll=[]; rxSent=0; rxSeen=0; rxSig=''; closeRx(); }
 function startExtras(id){
   rxStops=[fs.onSnapshot(sub(id,'reads'),q=>{ rxReads=new Map(q.docs.map(d=>[d.id,+d.data().at||0])); paintExtras(); },()=>{}),
-    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(150)),q=>{ rxAll=q.docs.map(d=>d.data()); paintExtras(); },()=>{})];
+    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(60)),q=>{ rxAll=q.docs.map(d=>d.data()); paintExtras(); },()=>{})];
 }
 function markRead(){
   const id=chatWith, at=rxSeen; if(!id||document.visibilityState!=='visible'||at<=rxSent)return;
@@ -5678,7 +5696,7 @@ function openChat(id){
   $('cflame').textContent = flameTag(id);
   lockPage(); chatStick = true; $('chat').hidden = false; document.documentElement.classList.add('chatting'); fitChat(); markSeen(id);
   startExtras(id);
-  chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(100)), { includeMetadataChanges: true }, snap => {
+  chatStop = fs.onSnapshot(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(50)), { includeMetadataChanges: true }, snap => {
     const list = snap.docs.map(d => ({ ...readMsg(d), pending: !!d.metadata?.hasPendingWrites })).reverse(), box = $('msgs'); let day = '';
     const sig = 's' + list.map(m => m.id + m.ms + m.pending + m.keep + m.expired).join(); if (sig === rxSig) return; rxSig = sig;
     const newest = list.at(-1)?.id, fresh = box.dataset.room === id && box.dataset.last !== newest; box.dataset.room = id; box.dataset.last = newest || '';
