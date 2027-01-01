@@ -807,6 +807,7 @@ html body dialog.adm .admacc>button.admrow:focus-visible{outline-offset:-3px}
 </style>
 <script>try{if(/[?&]i=[A-Za-z0-9-]{4,24}(&|$)/.test(location.search)&&!localStorage.getItem('pompesCo')){const c=document.documentElement.classList;c.add('invboot');setTimeout(()=>c.remove('invboot'),5000)}}catch{}</script>
 <style>html.invboot body>:not(dialog){visibility:hidden}</style>
+<style>.inv.mine .imsg[hidden]{display:none}html body .inv.mine .imsg textarea{-webkit-user-select:text;user-select:text;touch-action:auto;text-align:left;min-height:112px;overflow-y:auto}.flamecat{margin:8px 4px 0;font:700 20px system-ui}</style>
 </head>
 <body>
 <main id="moi">
@@ -1869,7 +1870,7 @@ $('pop').addEventListener('click', () => { if (Date.now() - popAt > 500) closePo
   const mouse = () => performance.now() - touched > 800;   // ignore la souris simulée après un toucher
   document.addEventListener('mousedown', e => { if (mouse()) start(e.target, e.clientX, e.clientY); });
   addEventListener('mousemove', e => { if (mouse()) move(e.clientX, e.clientY, e); }); addEventListener('mouseup', () => { if (mouse()) end(true); });
-  document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
 }
 
 addEventListener('storage', () => { entries = merge(entries, readLocal()); render(); });
@@ -3625,8 +3626,10 @@ $('tabAmis').onclick = () => show('amis');
       const saved = [acc, out, into].map(el => [el, el.style.cssText]);
       const off = Math.max(0, $('seg').getBoundingClientRect().bottom + 12 - out.getBoundingClientRect().top);   // défilé : la suivante arrive à son début
       acc.style.position = 'relative'; acc.style.minHeight = acc.offsetHeight + 'px';
+      // mesurer AVANT d'afficher la rubrique entrante : placée plus haut dans la page, elle pousserait la sortante vers le bas
+      const top = out.offsetTop, left = out.offsetLeft, width = out.offsetWidth;
       into.hidden = false;
-      Object.assign(into.style, { position: 'absolute', margin: '0', top: out.offsetTop + 'px', left: out.offsetLeft + 'px', width: out.offsetWidth + 'px' });
+      Object.assign(into.style, { position: 'absolute', margin: '0', top: top + 'px', left: left + 'px', width: width + 'px' });
       acc.style.minHeight = Math.max(acc.offsetHeight, out.offsetTop + off + into.offsetHeight) + 'px';
       root.classList.add('paging');
       g = { from, to, s, flat: true, off, w: innerWidth, els: [out, into], saved, p: 0, hist: [] };
@@ -4453,19 +4456,29 @@ $('groupform').onsubmit = once(async () => {
 });
 const setGroup = (g, data) => fs.updateDoc(fs.doc(db, 'groups', g.id), data).catch(() => say('Modification refusée.'));
 
-// Page des flammes : seulement les amis avec une flamme en cours (les groupes restent dans « Groupes »)
+// Page des flammes : amis puis groupes, uniquement les flammes en cours
 function renderFlames(){
-  const box = $('flamelist'); box.textContent = '';
-  const ids = roomIds().filter(id => !isGroup(id));
+  const box = $('flamelist');
+  const ids = roomIds();
   const loaded = id => { const v = lastMsg.get(id); return !!v && v.marksReady && v.restoresReady; };   // jamais de flamme calculée à moitié
   const rooms = ids.filter(loaded).map(id => ({ id, f: flameOf(id) })).filter(r => r.f.count > 0)
     .sort((a, b) => b.f.count - a.f.count || roomName(a.id).localeCompare(roomName(b.id), 'fr'));
-  if (!rooms.length) box.append(el('p', 'hint', user && !ids.every(loaded) ? 'Chargement des flammes\u2026' : 'Aucune flamme active pour le moment.'));
-  for (const { id, f } of rooms) {
-    const row = btn('card flamerow', '', () => openInfo(id)), mid = el('span');
-    mid.append(el('b', '', roomName(id)), el('small', f.risk ? 'warn' : '', f.done ? 'Valid\u00e9e aujourd\u2019hui' : f.risk ? 'Expire \u00e0 minuit !' : ''));
-    row.append(roomFace(id), mid, el('span', 'fire', '\ud83d\udd25'), el('strong', '', String(f.count)));
-    box.append(row);
+  // rien n'est reconstruit si rien n'a changé : pas de clignotement des photos
+  const face = id => { const d = (isGroup(id) ? groupOf(id) : friends.get(id)?.data) || {}; return [(d.photo || '').length, (d.photo || '').slice(-24)]; };
+  const key = JSON.stringify([!!user, ids.every(loaded), rooms.map(r => [r.id, roomName(r.id), face(r.id), r.f.count, r.f.done, r.f.risk])]);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.textContent = '';
+  for (const [title, group, none] of [['Amis', false, 'Aucune flamme active avec tes amis.'], ['Groupes', true, 'Aucune flamme de groupe active.']]) {
+    const list = rooms.filter(r => isGroup(r.id) === group);
+    box.append(el('h3', 'flamecat', title));
+    if (!list.length) box.append(el('p', 'hint', user && !ids.filter(id => isGroup(id) === group).every(loaded) ? 'Chargement des flammes\u2026' : none));
+    for (const { id, f } of list) {
+      const row = btn('card flamerow', '', () => openInfo(id)), mid = el('span');
+      mid.append(el('b', '', roomName(id)), el('small', f.risk ? 'warn' : '', f.done ? 'Valid\u00e9e aujourd\u2019hui' : f.risk ? 'Expire \u00e0 minuit !' : 'Active'));
+      row.append(roomFace(id), mid, el('span', 'fire', '\ud83d\udd25'), el('strong', '', String(f.count)));
+      row.setAttribute('aria-label', roomName(id) + ', ' + f.count + (f.count > 1 ? ' jours de flamme' : ' jour de flamme'));
+      box.append(row);
+    }
   }
 }
 
@@ -5270,7 +5283,7 @@ function invGrab(d){
     if (matchMedia('(prefers-reduced-motion:reduce)').matches || !d.animate) return d.close();
     d.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(110%)' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }).onfinish = () => d.close(); };
   const bar = btn('igrab', '', shut); bar.setAttribute('aria-label', 'Fermer');
-  d.addEventListener('touchstart', e => { y0 = d.scrollTop <= 0 && !e.target.closest('textarea') ? e.touches[0].clientY : null; dy = 0; d.style.transition = 'none'; }, { passive: true });
+  d.addEventListener('touchstart', e => { y0 = d.scrollTop <= 0 && !e.target.closest('textarea') && !d.querySelector('textarea:focus') ? e.touches[0].clientY : null; dy = 0; d.style.transition = 'none'; }, { passive: true });
   d.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy && e.cancelable) e.preventDefault(); d.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; }, { passive: false });
   const drop = () => { if (y0 === null) return; y0 = null; d.style.transition = ''; if (dy > 90) return shut(); dy = 0; d.style.transform = ''; };
   d.addEventListener('touchend', drop); d.addEventListener('touchcancel', drop);
@@ -5295,7 +5308,16 @@ async function invOpen(){
   d.showModal(); d.focus();
   const uref = fs.doc(db, 'users', user.uid), ref = s => fs.doc(db, 'invitePublic', s);
   const create = async () => { const n = newCode(); await fs.setDoc(ref(n), { uid: user.uid, name: profile.name, active: true, opens: 0 }); await fs.setDoc(uref, { inv: n }, { merge: true }); mine = { ...mine, inv: n }; return n; };
-  let shown = '', seq = 0, busy = false;
+  let shown = '', seq = 0, busy = false, composing = false;
+  // clavier ouvert (iPhone) : la feuille remonte au-dessus et reste défilable
+  const vv = window.visualViewport;
+  const lift = () => {
+    const gap = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+    d.style.bottom = gap > 80 ? gap + 8 + 'px' : ''; d.style.maxHeight = gap > 80 ? vv.height - 16 + 'px' : '';
+    if (gap > 80) d.querySelector('textarea:focus')?.closest('.imsg').scrollIntoView({ block: 'start' });
+  };
+  vv?.addEventListener('resize', lift); vv?.addEventListener('scroll', lift);
+  d.addEventListener('close', () => { vv?.removeEventListener('resize', lift); vv?.removeEventListener('scroll', lift); });
   const copyText = async text => {
     try { await navigator.clipboard.writeText(text); return true; } catch {}
     const t = el('textarea'); t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;opacity:0'; d.append(t); t.select(); t.setSelectionRange(0, text.length);
@@ -5343,18 +5365,25 @@ async function invOpen(){
       const live = el('span', 'isr'); live.setAttribute('role', 'status');
       copyB.addEventListener('pointerdown', () => copyB.classList.add('press'));
       for (const t of ['pointerup', 'pointercancel', 'pointerleave']) copyB.addEventListener(t, () => copyB.classList.remove('press'));
-      link.append(el('span', 'istate', 'Actif'), qr, el('p', 'iscan', 'Scanne pour me rejoindre'), el('p', 'ilink', url.replace(/^https?:\/\//, '')), copyB, live);
+      link.append(el('span', 'istate', 'Actif'), qr, el('p', 'iscan', 'Scanne pour me rejoindre'));
 
       // ── invitation ──
-      const msg = el('textarea'); msg.rows = 3; msg.maxLength = 500; msg.setAttribute('aria-label', 'Message d’invitation');
-      try { msg.value = localStorage.getItem('invMsg') || ''; } catch {}
-      msg.value ||= 'Rejoins-moi sur Challenge pompes 2027 ! On pourra se retrouver et se lancer des défis 🔥'; msg.oninput = () => { try { localStorage.setItem('invMsg', msg.value); } catch {} };
-      const share = btn('main', 'Partager l’invitation', () => {
-        if (navigator.share) return navigator.share({ text: msg.value, url }).catch(() => {});
-        copyText(msg.value + ' ' + url).then(ok => ok ? tell('Invitation copiée ✓') : prompt('Copie ce lien :', url));
+      const msg = el('textarea'); msg.rows = 4; msg.maxLength = 500; msg.setAttribute('aria-label', 'Message d’invitation');
+      const KEY = 'invMsg';
+      let kept = null; try { kept = localStorage.getItem(KEY); } catch {}
+      // un message vidé volontairement reste vide : jamais de retour silencieux au texte proposé
+      msg.value = kept ?? d.draft ?? 'Rejoins-moi sur l’application ! On pourra se retrouver et faire des défis ensemble 🔥';
+      msg.oninput = () => { d.draft = msg.value; try { localStorage.setItem(KEY, msg.value); } catch {} };
+      const full = () => msg.value.trim() ? msg.value + '\n' + url : url;
+      const copyAll = () => copyText(full()).then(ok => ok ? tell('Message et lien copiés ✓') : prompt('Copie ce message :', full()));
+      const share = btn('main', 'Partager', () => {
+        if (!navigator.share) return copyAll();
+        navigator.share(msg.value.trim() ? { text: msg.value, url } : { url }).catch(e => { if (e.name !== 'AbortError') copyAll(); });
       });
-
-      const copyM = btn('soft', 'Copier le message', () => copyText(msg.value + '\n' + url).then(ok => ok ? tell('Message et lien copiés ✓') : prompt('Copie ce message :', msg.value + ' ' + url)));
+      const copyM = btn('soft', 'Copier le message', copyAll);
+      const composer = el('div', 'icard imsg'); composer.hidden = !composing;
+      composer.append(el('label', '', 'Ton message'), msg, el('p', 'ilink', url.replace(/^https?:\/\//, '')), share, copyM);
+      const openB = btn('main', 'Partager le lien', () => { composing = true; composer.hidden = false; composer.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 
       // ── suivi ──
       const stats = el('div', 'istats'), who = el('div', 'iwho'); who.hidden = true;
@@ -5369,8 +5398,7 @@ async function invOpen(){
       // action sensible : texte rouge, toujours confirmée
       const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer ton lien ?', 'Bloquer le lien', () => setActive(false, 'Blocage impossible. Réessaie.')));
 
-      const note_ = el('div', 'icard imsg'); note_.append(el('label', '', 'Ton message'), msg);
-      box.append(note_, share, copyM, link, stats, who, stop, status);
+      box.append(openB, copyB, live, composer, link, stats, who, stop, status);
     } catch (e) {
       if (me !== seq) return;
       console.error(e); box.textContent = ''; box.append(el('p', 'hint', 'Chargement impossible. Vérifie ta connexion et les règles Firebase.'), btn('soft', 'Réessayer', () => paint()));
