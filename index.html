@@ -8247,9 +8247,9 @@ function repCounter(){
   const joint = (a, b, c) => angle(a.map((v, i) => v - b[i]), c.map((v, i) => v - b[i]));
   const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const newSide = () => ({ wr: null, since: null, sh: [], h: null, top: null, arm: 0, q: 0 });
-  let side, rep, knee, known, up, reach, angs, rest, bad, seen = -1e9, calm, said = { text: '', until: 0 }, unknownSince;
+  let side, rep, knee, known, up, reach, angs, rest, bad, seen = -1e9, calm, said = { text: '', until: 0 };
   const say = (text, ms) => { said = { text, until: ms + 2500 }; s.why = text; };
-  const forget = () => { knee = []; known = 'unseen'; up = null; reach = 0; unknownSince = null; };
+  const forget = () => { knee = []; known = 'unseen'; up = null; reach = 0; };
   const drop = () => { s.phase = 'wait'; rep = null; rest = null; calm = []; side.forEach(a => a.top = null); if (!s.count) s.startAt = null; };
   const reset = () => { side = [newSide(), newSide()]; angs = []; bad = 0; drop(); };
   reset(); forget();
@@ -8327,11 +8327,12 @@ function repCounter(){
     if (a.length < min) return 'unseen';
     const h = median(a.map(x => x.h)), f = a.map(x => x.flex).filter(x => x != null), flex = f.length >= min ? median(f) : null;
     if (line) {
-      if (h < .02 || (h < .07 && !(flex > 158)) || median(a.map(x => x.feet)) > .12 || (flex !== null && flex < 130 && h < .12)) return 'knees';
+      if (h < .02 || (h < .07 && !(flex > 158)) || median(a.map(x => x.feet)) > .12 || (flex !== null && flex < 148 && h < .13)) return 'knees';
       return h > .1 && (flex === null || flex > 138) ? 'ok' : 'unseen';
     }
     // sans les chevilles, la mesure est moins sûre : seuils plus écartés, le doute reste « invisible »
-    if (h < 0 || (a.filter(x => x.low).length > a.length * .6 && h < .2)) return 'knees';
+    // un genou posé se mesure entre 0 et 0,13 longueur de bras ; en planche il est vers 0,4
+    if (h < 0 || (h < .13 && a.filter(x => x.h < .15).length > a.length * .75) || (a.filter(x => x.low).length > a.length * .6 && h < .2)) return 'knees';
     return h > .2 ? 'ok' : 'unseen';
   };
 
@@ -8392,16 +8393,16 @@ function repCounter(){
     }
     // jamais en bas du mouvement : le corps entier y frôle le sol, même jambes tendues
     const k = lm && !bad && (d == null || d < .14) ? kneeSample(lm, world, aspect, atTop) : null;
-    knee.push({ ms, k }); while (knee.length && ms - knee[0].ms > 1200) knee.shift();
-    if (rep) rep.knee.push(k);
-    else {
+    knee.push({ ms, k }); while (knee.length && ms - knee[0].ms > 2000) knee.shift();
+    if (rep) {
+      rep.knee.push(k);
+      // les mesures des répétitions précédentes comptent : un passage sur les genoux en cours de série est vu
+      if (judge(knee.map(x => x.k)) === 'knees' || judge(knee.slice(-12).map(x => x.k), 10) === 'knees') { known = 'knees'; rep.start = 'knees'; }
+    } else {
       const now = judge(knee.map(x => x.k)), fresh = judge(knee.slice(-8).map(x => x.k), 5);
-      if (now === 'knees') { known = 'knees'; unknownSince = null; }
+      if (now === 'knees') { known = 'knees'; }
       else if (now === 'ok') { if (known === 'knees') said.until = 0; known = 'ok'; }
       if (known === 'knees' && fresh === 'ok') { knee = knee.slice(-8); said.until = 0; known = 'ok'; }   // jambes retendues : reprise immédiate
-      // jambes redevenues invisibles : au bout de 4 s sans aucun genou posé, l'ancien verdict ne vaut plus
-      if (known === 'knees' && now !== 'knees' && atTop) { if (ms - (unknownSince ??= ms) > 4000) { known = 'unseen'; knee = []; } }
-      else if (now === 'knees') unknownSince = null;
     }
     const refused = r => r.start === 'knees' || judge(r.knee, 8) === 'knees';
     const down = rep ? rep.start === 'knees' : known === 'knees';
@@ -8450,11 +8451,13 @@ function repCounter(){
     // Enchaînement sans tendre complètement les bras : quasi remonté puis nouvelle descente (ou pause en haut).
     let again = false;
     if (rep.deep) {
+      // la remontée ne se mesure qu'après le point le plus bas, jamais pendant la descente
+      if (d >= rep.max) { rep.floor = rep.peak = undefined; rep.high = null; }
       if (d < (rep.floor ?? 1)) rep.floor = d;
-      if (d <= .28 && ang != null) rep.peak = Math.max(rep.peak || 0, ang);
-      const up2 = rep.seenElbow ? rep.peak >= 105 : rep.floor <= R.back;
+      if (d <= .42 && ang != null) rep.peak = Math.max(rep.peak || 0, ang);
+      const up2 = rep.seenElbow ? rep.peak >= 95 : rep.floor <= R.back;
       if (d <= R.back && up2) rep.high ??= ms; else rep.high = null;
-      again = up2 && ((rep.floor <= .28 && rep.max - rep.floor >= .18 && d >= rep.floor + .08) || (rep.high != null && ms - rep.high >= 500));
+      again = up2 && ((rep.floor <= Math.min(.4, rep.max * .68) && rep.max - rep.floor >= .18 && d >= rep.floor + .08) || (rep.high != null && ms - rep.high >= 500));
     }
     if (rep.deep && (back || again)) {
       const r = rep; rep = null; s.phase = 'up';
