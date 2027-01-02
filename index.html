@@ -876,6 +876,8 @@ html body #vsafe button.vd::before{content:'';flex:none;width:20px;height:20px;b
 @keyframes savein{from{opacity:0;transform:translateY(-8px)}}
 
 html body #reps:placeholder-shown{font:400 16px system-ui}
+html body #view details.phist{margin:0}
+html body #view #vmanage>summary{margin:0}
 </style>
 <body>
 <main id="moi">
@@ -1066,9 +1068,9 @@ html body #certme:active{transform:scale(.97)}
   <div id="vactions"><button type="button" id="vmsg">Message</button></div>
   <button type="button" id="vpet" hidden><canvas id="vpetpic" aria-hidden="true"></canvas><span><small>SON COMPAGNON</small><b id="vpetname"></b></span><i>3D ›</i></button>
   <div class="vduo"><div><span>Pompes au total</span><b id="vtotal">0</b></div><div class="ok"><span>Dont certifiées</span><b id="vcert">—</b></div></div>
+  <div id="vhist"></div>
   <section class="card" id="vlevel" aria-label="Progression du compagnon commun"></section>
   <div><div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div><div class="grid" id="vdays"></div></div>
-  <div id="vhist"></div>
   <details id="vmanage"><summary>Gérer cette amitié</summary><div id="vsafe"></div></details>
 </div>
 </main>
@@ -4057,26 +4059,41 @@ setInterval(newDay, 30000); document.addEventListener('visibilitychange', newDay
 
 let listY = 0;
 const glisse = (n, x) => { if (!calm()) n.animate?.([{ transform: `translateX(${x}px)`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.32,.72,0,1)' }); };
-function openFriend(id){ if (!$('home').hidden) listY = scrollY; glisse($('view'), 36); opened = id; $('vmanage').open = false; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
+let retour = null;   // d'où le profil a été ouvert (discussion ou groupe)
+function openFriend(id){ retour = null; if (!$('home').hidden) listY = scrollY; glisse($('view'), 36); opened = id; $('vmanage').open = false; $('home').hidden = true; $('view').hidden = false; renderFriend(); scrollTo(0, 0); }
 function closeFriend(){ opened = null; closeFriendPet(); $('home').hidden = false; $('view').hidden = true; }
-$('back').onclick = () => { closeFriend(); scrollTo(0, listY); glisse($('home'), -24); };
+$('back').onclick = () => { const r = retour; retour = null; closeFriend(); scrollTo(0, listY); if (r) r(); else glisse($('home'), -24); };
 {
   const page = $('view'); let g = null;
   const fin = () => { g = null; page.style.transform = ''; };
+  // glisser vers la droite, depuis n'importe où (dans Safari, le bord reste au geste du navigateur)
   page.addEventListener('touchstart', e => {
+    if (g?.out) return;
     fin();
-    const t = e.touches[0];
-    if (e.touches.length === 1 && t.clientX <= 32 && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) g = { x: t.clientX, y: t.clientY, dx: 0 };
+    const t = e.touches[0], app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (e.touches.length === 1 && (app || t.clientX > 32)) g = { x: t.clientX, y: t.clientY, dx: 0, t: e.timeStamp };
   }, { passive: true });
   page.addEventListener('touchmove', e => {
-    if (!g) return;
-    const t = e.touches[0], dx = t.clientX - g.x;
-    if (!g.dx && Math.abs(t.clientY - g.y) > Math.abs(dx)) return fin();
+    if (!g || g.out) return;
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.on) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (dx < Math.abs(dy) * 1.2) return fin();
+      g.on = true;
+    }
     if (e.cancelable) e.preventDefault();
+    e.stopPropagation();
     g.dx = Math.max(0, dx); page.style.transform = `translateX(${g.dx}px)`;
   }, { passive: false });
-  page.addEventListener('touchend', () => { const ok = g && g.dx > 90; fin(); if (ok) $('back').click(); });
-  page.addEventListener('touchcancel', fin);
+  page.addEventListener('touchend', e => {
+    if (!g || g.out) return;
+    if (!(g.dx > 90 || (g.dx > 40 && e.timeStamp - g.t < 250))) { if (g.dx) glisse(page, g.dx); return fin(); }
+    g.out = true;
+    const go = () => { fin(); a?.cancel(); $('back').click(); };
+    const a = calm() ? null : page.animate?.([{ transform: `translateX(${g.dx}px)` }, { transform: `translateX(${innerWidth}px)`, opacity: .4 }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+    if (a) a.onfinish = go; else go();
+  });
+  page.addEventListener('touchcancel', () => { if (!g?.out) fin(); });
 }
 // Historique des pompes certifiées d’une discussion, depuis le début (toutes saisons)
 const histShown = new Set();
@@ -4735,7 +4752,7 @@ function renderGroupPage(){
     if (u === g.owner) li.append(el('span', 'gadmin', 'Admin'));
     else if (boss) { const out = btn('gout', '', () => askKick(id, u)); out.setAttribute('aria-label', 'Retirer ' + memberName(g, u)); out.append(el('i')); li.append(out); }
     if (u !== user.uid && friends.get(u)?.data) {
-      const voir = () => { closeGroup(true); closeChat(); show('amis', true); openFriend(u); };
+      const voir = () => { const c = chatWith; closeGroup(true); closeChat(); show('amis', true); openFriend(u); retour = () => { if (c) openChat(c); openGroup(id); }; };
       li.classList.add('gami'); li.tabIndex = 0; li.setAttribute('role', 'button');
       li.onclick = e => { if (!e.target.closest('.gout')) voir(); };
       li.onkeydown = e => { if (e.key === 'Enter' && e.target === li) voir(); };
@@ -5940,7 +5957,7 @@ function openChat(id){
   setTimeout(() => { if (chatWith === id) { document.getElementById('cbanner').dataset.key = ''; fireBanner(id); markCerts(); } }, 0);
   closeChat(); chatWith = id;
   $('cwho').textContent = ''; $('cwho').append(roomFace(id), el('b', '', roomName(id)));
-  $('cwho').onclick = isGroup(id) ? () => openGroup(id) : () => { closeChat(); show('amis', true); openFriend(id); };
+  $('cwho').onclick = isGroup(id) ? () => openGroup(id) : () => { closeChat(); show('amis', true); openFriend(id); retour = () => openChat(id); };
   $('cwho').setAttribute('role', 'button'); $('cwho').tabIndex = 0; $('cwho').setAttribute('aria-label', (isGroup(id) ? 'Informations du groupe ' : 'Profil de ') + roomName(id));
   $('cwho').onkeydown = e => { if (e.key === 'Enter') $('cwho').click(); };
   $('cflame').textContent = flameTag(id);
