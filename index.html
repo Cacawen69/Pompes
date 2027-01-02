@@ -7765,254 +7765,229 @@ window.__auto = { unlockAt, collective, progression };
 // ───── Pompes certifiées : la caméra analyse sur l'appareil, aucune image n'est gardée ni envoyée ─────
 const POSE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
-// Compteur : on mesure la descente des épaules vers les mains, confirmée par la flexion des coudes.
-// Tout est un rapport à la position haute de la personne : la distance au téléphone et la morphologie ne comptent pas.
-// Les genoux sont jugés au début de chaque répétition et ce verdict reste valable même s'ils disparaissent ensuite.
-// Une incertitude (point perdu, jambes cachées) ne refuse jamais une pompe ; seuls des genoux clairement posés la refusent.
+// Compteur : une pompe = position haute en appui, vraie descente des épaules et flexion des coudes, puis remontée complète.
+// Tout est rapporté à la position haute de la personne : la distance au téléphone et la morphologie ne comptent pas.
+// Genoux : jugés sur plusieurs images ; une répétition commencée sur les genoux reste refusée jusqu'au bout.
+// Un genou invisible ne prouve rien et ne refuse jamais une pompe.
 function repCounter(){
+  const R = {
+    top: 145,        // coude « tendu » (degrés) pour la position haute et la remontée
+    low: .27, bend: 115,    // bas : épaules descendues d'au moins 27 % ET coude à 115° au plus…
+    deep: .32, soft: 130,   // … ou épaules descendues de 32 % et coude à 130° au plus (de face, les coudes paraissent plus tendus)
+    blind: .42,             // coudes invisibles : épaules descendues de 42 %
+    back: .17,       // remontée : il reste au plus 17 % de descente
+  };
   const s = { go: true, legs: 'unseen', unseen: '', count: 0, knees: false, phase: 'wait', ok: false, why: '', issue: '', ready: false, t: -1e9, startAt: null };
-  const vis3 = [[11, 13, 15, 23, 25, 27], [12, 14, 16, 24, 26, 28]];
-  const deg = (a, b, c) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]); return Math.acos(Math.max(-1, Math.min(1, u.reduce((t, v, i) => t + v * w[i], 0) / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180 / Math.PI; };
+  const ARM = [[11, 13, 15], [12, 14, 16]], LEG = [[23, 25, 27], [24, 26, 28]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a.reduce((t, v, i) => t + v * b[i], 0);
+  const len = a => Math.hypot(...a), unit = a => a.map(v => v / (len(a) || 1));
+  const angle = (u, w) => Math.acos(Math.max(-1, Math.min(1, dot(u, w) / (len(u) * len(w) || 1)))) * 180 / Math.PI;
+  const joint = (a, b, c) => angle(a.map((v, i) => v - b[i]), c.map((v, i) => v - b[i]));
   const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
-  const newSide = () => ({ wr: null, since: null, sh: [], h: null, top: null, arm: 0, seen: -1e9 });
-  let side = [newSide(), newSide()], rep = null, topAng = null, angs = [], ready = 0, floor = 0, bad = 0, seen = -1e9, still = [], knee = [], known = 'unseen', clear = 0, quiet = null, up = null, khs = [], said = { text: '', until: 0 };
-  // genoux : ce qu'on sait de la position, oublié seulement quand la personne quitte la position
-  const forget = () => { khs = []; knee = []; known = 'unseen'; quiet = null; up = null; };
+  const newSide = () => ({ wr: null, since: null, sh: [], h: null, top: null, arm: 0, q: 0 });
+  let side, rep, knee, known, up, reach, angs, rest, bad, seen = -1e9, calm, said = { text: '', until: 0 }, unknownSince;
   const say = (text, ms) => { said = { text, until: ms + 2500 }; s.why = text; };
-  const wipe = () => { s.phase = 'wait'; rep = null; topAng = null; ready = 0; floor = 0; still = []; side.forEach(a => a.top = null); };
+  const forget = () => { knee = []; known = 'unseen'; up = null; reach = 0; unknownSince = null; };
+  const drop = () => { s.phase = 'wait'; rep = null; rest = null; calm = []; side.forEach(a => a.top = null); if (!s.count) s.startAt = null; };
+  const reset = () => { side = [newSide(), newSide()]; angs = []; bad = 0; drop(); };
+  reset(); forget();
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
 
-  // Posture : on ne refuse que ce qui est nettement « debout » (buste ET jambes verticaux). Un doute ne bloque jamais.
-  const upright = (lm, aspect) => {
-    const see = i => (lm[i]?.visibility ?? 0) > .6;
-    const mid = ids => { const v = ids.filter(see); return v.length ? [v.reduce((t, i) => t + lm[i].x * aspect, 0) / v.length, v.reduce((t, i) => t + lm[i].y, 0) / v.length] : null; };
-    const sh = mid([11, 12]), hip = mid([23, 24]), low = mid([27, 28]) || mid([25, 26]);
-    // Debout même jambes hors champ : buste vertical et mains à hauteur de hanches (en pompe, les mains sont bien plus bas).
-    const wr = mid([15, 16]);
-    if (sh && hip && wr && hip[1] - sh[1] > Math.abs(hip[0] - sh[0]) * 2.4 && see(11) && see(12) && hip[1] - sh[1] > Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y) * 1.1 && wr[1] - hip[1] < (hip[1] - sh[1]) * .35) return true;
-    if (!sh || !hip || !low) return false;
-    const steep = (a, b) => b[1] - a[1] > Math.abs(b[0] - a[0]) * 2.4;          // plus de ~67° et vers le bas
-    const sw = see(11) && see(12) ? Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y) : 0;
-    return steep(sh, hip) && steep(hip, low) && hip[1] - sh[1] > sw * 1.1 && low[1] - hip[1] > sw * .8;
+  // Debout, assis droit, penché mains sur les cuisses : tout ce qui n'est pas un appui de pompe.
+  const notSupport = (lm, world, aspect) => {
+    const v = i => lm[i]?.visibility ?? 0;
+    const mid = (ids, min) => { const a = ids.filter(i => v(i) > min); return a.length ? [a.reduce((t, i) => t + lm[i].x * aspect, 0) / a.length, a.reduce((t, i) => t + lm[i].y, 0) / a.length] : null; };
+    const width = v(11) > .5 && v(12) > .5 ? Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y) : 0;
+    const sh = mid([11, 12], .5), hip = mid([23, 24], .5), wr = mid([15, 16], .5), low = mid([27, 28], .6) || mid([25, 26], .6);
+    const steep = (a, b) => b[1] - a[1] > Math.abs(b[0] - a[0]) * 2.4;
+    if (sh && hip && steep(sh, hip) && hip[1] - sh[1] > width * 1.1) {
+      if (low && steep(hip, low) && low[1] - hip[1] > width * .8) return true;
+      if (wr && wr[1] - hip[1] < (hip[1] - sh[1]) * .9) return true;
+    }
+    // Très près du téléphone, hanches hors champ : le modèle estime quand même leur place.
+    if (!hip && sh && width && lm[23] && lm[24]) {
+      const dy = (lm[23].y + lm[24].y) / 2 - sh[1], dx = (lm[23].x + lm[24].x) / 2 * aspect - sh[0];
+      if (dy > Math.abs(dx) * 2.4 && dy > width * 1.3) return true;
+    }
+    if (!world) return false;
+    // En 3D : en appui, le buste est couché par rapport aux bras. Debout bras le long du corps, il leur est parallèle.
+    const P = i => [world[i].x, world[i].y, world[i].z], avg = ids => [0, 1, 2].map(j => ids.reduce((t, i) => t + P(i)[j], 0) / ids.length);
+    const torso = sub(avg([23, 24]), avg([11, 12])), tilt = angle(torso, [0, 1, 0]);   // 0° = buste vertical dans l'image
+    if (v(15) > .5 && v(16) > .5 && tilt < 45 && angle(torso, sub(avg([15, 16]), avg([11, 12]))) < 30) return true;
+    // Cuisses à la verticale sous les hanches alors que le buste est relevé : debout ou penché, pas en appui.
+    const thighs = LEG.filter(([h, k]) => v(h) > .5 && v(k) > .65).map(([h, k]) => angle(sub(P(k), P(h)), [0, 1, 0]));
+    return thighs.length > 0 && Math.max(...thighs) < 22 && tilt < 60;
   };
 
-  // Genoux : une image ne dit « posé » ou « levé » que sur une preuve nette, sinon « invisible ».
-  // De profil : un genou posé est sur la ligne du sol (poignet → cheville). De face : un genou posé est au niveau des mains,
-  // et sa hauteur en 3D (mesurée le long du bras tendu) est proche de zéro ; en planche il est nettement au-dessus.
-  const kneeFrame = (lm, world, aspect, extended, sure = .6) => {
-    const v = i => lm[i]?.visibility ?? 0, pt = i => [lm[i].x * aspect, lm[i].y];
-    const [sh, , wr, hip, kn, an] = vis3.map(l => ({ l, v: v(l[4]) + v(l[5]) * .3 })).sort((a, b) => b.v - a.v)[0].l;
-    if (v(kn) < sure || v(sh) < .4) return 'unseen';
-    // Jambes tendues en 3D (hanche, genou, cheville alignés) : jamais « à genoux », quel que soit l'angle de la caméra.
-    // Décision sur la médiane de près d'une seconde d'images : hauteur du genou au-dessus des mains et flexion de la jambe.
-    // « À genoux » exige les deux : genou bas ET jambe pliée. Sinon la pompe compte.
-    const P3 = i => [world[i].x, world[i].y, world[i].z];
-    const flex = world && v(hip) > .2 && v(an) > .5 ? deg(P3(hip), P3(kn), P3(an)) : null;
-    if (flex !== null && flex < 135 && v(hip) > .5 && v(an) > .5) return 'knees';
-    // De face : un genou plus loin que les mains paraît plus haut qu'elles, surtout s'il est levé.
-    // S'il se voit au niveau des mains ou plus bas (jambes repliées sous le corps), il est posé.
-    const facing = world && Math.abs(world[11].x - world[12].x) > Math.abs(world[11].z - world[12].z) * 2;
-    if (extended && facing && v(wr) > .5 && !(flex > 158)) {
-      const tall = lm[wr].y - lm[sh].y;
-      const above = (lm[wr].y - lm[kn].y) / tall;          // hauteur du genou au-dessus des mains, à l'image
-      const width = Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y);
-      // mains posées en avant : le genou paraît un peu plus haut qu'elles, mais nettement sous la hanche
-      const folded = v(hip) > .5 && (lm[kn].y - lm[hip].y) > width * .6;
-      if (tall > .05 && (above < .05 || (above < .35 && folded))) return 'knees';
+  // Genoux : on mesure à chaque image, on ne juge que sur la médiane de plusieurs images.
+  const kneeSample = (lm, world, aspect, atTop) => {
+    if (!world || !up) return null;
+    const v = i => lm[i]?.visibility ?? 0, P = i => [world[i].x, world[i].y, world[i].z];
+    // Milieu des deux côtés quand on les voit : le décalage gauche-droite s'annule et le bruit diminue.
+    const need = known === 'knees' ? .3 : .42;
+    const mid = (ids, min) => { const a = ids.filter(i => v(i) > min); return a.length ? { at: [0, 1, 2].map(j => a.reduce((t, i) => t + P(i)[j], 0) / a.length), lm: a } : null; };
+    const knees = mid([25, 26], need), ankles = mid([27, 28], .35), hips = mid([23, 24], .45);
+    if (!knees) return null;
+    const hands = [15, 16].filter(i => v(i) > .5); if (!hands.length || reach < .2) return null;
+    const W = mid([15, 16], .5).at, K = sub(knees.at, W), kn = knees.lm[0];
+    const flex = hips && ankles ? joint(hips.at, knees.at, ankles.at) : null;
+    // « Sol » = droite mains → cheville : elle corrige à elle seule l'inclinaison du téléphone.
+    if (ankles) {
+      const A = sub(ankles.at, W), d = unit(A), across = unit(sub(up, d.map(x => x * dot(up, d))));
+      if (len(A) > reach * 1.2) return { line: true, h: dot(K, across) / reach,   // hauteur du genou au-dessus du sol, en longueurs de bras
+        feet: dot(sub(ankles.at, knees.at), up) / reach, flex };             // pied plus haut que le genou : impossible jambes tendues
     }
-    if (world && up && v(wr) > .5) {
-      if (!extended) return 'unseen';
-      khs.push([P3(kn).reduce((t, x, j) => t + (x - world[wr][['x', 'y', 'z'][j]]) * up.dir[j], 0) / up.size, flex]);
-      if (khs.length > 12) khs.shift();
-      if (khs.length >= 6) {
-        const f = khs.map(x => x[1]).filter(x => x !== null);
-        return (f.length >= 6 && median(f) < 135) || median(khs.map(x => x[0])) < .12 && (!f.length || median(f) < 158) ? 'knees'
-          : facing && !f.length && median(khs.map(x => x[0])) < .28 ? 'unseen' : 'ok';   // de face, sans les chevilles, un doute n'est pas un « levé »
-      }
+    // Sans les chevilles : hauteur le long de la verticale des bras, qui n'est juste qu'en position haute.
+    if (!atTop) return null;
+    // Indice à l'image, de face : un genou au niveau des mains ou plus bas est posé.
+    const facing = Math.abs(world[11].x - world[12].x) > Math.abs(world[11].z - world[12].z) * 2;
+    let low = false;
+    if (facing && v(11) > .5 && v(12) > .5 && v(15) > .5 && v(16) > .5) {
+      const wy = (lm[15].y + lm[16].y) / 2, tall = wy - (lm[11].y + lm[12].y) / 2;
+      low = tall > .05 && (wy - lm[kn].y) / tall < .05;
     }
-    if (flex > 158) return 'ok';
-    const W = pt(wr), K = pt(kn), S = pt(sh), torso = v(hip) > .4 ? Math.hypot(S[0] - pt(hip)[0], S[1] - pt(hip)[1]) : 0;
-    if (v(an) > .5 && v(wr) > .5 && torso > .03) {            // vue de côté : la plus fiable
-      const A = pt(an), span = A[0] - W[0], x = (K[0] - W[0]) / span;
-      if (Math.abs(span) > torso * 1.2 && x > .15 && x < 1.15) {
-        const lift = (W[1] + (A[1] - W[1]) * x - K[1]) / torso;
-        return lift < .065 ? 'knees' : lift > .2 ? 'ok' : 'unseen';
-      }
-    }
-    // Les hauteurs ne se jugent que bras tendus : en bas d'une vraie pompe, le genou descend lui aussi.
-    if (!extended) return 'unseen';
-    // Jambes vues de côté, chevilles hors champ : la hauteur du genou en 3D reste fiable.
-    if (world && up && v(wr) > .5) {
-      const along = i => ['x', 'y', 'z'].reduce((t, c, j) => t + (world[i][c] - world[wr][c]) * up.dir[j], 0) / up.size;
-      if (Math.abs(world[kn].x - world[wr].x) >= Math.abs(world[kn].z - world[wr].z) * .9) {
-        const h = along(kn); return h < .14 ? 'knees' : h > .28 ? 'ok' : 'unseen';
-      }
-    }
-    // Vue de face uniquement : les genoux doivent être nettement plus loin de la caméra que les mains.
-    // Dans les autres cas la perspective fausse les hauteurs : on ne conclut rien.
-    if (!world || world[kn].z - world[wr].z < .4) return 'unseen';
-    let low = null, high = null;
-    const hands = [[15, 11], [16, 12]].filter(([w, s]) => v(w) > .5 && v(s) > .4);
-    if (!hands.length) return 'unseen';
-    const mean = (f) => hands.reduce((t, x) => t + f(x), 0) / hands.length;
-    const Wy = mean(([w]) => lm[w].y), tall = Wy - mean(([, s]) => lm[s].y);
-    if (tall > .02) { const r = (Wy - lm[kn].y) / tall; low = r < .2; high = r > .3; }
-    let h = null;
-    if (world && up) {
-      const P = i => [world[i].x, world[i].y, world[i].z], W3 = [0, 1, 2].map(j => mean(([w]) => P(w)[j]));
-      const along = q => q.reduce((t, x, j) => t + (x - W3[j]) * up.dir[j], 0);
-      h = along(P(kn)) / up.size;
-    }
-    if (h !== null && ((low && h < .2) || (h < .06 && tall > .02 && !high))) return 'knees';
-    return high && h !== null && h > .28 ? 'ok' : 'unseen';
+    return { line: false, h: dot(K, up) / reach, low, flex };
   };
-  // verdict d'une fenêtre d'images : il faut plusieurs preuves concordantes
-  const judge = (a, min = 4) => {
-    const k = a.filter(x => x === 'knees').length, ok = a.filter(x => x === 'ok').length;
-    return k >= min && k > ok * 1.5 && k >= a.length * .35 ? 'knees' : ok >= min && ok > k * 1.5 ? 'ok' : 'unseen';
-  };
-  // la classification est figée au début de la répétition ; des genoux cachés ensuite ne l'effacent pas
-  const refused = r => {
-    if (r.start === 'knees') { const a = r.knee.filter(x => x === 'ok').length, b = r.knee.filter(x => x === 'knees').length; return !(a >= 4 && a > b); }
-    if (r.start === 'unseen') return judge(r.knee, 5) === 'knees';
-    const k = r.knee.filter(x => x === 'knees').length, ok = r.knee.filter(x => x === 'ok').length;
-    return k >= 10 && k > ok * 2;            // genoux posés franchement en cours de route
-  };
-
-  const finish = (ms, d) => {
-    const r = rep; rep = null; s.phase = 'up';
-    if (r.low && ms - r.t0 > 250 && ms - s.t > 350) {
-      if (refused(r)) { say(r.knee.includes('knees') || knee.some(x => x.k === 'knees') ? 'Pompe refusée : genoux au sol.' : 'Genoux posés à la dernière vue : tends les jambes et reste en haut 2 s.', ms); if (!s.count) s.startAt = null; }
-      else {
-        s.count++; s.t = ms; said.until = 0; s.why = '';
-        if (r.start === 'unseen' && judge(r.knee) === 'unseen') say('Comptée. Genoux non visibles à la caméra.', ms);
-      }
-    } else {
-      if (!r.low && r.max > .13) say('Descends un peu plus bas.', ms);
-      if (!s.count) s.startAt = null;
+  // verdict d'une série de mesures : la médiane écarte les images aberrantes
+  const judge = (samples, min = 6) => {
+    const all = samples.filter(Boolean), lined = all.filter(x => x.line), line = lined.length >= min;
+    const a = line ? lined : all.filter(x => !x.line);
+    if (a.length < min) return 'unseen';
+    const h = median(a.map(x => x.h)), f = a.map(x => x.flex).filter(x => x != null), flex = f.length >= min ? median(f) : null;
+    if (line) {
+      if (h < .02 || (h < .07 && !(flex > 158)) || median(a.map(x => x.feet)) > .12 || (flex !== null && flex < 130 && h < .12)) return 'knees';
+      return h > .1 && (flex === null || flex > 138) ? 'ok' : 'unseen';
     }
-    floor = d;   // il faut redescendre depuis ici pour commencer la suivante
-    // la position haute suivante peut être un peu moins tendue que la précédente
-    side.forEach(a => { if (a.top != null && a.h != null) a.top = Math.max(a.h, a.top * .94); });
+    // sans les chevilles, la mesure est moins sûre : seuils plus écartés, le doute reste « invisible »
+    if (h < 0 || (a.filter(x => x.low).length > a.length * .6 && h < .2)) return 'knees';
+    return h > .2 ? 'ok' : 'unseen';
   };
 
   s.push = (lm, ms, aspect = .75, world = null) => {
     s.issue = ''; s.ready = false; s.knees = false; s.unseen = '';
+    if (ms - seen > 1500) { reset(); forget(); }
     const v = i => lm?.[i]?.visibility ?? 0, pt = i => [lm[i].x * aspect, lm[i].y];
-    if (ms - seen > 1500) { wipe(); forget(); side = [newSide(), newSide()]; angs = []; }
+    const P = i => [world[i].x, world[i].y, world[i].z];
     let usable = 0; const elbows = [];
     side.forEach((a, n) => {
-      const [sh, el, wr] = vis3[n];
+      const [sh, el, wr] = ARM[n];
       a.h = null;
       if (!lm) return;
       // Les mains sont des appuis : on garde leur place quand le poignet est perdu un instant.
       if (v(wr) > .5) {
         const p = pt(wr), far = a.wr ? Math.hypot(p[0] - a.wr[0], p[1] - a.wr[1]) : 0;
-        if (!a.wr) { a.wr = p; a.since = null; }
+        if (!a.wr) a.wr = p;
         else if (far < Math.max(.035, a.arm * .3)) { a.wr = a.wr.map((x, i) => x + (p[i] - x) * .06); a.since = null; }
         // la main a quitté son appui : ce côté ne compte plus, puis on reprend un appui neuf
-        else if (ms - (a.since ??= ms) >= (!rep && s.phase === 'wait' ? 480 : 800)) { a.wr = p; a.since = null; a.top = null; a.sh = []; }
+        else if (ms - (a.since ??= ms) >= (rep ? 800 : 450)) { a.wr = p; a.since = null; a.top = null; a.sh = []; }
       }
       if (v(sh) > .35 && a.wr && !(a.since != null && ms - a.since >= 130)) {
         a.sh.push({ ms, y: lm[sh].y }); while (a.sh.length > 3 && (ms - a.sh[0].ms > 170 || a.sh.length > 6)) a.sh.shift();
-        a.h = a.wr[1] - median(a.sh.map(x => x.y)); a.q = v(sh) ** 4; a.seen = ms; usable++;
+        a.h = a.wr[1] - median(a.sh.map(x => x.y)); a.q = v(sh) ** 4; usable++;
       }
       if (v(sh) > .5 && v(el) > .5 && v(wr) > .5) {
-        const len = Math.hypot(...pt(sh).map((x, i) => x - pt(el)[i])) + Math.hypot(...pt(el).map((x, i) => x - pt(wr)[i]));
-        a.arm = Math.max(len, a.arm * .99);
-        let g = deg(pt(sh), pt(el), pt(wr));
-        if (world) g = (g + deg(...[sh, el, wr].map(i => [world[i].x, world[i].y, world[i].z]))) / 2;
-        elbows.push(g);
+        const L = Math.hypot(pt(sh)[0] - pt(el)[0], pt(sh)[1] - pt(el)[1]) + Math.hypot(pt(el)[0] - pt(wr)[0], pt(el)[1] - pt(wr)[1]);
+        a.arm = Math.max(L, a.arm * .99);
+        const flat = joint([...pt(sh), 0], [...pt(el), 0], [...pt(wr), 0]);
+        elbows.push(world ? (flat + 2 * joint(P(sh), P(el), P(wr))) / 3 : flat);
       }
     });
     // les deux mains ont bougé : ce n'était pas une pompe
-    if (side.every(a => a.since != null && ms - a.since >= 400)) { forget(); side.forEach(a => { a.top = null; a.sh = []; }); wipe(); if (!s.count) s.startAt = null; }
-    // plus aucune référence (appuis déplacés) : on repart d'une nouvelle position haute
-    if (rep && side.every(a => a.top == null)) { wipe(); if (!s.count) s.startAt = null; }
-    if (rep && ms - rep.t0 > 12000) { wipe(); if (!s.count) s.startAt = null; }
-    if (!usable) return idle(lm ? 'On ne voit pas suffisamment vos bras.' : 'Placez-vous dans le cadre.');
+    if (side.every(a => a.since != null && ms - a.since >= 400)) { drop(); side.forEach(a => a.sh = []); forget(); }
+    if (rep && (side.every(a => a.top == null) || ms - rep.t0 > 12000)) drop();
+    if (!usable) { if (ms - seen > 700) angs = []; return idle(lm ? 'On ne voit pas suffisamment vos bras.' : 'Placez-vous dans le cadre.'); }
     seen = ms;
     let ang = null;
     if (elbows.length) { angs.push(elbows.reduce((t, x) => t + x, 0) / elbows.length); if (angs.length > 3) angs.shift(); ang = median(angs); }
 
-    bad = upright(lm, aspect) ? bad + 1 : 0;
-    if (bad >= 8) { wipe(); forget(); side = [newSide(), newSide()]; angs = []; said.until = 0; if (!s.count) s.startAt = null; return idle('Placez-vous au sol, en position de pompe.'); }
+    bad = notSupport(lm, world, aspect) ? bad + 1 : Math.max(0, bad - 2);
+    if (bad >= 8) { reset(); forget(); bad = 8; said.until = 0; return idle('Placez-vous au sol, en position de pompe.'); }
 
-    const extended = (!rep || (!rep.low && rep.now < .12)) && (ang == null || ang > 115);
-    // Après des genoux au sol, un genou même moyennement visible suffit pour reconnaître qu'il est relevé.
-    const k = kneeFrame(lm, world, aspect, !rep || rep.now < .12, known === 'knees' ? .3 : .6);
-    if (k === 'knees') clear = 0; else if (k === 'ok' && !rep && ++clear >= 4 && known === 'knees') { known = 'ok'; knee = []; }
-    knee.push({ ms, k }); while (knee.length && ms - knee[0].ms > 1000) knee.shift();
+    // Descente actuelle, en proportion de la position haute
+    let sum = 0, weight = 0;
+    side.forEach(a => { if (a.h == null || a.top == null) return; const w = a.top * a.q; sum += (a.top - a.h) / a.top * w; weight += w; });
+    const d = weight ? sum / weight : null;
+    const atTop = (d == null || d < .12) && (ang == null || ang > R.top);
+
+    // Verticale et longueur de bras, mesurées bras tendus
+    if (world && atTop && !bad) {
+      const pair = [[11, 13, 15], [12, 14, 16]].filter(([a, b, c]) => v(a) > .5 && v(b) > .4 && v(c) > .5);
+      if (pair.length) {
+        const dir = unit([0, 1, 2].map(j => pair.reduce((t, [a, , c]) => t + P(a)[j] - P(c)[j], 0)));
+        const L = pair.reduce((t, [a, b, c]) => t + len(sub(P(a), P(b))) + len(sub(P(b), P(c))), 0) / pair.length;
+        up = up ? unit(up.map((x, i) => x * .85 + dir[i] * .15)) : dir; reach = reach ? reach * .85 + L * .15 : L;
+      }
+    }
+    // jamais en bas du mouvement : le corps entier y frôle le sol, même jambes tendues
+    const k = lm && !bad && (d == null || d < .14) ? kneeSample(lm, world, aspect, atTop) : null;
+    knee.push({ ms, k }); while (knee.length && ms - knee[0].ms > 1200) knee.shift();
     if (rep) rep.knee.push(k);
-    if (!rep || extended) {
-      const now = judge(knee.map(x => x.k)), before = known;
-      if (now !== 'unseen') known = now;
-      // Bras tendus pendant 1,5 s sans aucun genou posé visible : l'ancien verdict ne vaut plus.
-      if (known !== 'knees' || !extended || k === 'knees' || Math.max(v(25), v(26)) < .6) quiet = null;
-      else if (ms - (quiet ??= ms) >= 500) { known = 'unseen'; knee = []; }
-      if (rep && before === 'knees' && known !== 'knees') { rep.start = known; rep.knee = []; said.until = 0; s.why = ''; }
-    } else quiet = null;
-
-    const down = rep ? refused(rep) : known === 'knees';
+    else {
+      const now = judge(knee.map(x => x.k)), fresh = judge(knee.slice(-8).map(x => x.k), 5);
+      if (now === 'knees') { known = 'knees'; unknownSince = null; }
+      else if (now === 'ok') { if (known === 'knees') said.until = 0; known = 'ok'; }
+      if (known === 'knees' && fresh === 'ok') { knee = knee.slice(-8); said.until = 0; known = 'ok'; }   // jambes retendues : reprise immédiate
+      // jambes redevenues invisibles : au bout de 4 s sans aucun genou posé, l'ancien verdict ne vaut plus
+      if (known === 'knees' && now !== 'knees' && atTop) { if (ms - (unknownSince ??= ms) > 4000) { known = 'unseen'; knee = []; } }
+      else if (now === 'knees') unknownSince = null;
+    }
+    const refused = r => r.start === 'knees' || judge(r.knee, 8) === 'knees';
+    const down = rep ? rep.start === 'knees' : known === 'knees';
     s.legs = down ? 'knees' : (rep ? rep.start : known) === 'ok' ? 'ok' : 'unseen';
     s.knees = down; s.ok = !down;                // la couleur ne change que sur un verdict, jamais d'une image à l'autre
-    if (ms < said.until) s.why = said.text;
+    s.why = ms < said.until ? said.text : '';
 
-    // Descente : de combien les épaules se sont rapprochées des mains, en proportion de la position haute.
-    // C'est un rapport : il ne dépend ni de la distance ni de la taille de la personne.
+    // ── position haute : en appui, bras tendus, épaules posées ──
     if (s.phase === 'wait') {
       const held = side.filter(a => a.h != null && a.h > Math.max(.025, a.arm * .35));
-      ready = held.length && (ang == null || ang > 110) ? ready + 1 : 0;
-      if (ready >= 3) { s.phase = 'up'; side.forEach(a => a.top = a.h > 0 ? a.h : null); topAng = ang; s.ready = s.ok; s.why = ms < said.until ? said.text : ''; }
-      else if (ms >= said.until) s.why = 'Position de départ : bras tendus.';
+      const good = held.length && (ang == null || ang > R.top) && !bad;
+      const y = good ? held.reduce((t, a) => t + a.sh[a.sh.length - 1].y, 0) / held.length : 0;
+      if (!good) rest = null;
+      else if (!rest || Math.abs(y - rest.y) > Math.max(.012, held[0].h * .07)) rest = { ms, y, n: 1 };
+      else rest.n++;
+      if (rest && rest.n >= 4 && ms - rest.ms >= 300) { s.phase = 'up'; side.forEach(a => a.top = a.h > 0 ? a.h : null); rest.ang = ang; s.ready = s.ok; }
+      else if (ms >= said.until) s.why = 'Position de départ : en appui, bras tendus.';
       return s;
     }
-    let sum = 0, weight = 0;
-    side.forEach(a => {
-      if (a.h == null) return;
-      if (a.top == null) { if (!rep && a.h > 0) a.top = a.h; return; }
-      const w = a.top * a.q;                    // le côté le mieux vu pèse le plus
-      sum += (a.top - a.h) / a.top * w; weight += w;
-    });
-    if (!weight) return s;
-    const d = sum / weight;
-    still.push({ ms, d }); still = still.filter(x => ms - x.ms < 2500);
-    const calm = still.length > 20 && ms - still[0].ms > 2200 && Math.max(...still.map(x => x.d)) - Math.min(...still.map(x => x.d)) < .07;
+    if (d == null) { side.forEach(a => { if (!rep && a.h > 0 && atTop) a.top = a.h; }); return s; }
+    // un côté retrouvé en cours de route ne reprend de référence qu'en haut
+    if (!rep && atTop) side.forEach(a => { if (a.top == null && a.h > 0) a.top = a.h; });
+    calm.push({ ms, d }); calm = calm.filter(x => ms - x.ms < 1500);
+    const still = calm.length > 10 && ms - calm[0].ms > 1200 && Math.max(...calm.map(x => x.d)) - Math.min(...calm.map(x => x.d)) < .07;
 
     if (!rep) {
-      s.why = ms < said.until ? said.text : ''; s.ready = s.ok && !s.count;
+      s.ready = s.ok && !s.count;
       if (known === 'unseen' && !s.count) s.unseen = 'Genoux non visibles. Si tu peux, place-toi un peu de côté.';
-      // bras tendus : on mesure la verticale (poignets → épaules) qui sert à juger la hauteur des genoux de face
-      if (world && d < .07 && ang != null && ang > 140) {
-        const pair = [[11, 15], [12, 16]].filter(([a, b]) => v(a) > .5 && v(b) > .5);
-        if (pair.length) {
-          const vec = ['x', 'y', 'z'].map(c => pair.reduce((t, [a, b]) => t + world[a][c] - world[b][c], 0) / pair.length), size = Math.hypot(...vec);
-          if (size > .25) { const dir = vec.map((x, i) => up ? up.dir[i] * .85 + x / size * .15 : x / size), n = Math.hypot(...dir); up = { dir: dir.map(x => x / n), size: up ? up.size * .85 + size * .15 : size }; }
-        }
+      // la position haute suit lentement la personne, uniquement bras tendus
+      if (ang == null || ang > R.top) {
+        side.forEach(a => { if (a.top != null && a.h != null) { if (a.h > a.top) a.top += (a.h - a.top) * .25; else if (d < .07) a.top += (a.h - a.top) * .04; } });
+        if (still && Math.abs(d) > .08 && !bad) side.forEach(a => { if (a.h > 0) a.top = a.h; });
       }
-      side.forEach(a => { if (a.top != null && a.h != null) { if (a.h > a.top) a.top += (a.h - a.top) * .2; else if (d < .07) a.top += (a.h - a.top) * .03; } });
-      if (ang != null && d < .1) topAng = topAng == null ? ang : Math.max(ang, topAng - .3);
-      // la personne s'est éloignée du téléphone, bras tendus : on recale la position haute
-      if (calm && Math.abs(d) > .08 && (ang == null || ang > 140)) { side.forEach(a => { if (a.h > 0) a.top = a.h; }); still = []; }
-      else if (d > (floor = Math.max(0, Math.min(floor, d))) + .1) { const before = judge(knee.map(x => x.k));
-        rep = { now: d, t0: ms, max: d, deep: 0, deepAt: 0, bend: 0, low: false, knee: [], start: before !== 'unseen' ? before : known }; s.phase = 'going'; }
+      if (d > .09) { const before = judge(knee.map(x => x.k));
+        rep = { t0: ms, max: d, min: ang ?? 180, from: Math.max(ang ?? 0, 160), seenElbow: 0, frames: 0, low: 0, deep: false, knee: [], start: before === 'knees' || known === 'knees' ? 'knees' : before !== 'unseen' ? before : known }; s.phase = 'going'; }
       return s;
     }
-    rep.max = Math.max(rep.max, d); rep.now = d;
-    if (ang != null && topAng != null) rep.bend = Math.max(rep.bend, topAng - ang);
-    // bas atteint : descente franche, confirmée par les coudes (ou très ample quand les coudes sont mal vus, de face)
-    const deep = d < .95 && ((d >= .27 && rep.bend >= 50) || (d >= .4 && (rep.bend >= 25 || topAng == null)));   // coude vers 100° au moins, ou épaules très descendues
-    rep.deep = deep ? rep.deep + 1 : Math.max(0, rep.deep - .34);
-    if (deep) rep.deepAt ||= ms; else if (!rep.deep) rep.deepAt = 0;
-    if (rep.deep >= 2 && deep && ms - rep.deepAt >= 60 && !rep.low) { rep.low = true; s.phase = 'low'; if (!s.count) s.startAt ??= rep.t0; }
-    // coudes de nouveau tendus après le bas : la remontée est faite, même si la position haute de départ n'est plus la bonne
-    const locked = rep.low && ang != null && topAng != null && rep.bend >= 30 && ang > topAng - 10 && rep.max - d > .2;
-    if (locked && d > .3) { finish(ms, 0); side.forEach(a => { if (a.h > 0) a.top = a.h; }); }
-    else if (rep.low ? d <= Math.max(.09, Math.min(.2, rep.max * .35)) : d < Math.max(.06, floor + .02) && ms - rep.t0 > 250) finish(ms, d);
-    else if (ms - rep.t0 > 12000 || (calm && ms - rep.t0 > 4000 && (ang == null || ang > 140))) { wipe(); if (!s.count) s.startAt = null; }
+    rep.max = Math.max(rep.max, d); rep.frames++;
+    if (ang != null) { rep.min = Math.min(rep.min, ang); rep.seenElbow++; }
+    const elbowSeen = rep.seenElbow > rep.frames * .5, bent = rep.from - rep.min;
+    const bottom = d < .95 && (elbowSeen ? (d >= R.low && rep.min <= R.bend) || (d >= R.deep && rep.min <= R.soft && bent >= 40) : d >= R.blind);
+    rep.low = bottom ? rep.low + 1 : Math.max(0, rep.low - .34);
+    if (bottom) rep.at ||= ms; else if (!rep.low) rep.at = 0;
+    if (!rep.deep && rep.low >= 2 && bottom && ms - rep.at >= 60) { rep.deep = true; s.phase = 'low'; if (!s.count) s.startAt ??= rep.t0; }
+    const back = d <= R.back && (ang == null || ang >= R.top);
+    if (rep.deep && back) {
+      const r = rep; rep = null; s.phase = 'up';
+      if (ms - r.t0 > 350 && ms - s.t > 450) {
+        if (refused(r)) { say('Pompe refusée : genoux au sol.', ms); known = 'knees'; if (!s.count) s.startAt = null; }
+        else { s.count++; s.t = ms; s.why = ''; said.until = 0; if (r.start === 'unseen' && judge(r.knee) === 'unseen') say('Comptée. Genoux non visibles à la caméra.', ms); }
+      }
+    } else if (!rep.deep && d < .06 && ms - rep.t0 > 250) {
+      if (rep.max > .11) say('Descends un peu plus bas.', ms);
+      rep = null; s.phase = 'up'; if (!s.count) s.startAt = null;
+    } else if (still && ms - rep.t0 > 4000 && (ang == null || ang > R.top)) drop();   // la personne a bougé : nouvelle référence
     return s;
   };
-  s.restart = () => { wipe(); forget(); side = [newSide(), newSide()]; angs = []; said.until = 0; if (!s.count) s.startAt = null; };
+  s.restart = () => { reset(); forget(); said.until = 0; };
   return s;
 }
 
