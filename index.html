@@ -126,14 +126,16 @@ html.paging .sec{pointer-events:none;will-change:transform}
 html.sliding main{pointer-events:none;will-change:transform,opacity}
 html.sliding main>*{flex-shrink:0}
 /* les animations internes se figent pendant le geste : les faces ne sont pas redessinées */
-html:is(.sliding,.paging) :is(main,.sec) *{animation-play-state:paused!important}
+main.face *,html.paging :is(main,.sec) *{animation-play-state:paused!important}
 /* le flou en direct pendant une rotation 3D fait saccader et clignoter Safari */
-html.sliding main *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+main.face *,html.sliding #tabs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.sliding #tabs{background:color-mix(in srgb,var(--card) 88%,transparent)}
+main.face{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 html body .caps.follow:not(.lifted) button{color:var(--mute)}
 html body .caps.follow:not(.lifted) button.hot{color:var(--bg)}
 html.paging #account>[aria-hidden]>*{will-change:transform}
 /* pendant une transition : pas de flou de verre à recalculer à chaque image */
-html:is(.sliding,.paging) :is(main,.sec,[aria-hidden]) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.paging :is(main,.sec,[aria-hidden]) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html body .d.liquid{position:relative;z-index:4;transition:none;border-color:transparent;background:color-mix(in srgb,var(--off) 38%,transparent);-webkit-backdrop-filter:blur(3px) saturate(190%) brightness(1.08);backdrop-filter:blur(3px) saturate(190%) brightness(1.08);box-shadow:inset 0 2px 5px #ffffffb0,inset 0 -5px 10px -3px #ffffff55,inset 3px 0 7px -3px #7fd4ff90,inset -3px 0 7px -3px #ff8fd890,0 14px 26px -10px #0007,0 0 16px -3px #8ab8ff66}
 html body .d.ok.liquid{background:color-mix(in srgb,var(--okbg) 52%,transparent)}
 html body .d.part.liquid{background:color-mix(in srgb,var(--partbg) 52%,transparent)}
@@ -3598,14 +3600,14 @@ function show(tab, instant){
   settle?.();   // termine tout de suite une rotation en cours
   if (!instant && flip && !calm() && $(tab).animate) return flip(current === 'moi' ? 0 : 1 + Math.max(0, segTabs.findIndex(b => b.classList.contains('on'))), tab === 'moi' ? 0 : 1 + Math.max(0, segTabs.findIndex(b => b.classList.contains('on'))));
   tabY[current] = scrollY; const out = $(current), into = $(tab); current = tab; syncNav();
-  if (tab === 'amis') { closeFriend(); watchFriends(); }
+  if (tab === 'amis') { closeFriend(); if (instant) { const later = () => document.documentElement.classList.contains('sliding') ? setTimeout(later, 250) : watchFriends(); setTimeout(later, 500); } else watchFriends(); }   // la liste est déjà dessinée : rien à recalculer à la première image
   out.hidden = true; into.hidden = false; scrollTo(0, tabY[tab]);
 }
 
 $('tabMoi').onclick = () => show('moi');
 $('tabAmis').onclick = () => show('amis');
 
-// ───── Moi ↔ Amis : deux écrans côte à côte. Amis ↔ Groupes ↔ Flammes : glissement 2D. Même moteur de geste pour les deux ─────
+// ───── Moi ↔ Amis : cube 3D. Amis ↔ Groupes ↔ Flammes : glissement 2D. Même moteur de geste pour les deux ─────
 {
   let g = null;
   const root = document.documentElement, ys = [0, 0, 0, 0];
@@ -3631,21 +3633,9 @@ $('tabAmis').onclick = () => show('amis');
   // géométrie d'un vrai cube : les deux faces tournent autour du même axe et partagent la même arête
   const frames = (a, p) => {
     if (a.flat) return [{ transform: `translate3d(${a.s * p * a.w}px,0,0)` }, { transform: `translate3d(${-a.s * (1 - p) * a.w}px,${a.off}px,0)` }];
-    return [{ transform: `translate3d(${a.s * p * a.w}px,0,0)` }, { transform: `translate3d(${-a.s * (1 - p) * a.w}px,0,0)` }];
-  };
-  // L'affichage suit le doigt image par image (60 ou 120 Hz) : les événements tactiles irréguliers sont lissés.
-  const glide = () => {
-    const a = g; if (a.raf) return;
-    let last = performance.now();
-    const step = now => {
-      if (g !== a || a.anims) return;
-      const dt = Math.max(1, Math.min(32, now - last)); last = now;
-      let p = a.shown + (a.p - a.shown) * (1 - Math.exp(-dt / 7));
-      if (Math.abs(a.p - p) < .0008) p = a.p;
-      draw(p);
-      a.raf = p === a.p ? 0 : requestAnimationFrame(step);
-    };
-    a.raf = requestAnimationFrame(step);
+    const w = a.w, depth = w / 2 + Math.sin(Math.PI * p) * w * .22;
+    const face = (angle, shade) => ({ transform: `perspective(1300px) translateZ(${-depth}px) rotateY(${angle}deg) translateZ(${w / 2}px)`, opacity: 1 - shade });
+    return [face(a.s * p * 90, .35 * p), face(-a.s * (1 - p) * 90, .15 * (1 - p)), { opacity: Math.sin(Math.PI * p) * .5 }];
   };
   const draw = p => {
     g.shown = p;
@@ -3654,7 +3644,7 @@ $('tabAmis').onclick = () => show('amis');
     if (g.flat) return $('seg').follow(g.from - 1 + (g.to - g.from) * p);
     if (!g.cap) $('tabs').follow(a + (+(g.to > 0) - a) * p);
   };
-  const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '0', boxShadow: 'none' });
+  const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '24px', boxShadow: 'none' });
   const start = (from, to, s) => {
     document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
     if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();
@@ -3675,25 +3665,32 @@ $('tabAmis').onclick = () => show('amis');
     const name = i => i ? 'amis' : 'moi', src = $(name(from)), into = $(name(to)), bs = getComputedStyle(document.body);
     const pad = `${bs.paddingTop} ${bs.paddingRight} ${bs.paddingBottom} ${bs.paddingLeft}`;
     ys[from] = scrollY;
+    // mêmes marges que la vraie page (sinon elle saute en se posant)
+    const box = src.getBoundingClientRect(), faceX = `${bs.paddingTop} ${innerWidth - box.right}px ${bs.paddingBottom} ${box.left}px`;
+    const seg = $('seg'), segCss = seg.style.cssText, segTop = parseFloat(getComputedStyle(seg).top) || 0;
     const out = src, saved = [src, into].map(el => [el, el.style.cssText]);
+    saved.push([seg, segCss]);
     setPage(to);                               // la vraie page suivante est prête avant la première image
     root.classList.add('sliding');
     for (const el of [out, into]) {
-      el.hidden = false; skin(el);
-      Object.assign(el.style, { position: 'fixed', inset: '0', margin: '0', maxWidth: 'none', boxSizing: 'border-box', overflow: 'hidden', padding: pad, willChange: 'transform, opacity', contain: 'paint', backfaceVisibility: 'hidden', webkitBackfaceVisibility: 'hidden' });
+      el.hidden = false; el.classList.add('face'); skin(el);
+      Object.assign(el.style, { position: 'fixed', inset: '0', margin: '0', maxWidth: 'none', boxSizing: 'border-box', overflow: 'hidden', padding: faceX, willChange: 'transform, opacity', contain: 'paint', backfaceVisibility: 'hidden', webkitBackfaceVisibility: 'hidden' });
     }
+    seg.style.top = segTop - parseFloat(bs.paddingTop) + 'px';   // la barre collée reste à la même hauteur
     out.scrollTop = ys[from]; into.scrollTop = ys[to];
+    const dim = document.createElement('div');
+    dim.style.cssText = 'position:fixed;inset:0;z-index:-1;background:#000;opacity:0;pointer-events:none';
+    document.body.append(dim);
     if (to) $('seg').follow?.(to - 1);
-    g = { from, to, s, w: innerWidth, els: [out, into], saved, p: 0, hist: [] };
+    g = { from, to, s, w: innerWidth, els: [out, into, dim], saved, p: 0, hist: [] };
   };
   const done = ok => {
     const a = g; if (!a?.els) return;
     g = null; settle = null; cancelAnimationFrame(a.raf);
-    a.anims?.forEach(x => { x.onfinish = null; });
-    a.els[2]?.remove();
+      a.els[2]?.remove();
     if (a.flat && !ok) a.els[1].hidden = true;
-    a.saved.forEach(([el, css]) => { el.style.cssText = css; });
-    a.anims?.forEach(x => x.cancel());
+    a.saved.forEach(([el, css]) => { el.style.cssText = css; el.classList.remove('face'); });
+    
     root.classList.remove('sliding', 'paging');
     if (a.flat) {
       if (ok) { pick(a.to); navigator.vibrate?.(8); }
@@ -3712,22 +3709,26 @@ $('tabAmis').onclick = () => show('amis');
     cancelAnimationFrame(a.raf); a.raf = 0; a.p = a.shown ?? a.p;   // on repart exactement de l'image affichée
     const x = a.p - target;
     const speed = x ? Math.max(0, -v * Math.sign(x)) : 0;        // vitesse en direction de l'arrivée
-    const om = Math.min(28, Math.max(14, speed / (Math.abs(x) || 1)));
+    const om = Math.min(40, Math.max(14, speed / (Math.abs(x) || 1)));
     const v0 = speed ? -Math.sign(x) * Math.min(speed, om * Math.abs(x)) : v;
     const at = t => Math.max(0, Math.min(1, target + (x + (v0 + om * x) * t) * Math.exp(-om * t)));
-    let n = 1; while (n < 60 && (n < 6 || Math.abs(at(n / 60) - target) > .001)) n++;
-    const keys = Array.from({ length: n + 1 }, (_, i) => frames(a, i === n ? target : at(i / 60)));
-    a.at = at; a.ok = ok;
-    a.anims = a.els.map((el, i) => el.animate(keys.map(k => k[i]), { duration: n / 60 * 1000, fill: 'forwards' }));
-    a.anims[0].onfinish = () => done(ok);
-    if (a.flat) $('seg').land((ok ? a.to : a.from) - 1);
-    else if (!a.cap) $('tabs').land(+((ok ? a.to : a.from) > 0));
+    a.at = at; a.ok = ok; a.anims = [];          // anims : « la fin est en cours »
+    // même moteur que sous le doigt (draw), image par image : aucun changement de rendu au lâcher
+    let t = 0, last = 0;
+    const step = now => {
+      if (g !== a || !a.anims) return;
+      t += last ? Math.min(.034, (now - last) / 1000) : 1 / 60; last = now;   // bouge dès la première image, jamais de bond
+      const p = at(t);
+      if (t > .1 && Math.abs(p - target) < .0015) { draw(target); return done(ok); }
+      draw(p); a.raf = requestAnimationFrame(step);
+    };
+    a.raf = requestAnimationFrame(step);
+    setTimeout(() => { if (g === a && a.anims) done(ok); }, 1200);   // filet de sécurité : jamais de page figée
     settle = () => done(ok);                  // un autre changement de page termine proprement le cube
   };
   // le doigt se repose pendant la rotation : on rattrape le cube là où il est
   const grab = () => {
-    const p = g.at((g.anims[0].currentTime || 0) / 1000);
-    g.anims.forEach(x => { x.onfinish = null; x.cancel(); });
+    const p = g.shown; cancelAnimationFrame(g.raf); g.raf = 0;
     g.anims = null; settle = null; g.p = p; g.hist = []; draw(p);
   };
   flip = (from, to) => {                      // changement par un bouton : même cube
@@ -3742,7 +3743,7 @@ $('tabAmis').onclick = () => show('amis');
     if (g?.els) {
       if (e.touches.length !== 1 || e.target.closest('#tabs')) return done(g.ok);
       // presque arrivée : on la termine et ce toucher démarre le geste suivant
-      const near = Math.abs(+g.ok - g.at((g.anims[0].currentTime || 0) / 1000)) < .18;
+      const near = Math.abs(+g.ok - g.shown) < .18;
       if (near) done(g.ok); else {
       grab(); Object.assign(g, { fwd: g.ok, x0: t.clientX, y0: t.clientY, p0: g.p, held: true, moved: false, cap: false });
       return;
@@ -3756,19 +3757,21 @@ $('tabAmis').onclick = () => show('amis');
     if (!g || g.anims) return;
     const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
     if (!g.els) {
-      if (Math.hypot(dx, dy) < 6) return;
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.5) { g = null; return; }   // plutôt vertical : la page défile
+      if (Math.abs(dx) < 10) return;                                 // pas encore assez net : on attend
       const s = Math.sign(dx) * (g.cap ? -1 : 1), from = page(), to = g.cap ? ((s > 0) === !!from ? (from ? 0 : segAt() + 1) : null) : next(from, s);
       if (Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable || g.cell?.classList.contains('liquid')) { g = null; return; }
       if (to === null) return;
       const keep = { y0: g.y0, cap: g.cap, t0: g.t0 }, lead = Math.abs(dx);
       start(from, to, s);
       Object.assign(g, keep, { x0: t.clientX, p0: 0, held: true });   // départ sans à-coup
-      if (!g.cap) g.hist = [[g.t0, -lead / g.w]];
+      if (!g.cap) g.hist = [[g.t0, -lead / (g.flat ? g.w : g.w * .85)]];
       draw(0);
     }
     if (e.cancelable) e.preventDefault();
     e.stopPropagation();
-    const s = g.s * (g.cap ? -1 : 1), range = g.cap ? $('tabs').clientWidth / 2 : g.w;
+    const s = g.s * (g.cap ? -1 : 1), range = g.cap ? $('tabs').clientWidth / 2 : g.flat ? g.w : g.w * .85;
     const raw = g.p0 + (t.clientX - g.x0) * s / range;
     g.moved = true;
     if (g.fwd && !g.cap && g.p0 > .45 && (t.clientX - g.x0) * s > 8) {
@@ -3789,7 +3792,7 @@ $('tabAmis').onclick = () => show('amis');
     g.p = Math.max(0, Math.min(1, raw)); g.x = t.clientX;
     g.hist.push([e.timeStamp, g.p]);
     while (g.hist.length > 2 && e.timeStamp - g.hist[0][0] > 90) g.hist.shift();
-    glide();
+    draw(g.p);   // dans l’événement même : aucune image de retard sur le doigt
   }, { capture: true, passive: false });
   const up = e => {
     if (!g || !e.isTrusted || g.anims) return;
@@ -3861,7 +3864,13 @@ function chercheRecu(id, recent){
   try { if (Date.now() - (+localStorage.getItem(done) || 0) < 6048e5) return; } catch {}
   fs.getDocs(fs.query(messagesOf(id), fs.orderBy('at', 'desc'), fs.limit(50))).then(s => { try { localStorage.setItem(done, Date.now()); } catch {} noteRecu(id, s.docs.map(readMsg)); }).catch(() => recuCherche.delete(id));
 }
+const enAttente = new Map();
+function enTransition(fn){
+  if (!document.documentElement.matches('.sliding,.paging')) return false;
+  clearTimeout(enAttente.get(fn)); enAttente.set(fn, setTimeout(fn, 160)); return true;
+}
 function renderList(){
+  if (enTransition(renderList)) return;
   const list = $('list'), box = el('div'); listDay = P.iso();
   const label = id => friends.get(id).data?.name || '';
   const near = new Set(proches());
@@ -4502,6 +4511,7 @@ function paintRooms(){
 // Groupes
 // même pastille que les amis, avec la progression propre au groupe
 function renderGroups(){
+  if (enTransition(renderGroups)) return;
   const list = $('grouplist'), box = el('div');
   if (!groups.length) box.append(el('p', 'hint', 'Aucun groupe pour l\u2019instant.'));
   const when = g => recuAt('g:' + g.id);
@@ -4540,6 +4550,7 @@ const setGroup = (g, data) => fs.updateDoc(fs.doc(db, 'groups', g.id), data).cat
 
 // Page des flammes : amis puis groupes, uniquement les flammes en cours
 function renderFlames(){
+  if (enTransition(renderFlames)) return;
   const box = $('flamelist');
   const ids = roomIds();
   const loaded = id => { const v = lastMsg.get(id); return !!v && v.marksReady && v.restoresReady; };   // jamais de flamme calculée à moitié
