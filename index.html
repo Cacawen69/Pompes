@@ -8250,8 +8250,8 @@ function repCounter(){
   let side, rep, knee, known, up, reach, angs, rest, bad, seen = -1e9, calm, said = { text: '', until: 0 };
   const say = (text, ms) => { said = { text, until: ms + 2500 }; s.why = text; };
   const forget = () => { knee = []; known = 'unseen'; up = null; reach = 0; };
-  const drop = () => { s.phase = 'wait'; rep = null; rest = null; calm = []; side.forEach(a => a.top = null); if (!s.count) s.startAt = null; };
-  const reset = () => { side = [newSide(), newSide()]; angs = []; bad = 0; drop(); };
+  const drop = () => { s.phase = 'wait'; rep = null; rest = null; calm = []; side.forEach(a => { if (a.top > 0) a.kept = a.top; a.top = null; }); if (!s.count) s.startAt = null; };
+  const reset = () => { const old = side; side = [newSide(), newSide()]; old?.forEach((a, n) => side[n].kept = a.top > 0 ? a.top : a.kept); angs = []; bad = 0; drop(); };
   reset(); forget();
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
 
@@ -8267,7 +8267,7 @@ function repCounter(){
       if (wr && wr[1] - hip[1] < (hip[1] - sh[1]) * .9) return true;
     }
     // Très près du téléphone, hanches hors champ : le modèle estime quand même leur place.
-    if (!hip && sh && width && lm[23] && lm[24]) {
+    if (!s.count && !hip && sh && width && lm[23] && lm[24]) {
       const dy = (lm[23].y + lm[24].y) / 2 - sh[1], dx = (lm[23].x + lm[24].x) / 2 * aspect - sh[0];
       if (dy > Math.abs(dx) * 2.4 && dy > width * 1.3) return true;
     }
@@ -8338,7 +8338,7 @@ function repCounter(){
 
   s.push = (lm, ms, aspect = .75, world = null) => {
     s.issue = ''; s.ready = false; s.knees = false; s.unseen = '';
-    if (ms - seen > 1500) { reset(); forget(); }
+    if (ms - seen > 1500) { const long = ms - seen > 8000; reset(); if (long) { forget(); side.forEach(a => a.kept = null); } }
     const v = i => lm?.[i]?.visibility ?? 0, pt = i => [lm[i].x * aspect, lm[i].y];
     const P = i => [world[i].x, world[i].y, world[i].z];
     let usable = 0; const elbows = [];
@@ -8374,7 +8374,7 @@ function repCounter(){
     if (elbows.length) { angs.push(elbows.reduce((t, x) => t + x, 0) / elbows.length); if (angs.length > 3) angs.shift(); ang = median(angs); }
 
     bad = notSupport(lm, world, aspect) ? bad + 1 : Math.max(0, bad - 2);
-    if (bad >= 8) { reset(); forget(); bad = 8; said.until = 0; return idle('Placez-vous au sol, en position de pompe.'); }
+    if (bad >= (s.count ? 24 : 8)) { reset(); forget(); s.count && side.forEach(a => a.kept = null); bad = 24; said.until = 0; return idle('Placez-vous au sol, en position de pompe.'); }
 
     // Descente actuelle, en proportion de la position haute
     let sum = 0, weight = 0;
@@ -8415,6 +8415,9 @@ function repCounter(){
       const held = side.filter(a => a.h != null && a.h > Math.max(.025, a.arm * .35));
       const good = held.length && (ang == null || ang > R.top) && !bad;
       const y = good ? held.reduce((t, a) => t + a.sh[a.sh.length - 1].y, 0) / held.length : 0;
+      // en cours de série : revenu près de la position haute connue, on reprend tout de suite
+      const back = s.count && !bad ? side.filter(a => a.kept && a.h > a.kept * .7 && a.h < a.kept * 1.35) : [];
+      if (back.length) { s.phase = 'up'; side.forEach(a => a.top = back.includes(a) ? a.kept : null); s.ready = s.ok; return s; }
       if (!good) rest = null;
       else if (!rest || Math.abs(y - rest.y) > Math.max(.012, held[0].h * .07)) rest = { ms, y, n: 1 };
       else rest.n++;
