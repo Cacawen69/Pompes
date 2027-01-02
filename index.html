@@ -5155,67 +5155,34 @@ function adminPanel(){
   }));
   // Comptage côté serveur : environ 1 lecture pour 1 000 documents, rien n'est téléchargé
   const volumes = async out => {
-    // Chiffres : Google Cloud Monitoring uniquement (aucune lecture Firestore)
-    const K = 'fbmon', mem = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(K + k)); localStorage.setItem(K + k, JSON.stringify(v)); } catch { return null; } };
-    const M = [['read_count', 'Lectures', 50000], ['write_count', 'Écritures', 20000], ['delete_count', 'Suppressions', 20000]];
-    const day = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(t), nf = n => Math.round(n).toLocaleString('fr-FR');
-    let period = 0, data = mem('data'), token = null, busy = false;
-    const th = mem('th') || [70, 90], root = el('div', 'fbm'), tabs = el('div', 'fbtabs'), body = el('div'), note = el('p', 'admnote'), st = el('p', 'fbst'), info = t => st.textContent = t;
-    const level = p => p >= 100 ? ['full', 'Quota atteint'] : p >= th[1] ? ['high', 'Alerte'] : p >= th[0] ? ['mid', 'Attention'] : ['ok', 'Normal'];
-    const card = (title, value, quota, fmt, extra) => { const p = value / quota * 100, [c, l] = level(p), x = el('div', 'fbcard ' + c), bar = el('i'), fill = el('b');
-      fill.style.width = Math.min(100, p) + '%'; bar.append(fill);
-      x.append(el('small', '', title + ' · ' + l), el('strong', '', fmt(value)), el('span', '', 'sur ' + fmt(quota) + ' · ' + p.toFixed(1).replace('.', ',') + ' % · reste ' + fmt(Math.max(0, quota - value))), bar);
-      if (extra) x.append(el('span', '', extra)); return x; };
-    const paint = () => {
-      [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === period)); body.textContent = '';
-      if (!data) return body.append(el('p', 'admnote', 'Aucune donnée. Connecte Google pour lire la consommation réelle.'));
-      const dates = Array.from({ length: 30 }, (_, i) => day(Date.now() - i * 864e5));
-      const span = [[0, 1], [1, 2], [0, 7], [0, 30]][period], sel = dates.slice(...span);
-      for (const [k, title, quota] of M) {
-        if (data.err[k]) { body.append(el('p', 'admnote', title + ' indisponibles : ' + data.err[k])); continue; }
-        const v = d => data.days[k]?.[d] || 0, peak = Math.max(...sel.map(v)), now = v(sel[0]), prev = v(dates[span[0] + 1]);
-        const c = card(title + (period > 1 ? ' · jour le plus chargé' : ''), peak, quota, nf, period > 1 ? 'Total ' + nf(sel.reduce((a, d) => a + v(d), 0)) : now > 1000 && now > prev * 1.5 ? '↗ Hausse anormale (veille : ' + nf(prev) + ')' : 'Veille : ' + nf(prev));
-        if (period > 1) { const g = el('div', 'fbdays'); for (const d of [...sel].reverse()) { const b = el('b'); b.style.height = Math.max(3, v(d) / (peak || 1) * 100) + '%'; b.title = d + ' : ' + nf(v(d)); g.append(b); } c.append(g); }
-        body.append(c);
-      }
-      body.append(data.bytes == null ? el('p', 'admnote', 'Stockage indisponible : ' + (data.err.storage || 'aucune mesure renvoyée')) : card('Stockage actuel', data.bytes, 2 ** 30, n => (n / 2 ** 20).toFixed(1).replace('.', ',') + ' Mio'));
-      note.textContent = 'Mis à jour le ' + new Date(data.at).toLocaleString('fr-FR') + '. Jours en heure du Pacifique (remise à zéro des quotas). Mesures avec quelques minutes de retard. Quotas : palier gratuit officiel.';
-    };
-    const series = async (type, gauge) => {
-      const end = new Date(), q = new URLSearchParams({ filter: 'metric.type="firestore.googleapis.com/' + type + '"', 'interval.endTime': end.toISOString(), 'interval.startTime': new Date(end - (gauge ? 2 : 31) * 864e5).toISOString(), 'aggregation.alignmentPeriod': '3600s', 'aggregation.perSeriesAligner': gauge ? 'ALIGN_MAX' : 'ALIGN_SUM', 'aggregation.crossSeriesReducer': 'REDUCE_SUM' });
-      const r = await fetch('https://monitoring.googleapis.com/v3/projects/' + CONFIG.projectId + '/timeSeries?' + q, { headers: { Authorization: 'Bearer ' + token } });
-      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'erreur ' + r.status);
-      return (j.timeSeries?.[0]?.points || []).map(p => ({ start: Date.parse(p.interval.endTime) - 36e5, end: Date.parse(p.interval.endTime), n: +(p.value.int64Value ?? p.value.doubleValue ?? 0) }));
-    };
-    const refresh = async () => {
-      if (busy || !token) return paint();
-      if (data && Date.now() - data.at < 6e5) { info('Chiffres récents : prochaine actualisation possible 10 minutes après la dernière.'); return paint(); }
-      info('Lecture des chiffres chez Google…');
-      busy = true; const next = { at: Date.now(), days: {}, err: {}, bytes: null };
-      await Promise.all([...M.map(async ([k]) => { try { const d = next.days[k] = {}; for (const p of await series('document/' + k)) d[day(p.start)] = (d[day(p.start)] || 0) + p.n; } catch (e) { next.err[k] = e.message; } }),
-        series('storage/data_and_index_storage_bytes', true).then(p => { if (p[0]) next.bytes = p[0].n; }, e => next.err.storage = e.message)]);
-      busy = false; if (Object.keys(next.err).length < 4) { data = next; mem('data', data); info(''); paint(); } else info('Erreur Google : ' + Object.values(next.err)[0]);
-    };
-    ['Aujourd’hui', 'Hier', '7 jours', '30 jours'].forEach((t, i) => tabs.append(btn('', t, () => { period = i; paint(); })));
-    if (!window.google?.accounts && !document.getElementById('gsi')) { const s = el('script'); s.id = 'gsi'; s.src = 'https://accounts.google.com/gsi/client'; document.head.append(s); }
-    const connect = btn('main', 'Actualiser avec Google', () => {
-      let id = mem('client'); if (!id) { id = prompt('ID client OAuth Web (console Google Cloud > Identifiants) :')?.trim(); if (!id) return; mem('client', id); }
-      if (!window.google?.accounts) return info('Connexion Google en cours de chargement. Réessaie.');
-      info('En attente de Google…');
-      google.accounts.oauth2.initTokenClient({ client_id: id, scope: 'https://www.googleapis.com/auth/monitoring.read', callback: r => { token = r.access_token; if (token) refresh(); else info('Google a refusé : ' + (r.error || 'raison inconnue')); }, error_callback: e => info('Fenêtre Google interrompue : ' + (e.type || e.message)) }).requestAccessToken();
+    // Consommation : à consulter dans la console Firebase (gratuit). Ici, comptage des documents à la demande.
+    const KEY = 'fbmoncount';
+    try { ['client', 'data', 'th'].forEach(k => localStorage.removeItem('fbmon' + k)); } catch {}
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+    const root = el('div', 'vol'), card = (cls, ...kids) => { const c = el('section', 'volcard ' + cls); c.append(...kids); return c; };
+    const line = (label, value) => { const p = el('p', 'volline'); p.append(el('span', '', label), el('b', '', value)); return p; };
+    const open = el('a', 'volgo', 'Voir ma consommation ↗');
+    open.href = 'https://console.firebase.google.com/project/' + CONFIG.projectId + '/usage'; open.target = '_blank'; open.rel = 'noopener';
+    const usage = card('', el('h3', '', 'Consommation Firebase'), el('p', 'volsub', 'Lectures, écritures et stockage réels, dans la console Firebase. Connecte-toi avec le compte Google qui gère le projet.'), open);
+    const quotas = card('', el('h3', '', 'Quotas gratuits'), el('p', 'volsub', 'Les limites à comparer, pas ta consommation.'),
+      line('Lectures par jour', '50 000'), line('Écritures par jour', '20 000'), line('Suppressions par jour', '20 000'), line('Stockage total', '1 Gio'));
+    const list = el('div'), when = el('p', 'volsub');
+    const show = c => { list.textContent = ''; if (!c) { when.textContent = 'Pas encore compté.'; return; }
+      for (const [l, v] of c.rows) list.append(line(l, v));
+      when.textContent = 'Compté le ' + new Date(c.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + '.'; };
+    const count = btn('volbtn', 'Compter les documents', async () => {
+      const old = read(); if (old && Date.now() - old.at < 36e5) { show(old); when.textContent += ' Nouveau comptage possible après une heure.'; return; }
+      count.disabled = true; count.textContent = 'Comptage…';
+      const sources = [['Profils', () => fs.collection(db, 'profiles')], ['Groupes', () => fs.collection(db, 'groups')], ['Séances et envois certifiés', () => fs.collectionGroup(db, 'certs')], ['Jours de flamme', () => fs.collectionGroup(db, 'days')], ['Restaurations', () => fs.collectionGroup(db, 'restores')], ['Signalements de bugs', () => fs.collection(db, 'bugs')]];
+      let failed = false;
+      const rows = await Promise.all(sources.map(async ([l, ref]) => { try { return [l, (await fs.getCountFromServer(ref())).data().count.toLocaleString('fr-FR')]; } catch { failed = true; return [l, 'Indisponible']; } }));
+      const c = { at: Date.now(), rows };
+      if (!failed) try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {}
+      show(c); count.disabled = false; count.textContent = 'Compter les documents';
     });
-    const limits = btn('', 'Seuils d’alerte', () => { const [a, b] = (prompt('Seuils attention, alerte (%)', th.join(', ')) || '').split(',').map(Number); if (a > 0 && b > a && b < 100) { th[0] = a; th[1] = b; mem('th', th); paint(); } });
-    // Nombre de documents (distinct des lectures), à la demande, gardé 1 h
-    const docs = el('div', 'admcard'), show = c => { docs.textContent = ''; for (const [l, v] of c.rows) docs.append(row('📊', l, v)); docs.append(el('p', 'admnote', 'Compté le ' + new Date(c.at).toLocaleString('fr-FR') + '. Messages et réactions : volontairement non accessibles (vie privée).')); };
-    const count = btn('', 'Compter les documents', async () => {
-      let c = mem('count'); if (c && Date.now() - c.at < 36e5) return show(c);
-      count.disabled = true; c = { at: Date.now(), rows: [] };
-      for (const [l, ref] of [['Profils', fs.collection(db, 'profiles')], ['Groupes', fs.collection(db, 'groups')], ['Séances et envois certifiés', fs.collectionGroup(db, 'certs')], ['Jours de flamme', fs.collectionGroup(db, 'days')], ['Restaurations', fs.collectionGroup(db, 'restores')], ['Bugs', fs.collection(db, 'bugs')]]) {
-        const t = performance.now(); try { c.rows.push([l, nf((await fs.getCountFromServer(ref)).data().count) + ' documents · ' + Math.round(performance.now() - t) + ' ms']); } catch (e) { c.rows.push([l, 'Erreur : ' + e.code]); }
-      }
-      mem('count', c); show(c); count.disabled = false;
-    });
-    root.append(tabs, body, note, st, connect, limits, count, docs); out.append(root); paint();
+    show(read());
+    root.append(usage, quotas, card('', el('h3', '', 'Documents enregistrés'), when, list, count));
+    out.append(root);
   };
   
 const flammes = async out => {
@@ -11063,6 +11030,6 @@ html body dialog.inv.mine.mine>button.igrab:not(#_){margin:0 -16px;width:calc(10
 @media (prefers-reduced-motion:reduce){.fbadge{animation:none!important}}
 </style>
 <style>.bchat p{white-space:pre-wrap;overflow-wrap:anywhere}</style>
-<style>.fbm button{border:0;border-radius:16px;padding:13px;font:600 16px system-ui;color:inherit;background:color-mix(in srgb,currentColor 10%,transparent)}.fbst{margin:0;text-align:center;overflow-wrap:anywhere;color:#ffb340}.fbm{display:grid;gap:10px;min-width:0}.fbtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.fbtabs button{padding:9px 2px;font-size:13px;min-width:0}.fbtabs .on{background:#eef2ff;color:#10182b}.fbcard{--c:#5ad18a;display:grid;gap:6px;margin-bottom:10px;padding:16px;border-radius:24px;background:color-mix(in srgb,currentColor 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 12%,transparent)}.fbcard.mid{--c:#ffb340}.fbcard.high,.fbcard.full{--c:#ff5a67}.fbcard small{color:var(--c);font-weight:600}.fbcard strong{font-size:30px;font-variant-numeric:tabular-nums}.fbcard span{font-size:13px;opacity:.7}.fbcard i{height:7px;border-radius:4px;overflow:hidden;background:#8884}.fbcard i b{display:block;height:100%;background:var(--c);transition:width .5s}.fbdays{display:flex;align-items:flex-end;gap:2px;height:52px}.fbdays b{flex:1;border-radius:2px;background:var(--c)}</style>
+<style>.vol{display:grid;gap:12px;min-width:0;text-align:left}.volcard{display:grid;gap:10px;padding:18px;border-radius:26px;background:color-mix(in srgb,currentColor 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 11%,transparent),inset 0 1px 0 #ffffff1f}.vol h3{margin:0;font-size:18px}.vol .volsub{margin:0;font-size:13px;line-height:1.45;opacity:.68;text-align:left}.volline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 9%,transparent);font-size:15px}.volline b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}.vol .volgo,.vol .volbtn{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;padding:15px;border:0;border-radius:18px;font:600 16px -apple-system,system-ui,sans-serif;text-align:center;text-decoration:none;transition:transform .15s}.vol .volgo{background:linear-gradient(135deg,#ffb13b,#ff5e2c);color:#fff}.vol .volbtn{background:color-mix(in srgb,currentColor 11%,transparent);color:inherit}.vol .volgo:active,.vol .volbtn:active{transform:scale(.97)}.vol .volbtn:disabled{opacity:.55}</style>
 </body>
 </html>
