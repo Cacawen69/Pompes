@@ -3499,12 +3499,14 @@ const flameDay = ms => Math.floor((ms + 3600000) / 86400000);
 // Un seul moteur : la flamme des discussions est la progression des paliers (envois certifiés uniquement).
 const certMarks = certs => certs.filter(c => !isPun(c.id));
 const savedDays = restores => new Set(restores.filter(r => r.lost).map(r => r.lost));
-function flame(certs, restores, today){
-  const saved = savedDays(restores), st = collective(certMarks(certs), today, saved);
+// Discussions à deux : depuis le 2 janvier 2027, un jour ne compte que si les deux ont envoyé
+const DUO_DAY = Date.UTC(2027, 0, 2) / 864e5;
+function flame(certs, restores, today, duo){
+  const saved = savedDays(restores), st = collective(certMarks(certs), today, saved, duo);
   const todayBy = [...new Set(certs.filter(c => !isPun(c.id) && c.day === today).map(c => c.uid))];
   // récupérable : la plus ancienne perte non restaurée des 4 derniers jours
   const pending = st.lost.find(l => l.day >= today - 4 && !saved.has(l.day)) || null;
-  const used = Math.max(st.under, st.miss), done = st.today >= Math.max(1, st.goal || 1);
+  const used = Math.max(st.under, st.miss), done = st.duoOk && st.today >= Math.max(1, st.goal || 1);
   return { count: st.series, done, risk: !done && st.series > 0 && used >= 3, used, tier: st.tier, today: todayBy, best: st.best, pending,
     history: st.lost.filter(l => !saved.has(l.day) && l.n).map(l => ({ n: l.n, end: l.day })).reverse() };
 }
@@ -4502,7 +4504,7 @@ const roomName = id => isGroup(id) ? groupOf(id)?.name || 'Groupe' : friends.get
 const roomFace = id => isGroup(id) ? avatar(groupOf(id) || {}) : avatar(friends.get(id)?.data || {});
 const roomIds = () => !user ? [] : [...links.map(l => l.members.find(m => m !== user.uid)), ...groups.map(g => 'g:' + g.id)];
 const messagesOf = id => sub(id, 'messages');
-const flameOf = id => { const v = lastMsg.get(id); return flame(v?.certs || [], v?.restores || [], flameDay(srvNow())); };
+const flameOf = id => { const v = lastMsg.get(id); return flame(v?.certs || [], v?.restores || [], flameDay(srvNow()), !id.startsWith('g:')); };
 const flameTag = id => { const f = flameOf(id); return f.count ? f.count + (f.risk ? ' ⏳' : '') : ''; };
 
 function watchMessages(){
@@ -4986,7 +4988,7 @@ function adminPanel(){
     const labelOf = (col, id) => col === 'groups' ? groupNames.get(id) || 'Groupe' : id.split('_').map(u => who.get(u) || 'Compte supprimé').join(' et ');
     const date = ms => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
     for (const [path, v] of rooms) {
-      const [col, id] = path.split('/'), label = labelOf(col, id), lost = lostFlame(v.marks, v.restores);
+      const [col, id] = path.split('/'), label = labelOf(col, id), lost = lostFlame(v.marks, v.restores, col === 'chats');
       for (const x of v.restores) done.push({ ...x, label });
       if (!lost) continue;
       const r = row('🔥', label, lost.n + ' jours, perdue après le ' + date(lost.end * 86400000 + 43200000));
@@ -5133,8 +5135,8 @@ function bugThread(id){
 navRow('bugrow', '#ff375f', BUGICON, 'Signaler un bug', bugForm);
 $('bugrow') && ($('bugrow').hidden = admin || isOwner());
 // Perte encore récupérable (série éteinte ou palier descendu), sinon null
-function lostFlame(certs, restores){
-  const p = flame(certs, restores, flameDay(srvNow())).pending;
+function lostFlame(certs, restores, duo){
+  const p = flame(certs, restores, flameDay(srvNow()), duo).pending;
   return p && { end: p.day, n: p.n };
 }
 const monthNow = () => new Date(flameDay(srvNow()) * 864e5).toISOString().slice(0, 7);
@@ -5180,7 +5182,7 @@ async function readRoom(col, id){
 }
 // L'identifiant dépend de la perte : la même perte ne peut pas être restaurée deux fois
 async function restoreFlame(col, id){
-  const v = await readRoom(col, id), lost = lostFlame(v.marks, v.restores);
+  const v = await readRoom(col, id), lost = lostFlame(v.marks, v.restores, col === 'chats');
   if (!admin || !lost) throw new Error('rien à restaurer');
   const ref = fs.doc(db, col, id, 'restores', 'perte-' + lost.end);
   await fs.runTransaction(db, async tx => {
@@ -5200,7 +5202,7 @@ function restoreButton(col, id, done){
 function restoreCard(real){
   const card = el('div', 'fixwrap'), [col, id] = real.split('/'); card.hidden = true;
   readRoom(col, id).then(v => {
-    if (!lostFlame(v.marks, v.restores)) return;
+    if (!lostFlame(v.marks, v.restores, col === 'chats')) return;
     card.append(restoreButton(col, id, () => { card.remove(); if (infoFor) renderInfo(); })); card.hidden = false;
   }).catch(e => console.error(e));
   return card;
@@ -6076,10 +6078,12 @@ function progression(days, today, saved = new Set()){
   return { tier, max, streak, under, events, held, leg, goal: GOALS[tier], next: tier < 4 ? GOALS[tier + 1] : tier === 4 ? 300 : tier === 5 ? 1000 : null };
 }
 // certs : [{ uid, n, day }] ; today : numéro du jour
-function collective(certs, today, saved = new Set()){
+function collective(certs, today, saved = new Set(), duo = false){
   if (today >= SEASON_DAY) certs = certs.filter(c => c.day >= SEASON_DAY);
   const days = new Map(), by = {}; let total = 0;
   for (const c of certs) { total += c.n; by[c.uid] = (by[c.uid] || 0) + c.n; days.set(c.day, (days.get(c.day) || 0) + c.n); }
+  const sent = days.get(today) || 0, both = d => !duo || d < DUO_DAY || new Set(certs.filter(c => c.day === d && c.n > 0).map(c => c.uid)).size >= 2;
+  for (const d of [...days.keys()]) if (!both(d)) days.delete(d);
   let series = 0, best = 0, miss = 0; const gone = [];
   const first = days.size ? Math.min(...days.keys()) : today;
   for (let d = first; d <= today; d++) {
@@ -6090,10 +6094,10 @@ function collective(certs, today, saved = new Set()){
   }
   const p = progression(days, today, saved);
   const lost = [...gone, ...p.events.filter(e => e.down && !gone.some(g => g.day === e.day)).map(e => ({ day: e.day, n: 0 }))].sort((a, b) => a.day - b.day);
-  return { total, by, series, best, miss, lost, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4, 5, 6].map(t => p.tier >= t) };
+  return { total, by, series, best, miss, lost, today: sent, duoOk: both(today), ...p, tiers: [1, 2, 3, 4, 5, 6].map(t => p.tier >= t) };
 }
 function roomFire(id){
-  const st = collective(lastMsg.get(id)?.certs || [], flameDay(srvNow()), savedDays(lastMsg.get(id)?.restores || []));
+  const st = collective(lastMsg.get(id)?.certs || [], flameDay(srvNow()), savedDays(lastMsg.get(id)?.restores || []), !id.startsWith('g:'));
   return { st, level: flameLevel(st.total, 25) };
 }
 const tierName = t => 'Palier ' + t + (t === 5 ? ' · Diamant 💎' : t === 6 ? ' · Légendaire' : '');
