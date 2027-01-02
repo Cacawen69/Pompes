@@ -801,6 +801,21 @@ dialog.adm{box-sizing:border-box;width:100%;max-width:560px;height:100%;max-heig
 .admbody{box-sizing:border-box;height:calc(100% - 70px);overflow:auto;padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
 .admcard{border-radius:26px;border:1px solid var(--line);overflow:hidden;margin-top:12px}
 .admrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}.admrow>i{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:var(--off);font-style:normal;font-weight:700}.admrow>span{flex:1;min-width:0;overflow-wrap:anywhere}.admrow b,.admrow small{display:block}.admrow small{color:var(--mute);font-size:12px}
+html body dialog.adm .admbar{position:relative;display:flex;gap:8px;align-items:center}
+html body dialog.adm .admbar input{flex:1;min-width:0;margin:0}
+html body dialog.adm .admbar button{margin:0;width:auto;color:var(--ink);box-shadow:none}
+html body dialog.adm .admbar>.admfilter{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--glass);border:1px solid var(--edge);transition:scale .2s}
+html body dialog.adm .admbar>.admfilter:active{scale:.9}
+html body dialog.adm .admbar>.admfilter.active{color:var(--ok);background:var(--okbg)}
+html body dialog.adm .admbar .admsort{position:absolute;z-index:5;right:0;top:calc(100% + 8px);width:min(290px,100%);padding:6px;border-radius:22px;background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--line);box-shadow:var(--shade);transform-origin:top right;opacity:0;scale:.92;visibility:hidden;transition:opacity .2s,scale .25s cubic-bezier(.2,.9,.3,1.2),visibility .2s}
+html body dialog.adm .admbar .admsort.on{opacity:1;scale:1;visibility:visible}
+html body dialog.adm .admbar .admsort button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:16px;background:none;font:500 15px system-ui;text-align:left}
+html body dialog.adm .admbar .admsort button[aria-checked=true]{background:var(--okbg);color:var(--ok)}
+html body dialog.adm .admbar .admsort button[aria-checked=true]::after{content:'✓';margin-left:auto}
+html body dialog.adm .admbar .admsort i{width:24px;font-style:normal}
+html body dialog.adm .admbar .admsort .reset{border-top:1px solid var(--line);border-radius:0}
+html body dialog.adm .admbar .admsort [hidden]{display:none}
+@media (prefers-reduced-motion:reduce){html body dialog.adm .admbar *{transition:none!important}}
 /* Comptes : la ligne se déroule pour montrer l'adresse mail */
 .admacc{border-bottom:1px solid var(--line)}
 html body dialog.adm .admacc>button.admrow{width:100%;margin:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:400 16px system-ui;text-align:left;scale:1;filter:none;transition:background-color .2s;-webkit-tap-highlight-color:transparent}
@@ -853,8 +868,12 @@ dialog.qrz button{min-height:44px;width:100%;border:0;border-radius:99px;backgro
 html body #amis #vsafe button.vd{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 6px;color:#ff3b30;font-weight:600;text-align:left}
 html body #vsafe button.vd::before{content:'';flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 .vd-flag{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M5%2021V4h13l-3%204%203%204H5'/%3E%3C/svg%3E")}.vd-block{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18zM6%206l12%2012'/%3E%3C/svg%3E")}.vd-del{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4%207h16M10%207V4h4v3M7%207l1%2013h8l1-13'/%3E%3C/svg%3E")}
-</style>
-</head>
+<style id="bulles">
+#csave:empty{display:none}
+#csave{margin:8px 12px;padding:10px 14px;border-radius:24px;text-align:center;background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade);font:600 14px system-ui;animation:savein .35s cubic-bezier(.32,.72,0,1)}
+#csave p{margin:2px 0}#csave small{display:block;margin-bottom:8px;color:var(--mute)}
+@keyframes savein{from{opacity:0;transform:translateY(-8px)}}
+
 <body>
 <main id="moi">
 <style>
@@ -3474,26 +3493,17 @@ paint();
 // Calcul d'une flamme à partir des participations datées par le serveur.
 // Le jour change à minuit UTC+1 (minuit à Paris en hiver, 1 h en été), pour tout le monde.
 const flameDay = ms => Math.floor((ms + 3600000) / 86400000);
-// Seuls les envois certifiés alimentent la flamme : jamais les messages.
-const certMarks = certs => certs.filter(c => !isPun(c.id)).map(c => ({ uid: c.uid, day: c.ms ? flameDay(c.ms) : c.day }));
-function flame(marks, restores, today){
-  restores = restores.filter(r => r.day > SEASON_DAY);   // les anciennes restaurations venaient des messages
-  if (today >= SEASON_DAY) { marks = marks.filter(m => m.day >= SEASON_DAY); restores = restores.filter(r => r.day >= SEASON_DAY); }
-  const who = new Map();
-  for (const m of marks) { if (!who.has(m.day)) who.set(m.day, new Set()); who.get(m.day).add(m.uid); }
-  const ok = d => (who.get(d)?.size || 0) >= 2;
-  const anchor = new Map(); for (const r of [...restores].sort((a, b) => (a.ms || 0) - (b.ms || 0))) anchor.set(r.day, r.n);
-  // valeur de la série à la fin du jour d
-  const upTo = d => { let n = 0; for (;;) { if (anchor.has(d + 1)) return n + anchor.get(d + 1); if (!ok(d)) return n; n++; d--; } };
-  const before = upTo(today - 1), done = ok(today), count = before + (done ? 1 : 0);
-  const days = [...who.keys(), ...[...anchor.keys()].map(d => d - 1)].sort((a, b) => a - b);
-  const history = []; let best = count;
-  for (const d of days) {
-    if (d >= today - 1) continue;
-    const n = upTo(d); best = Math.max(best, n);
-    if (n && !upTo(d + 1)) history.push({ n, end: d });
-  }
-  return { count, done, risk: !done && before > 0, today: [...(who.get(today) || [])], best, history: history.reverse() };
+// Un seul moteur : la flamme des discussions est la progression des paliers (envois certifiés uniquement).
+const certMarks = certs => certs.filter(c => !isPun(c.id));
+const savedDays = restores => new Set(restores.filter(r => r.lost).map(r => r.lost));
+function flame(certs, restores, today){
+  const saved = savedDays(restores), st = collective(certMarks(certs), today, saved);
+  const todayBy = [...new Set(certs.filter(c => !isPun(c.id) && c.day === today).map(c => c.uid))];
+  // récupérable : la plus ancienne perte non restaurée des 4 derniers jours
+  const pending = st.lost.find(l => l.day >= today - 4 && !saved.has(l.day)) || null;
+  const used = Math.max(st.under, st.miss), done = st.today >= Math.max(1, st.goal || 1);
+  return { count: st.series, done, risk: !done && st.series > 0 && used >= 3, used, tier: st.tier, today: todayBy, best: st.best, pending,
+    history: st.lost.filter(l => !saved.has(l.day) && l.n).map(l => ({ n: l.n, end: l.day })).reverse() };
 }
 const CONFIG = {
   apiKey: "AIzaSyCeRi5fKTNqd8fgV3RnNquCz1qgDpl5qWA",
@@ -3944,13 +3954,13 @@ function renderList(){
     if (!d) { body.setAttribute('aria-label', 'Conversation'); body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : f.missing ? 'Profil pas encore disponible.' : 'Chargement…')); }
     else {
       const fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), level = levelBar(id);
-      fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
+      fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : ''))); fire.hidden = !fl.count;
       line.append(el('b', '', name));
       line.append(fire);
       body.append(line);
       if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', news[1])); body.append(n); }
       body.append(level);
-      body.setAttribute('aria-label', 'Conversation avec ' + name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + news[1] : ''));
+      body.setAttribute('aria-label', 'Conversation avec ' + name + (fl.count ? ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') : '') + ', ' + level.textContent + (news ? ', ' + news[1] : ''));
       const pic = btn('fpic', '', () => openFriend(id));
       pic.setAttribute('aria-label', 'Profil de ' + name); pic.append(avatar(d)); card.append(pic);
     }
@@ -4489,7 +4499,7 @@ const roomName = id => isGroup(id) ? groupOf(id)?.name || 'Groupe' : friends.get
 const roomFace = id => isGroup(id) ? avatar(groupOf(id) || {}) : avatar(friends.get(id)?.data || {});
 const roomIds = () => !user ? [] : [...links.map(l => l.members.find(m => m !== user.uid)), ...groups.map(g => 'g:' + g.id)];
 const messagesOf = id => sub(id, 'messages');
-const flameOf = id => { const v = lastMsg.get(id); return flame(certMarks(v?.certs || []), v?.restores || [], flameDay(srvNow())); };
+const flameOf = id => { const v = lastMsg.get(id); return flame(v?.certs || [], v?.restores || [], flameDay(srvNow())); };
 const flameTag = id => { const f = flameOf(id); return f.count ? f.count + (f.risk ? ' ⏳' : '') : ''; };
 
 function watchMessages(){
@@ -4511,7 +4521,7 @@ function watchMessages(){
     }, gone);
     growHist(id, v, 'days', 'day', d => d.data(), list => { v.marks = list.sort((a, b) => b.day - a.day); v.marksReady = true; paintRooms(); });
     watchCar(id, v);
-    growHist(id, v, 'restores', 'day', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.restores = list; v.restoresReady = true; paintRooms(); });
+    growHist(id, v, 'restores', 'day', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, lost: x.lost, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.restores = list; v.restoresReady = true; paintRooms(); });
   }
   paintUnread(); paintRooms();
 }
@@ -4577,7 +4587,7 @@ function renderGroups(){
     const pic = btn('fpic', '', () => openInfo(id)), body = btn('fbody', '', () => openChat(id));
     pic.setAttribute('aria-label', 'Flamme et membres de ' + g.name); pic.append(avatar(g));
     const line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : ''));
-    fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : '')));
+    fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : ''))); fire.hidden = !fl.count;
     line.append(el('b', '', g.name), fire);
     const top = el('span', 'gtop'), who = el('span', 'gwho'), ids = g.members || [];
     for (const u of ids.slice(0, 4)) who.append(avatar((u === user.uid ? profile : friends.get(u)?.data) || { name: g.names?.[u] }));
@@ -4585,7 +4595,7 @@ function renderGroups(){
     top.append(line, who); body.append(top);
     if (news) { const n = el('span', 'news'); n.append(icon(NEWS_ICONS[news[0]], 'nico'), el('span', '', newsText)); body.append(n); }
     body.append(level);
-    body.setAttribute('aria-label', 'Conversation du groupe ' + g.name + ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') + ', ' + level.textContent + (news ? ', ' + newsText : ''));
+    body.setAttribute('aria-label', 'Conversation du groupe ' + g.name + (fl.count ? ', ' + fl.count + (fl.count > 1 ? ' flammes' : ' flamme') : '') + ', ' + level.textContent + (news ? ', ' + newsText : ''));
     card.dataset.id = id; card.append(pic, body); box.append(card);
   }
   swapList(list, box);
@@ -4644,7 +4654,7 @@ function renderInfo(){
   $('iwho').textContent = roomName(id); box.textContent = '';
   const top = el('section', 'card hero');
   top.append(el('div', 'bigfire' + (f.count ? '' : ' off'), '🔥'), el('div', 'big', String(f.count)), el('p', 'hint', f.count > 1 ? 'jours consécutifs' : 'jour'),
-    el('p', f.risk ? 'warn' : '', f.done ? 'Flamme validée pour aujourd\u2019hui.' : f.risk ? 'Elle expire à minuit !' : f.count ? '' : 'Envoyez chacun des pompes certifiées le même jour.'));
+    el('p', f.risk ? 'warn' : '', f.done ? 'Flamme validée pour aujourd\u2019hui.' : f.risk ? 'Elle expire à minuit !' : f.count ? '' : 'Envoyez des pompes certifiées pour l’allumer.'));
   if (!f.done) top.append(el('p', 'hint', f.today.length ? (f.today.includes(user.uid) ? 'Tu as participé. Il manque une autre personne.' : 'Quelqu\u2019un a participé. À toi !') : 'Personne n\u2019a encore participé aujourd\u2019hui.'));
   top.append(el('p', 'hint', 'Record : ' + f.best + (f.best > 1 ? ' jours' : ' jour')));
   box.append(top, fireCard(id), chatLink(id));
@@ -4908,7 +4918,7 @@ function adminPanel(){
     catch (e) { console.error(e); if (me === page) body.replaceChildren(el('p', 'admnote', e.code === 'permission-denied' ? 'Accès refusé : ajoute les règles Firestore administrateur.' : 'Chargement impossible. Vérifie la connexion et réessaie.')); }
   };
   // Un toucher sur un compte déroule son adresse mail ; un seul compte ouvert à la fois
-  const accounts = out => Promise.all([all('profiles'), all('emails').catch(e => { console.warn('emails', e); return null; })]).then(([docs, mails]) => {
+  const accounts = out => (memo.delete('profiles'), Promise.all([all('profiles'), all('emails').catch(e => { console.warn('emails', e); return null; })]).then(([docs, mails]) => {
     const find = el('input'), list = el('div', 'admcard'); find.type = 'search'; find.placeholder = 'Rechercher parmi ' + docs.length + ' comptes';
     const emails = mails && new Map(mails.map(m => [m.id, m.data().email]));
     let opened = null;
@@ -4926,9 +4936,29 @@ function adminPanel(){
       inner.append(el('p', mail ? '' : 'none', mail || (emails ? 'Adresse pas encore enregistrée' : 'Adresse indisponible')));
       fold.append(inner); item.append(head, fold); list.append(item);
     }
+    // Tri : réordonne seulement les lignes existantes (aucune donnée modifiée)
+    const items = [...list.children], bar = el('div', 'admbar'), pop = el('div', 'admsort');
+    const data = new Map(docs.map(d => [d.id, d.data()])), ids = docs.map(d => ({ id: d.id, x: d.data() })).sort((a, b) => String(a.x.name).localeCompare(String(b.x.name), 'fr')).map(d => d.id);
+    items.forEach((it, i) => it.uid = ids[i]);
+    const OPTS = [['', 'Nom : A à Z', 'A↓'], ['cert-', 'Certifiées : plus → moins', '✓↓'], ['cert+', 'Certifiées : moins → plus', '✓↑'], ['total-', 'Suivies : plus → moins', '#↓'], ['total+', 'Suivies : moins → plus', '#↑']];
+    const filter = btn('admfilter', '', () => toggle(!pop.classList.contains('on')));
+    filter.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
+    filter.setAttribute('aria-label', 'Trier les comptes');
+    const outside = e => { if (!bar.contains(e.target)) toggle(false); };
+    const toggle = on => { pop.classList.toggle('on', on); filter.setAttribute('aria-expanded', on); document[on ? 'addEventListener' : 'removeEventListener']('pointerdown', outside, true); };
+    const apply = key => {
+      memo.sort = key;
+      const f = key.slice(0, -1), dir = key.endsWith('-') ? -1 : 1;
+      list.append(...(key ? [...items].sort((a, b) => dir * ((data.get(a.uid)[f] | 0) - (data.get(b.uid)[f] | 0)) || items.indexOf(a) - items.indexOf(b)) : items));
+      for (const b of pop.children) b.setAttribute('aria-checked', b.dataset.k === key);
+      reset.hidden = !key; filter.classList.toggle('active', !!key);
+    };
+    for (const [k, label, icon] of OPTS) { const b = btn('', '', () => { apply(k); toggle(false); }); b.dataset.k = k; b.setAttribute('role', 'menuitemradio'); b.append(el('i', '', icon), el('span', '', label)); pop.append(b); }
+    const reset = btn('reset', '', () => { apply(''); toggle(false); }); reset.append(el('i', '', '↺'), el('span', '', 'Réinitialiser le tri')); pop.append(reset);
+    bar.append(find, filter, pop); apply(memo.sort || ''); filter.setAttribute('aria-expanded', false);
     find.oninput = () => { for (const r of list.children) r.hidden = !r.querySelector('b').textContent.toLowerCase().includes(find.value.trim().toLowerCase()); };
-    out.append(find, list);
-  });
+    out.append(bar, list);
+  }));
   // Comptage côté serveur : environ 1 lecture pour 1 000 documents, rien n'est téléchargé
   const volumes = async out => {
     const list = el('div', 'admcard');
@@ -4947,7 +4977,7 @@ function adminPanel(){
     const add = (x, key) => { const path = x.ref.parent.parent.path; if (!rooms.has(path)) rooms.set(path, { marks: [], restores: [] }); rooms.get(path)[key].push({ ...x.data(), ms: x.data().at?.toMillis?.() || 0 }); };
     marks.forEach(x => add(x, 'marks')); restores.forEach(x => add(x, 'restores'));
     await Promise.all([...rooms].map(async ([path, v]) => { const docs = await rows(fs.collection(db, ...path.split('/'), 'certs')).catch(() => []);
-      v.marks = certMarks(docs.map(d => ({ id: d.id, uid: d.data().uid, day: d.data().day, ms: d.data().at?.toMillis?.() || 0 }))); }));
+      v.marks = certMarks(docs.map(d => ({ id: d.id, uid: d.data().uid, n: d.data().n, day: d.data().day, ms: d.data().at?.toMillis?.() || 0 }))); }));
     const list = el('div', 'admcard'), past = el('div', 'admcard'), done = [];
     const empty = el('p', 'admnote', 'Aucune flamme perdue.');
     const labelOf = (col, id) => col === 'groups' ? groupNames.get(id) || 'Groupe' : id.split('_').map(u => who.get(u) || 'Compte supprimé').join(' et ');
@@ -5099,15 +5129,51 @@ function bugThread(id){
 }
 navRow('bugrow', '#ff375f', BUGICON, 'Signaler un bug', bugForm);
 $('bugrow') && ($('bugrow').hidden = admin || isOwner());
-// Dernière série réellement perdue et pas encore restaurée (sinon null)
-function lostFlame(marks, restores){
-  const lost = flame(marks, restores, flameDay(srvNow())).history[0];
-  return lost && !restores.some(r => r.day > lost.end + 1) ? lost : null;
+// Perte encore récupérable (série éteinte ou palier descendu), sinon null
+function lostFlame(certs, restores){
+  const p = flame(certs, restores, flameDay(srvNow())).pending;
+  return p && { end: p.day, n: p.n };
+}
+const monthNow = () => new Date(flameDay(srvNow()) * 864e5).toISOString().slice(0, 7);
+const quotaRef = () => fs.doc(db, 'rescues', user.uid + '_' + monthNow());
+const rescuesLeft = async () => Math.max(0, 3 - ((await fs.getDoc(quotaRef())).data()?.n || 0));
+async function rescueFlame(col, id, lostDay){
+  const ref = fs.doc(db, col, id, 'restores', 'perte-' + lostDay), q = quotaRef(), month = monthNow();
+  return fs.runTransaction(db, async tx => {
+    const done = await tx.get(ref), used = (await tx.get(q)).data()?.n || 0;
+    if (done.exists()) return { already: true, left: 3 - used };   // l'ami l'a déjà sauvée : rien n'est décompté
+    if (used >= 3) throw Object.assign(new Error('quota'), { quota: true });
+    tx.set(q, { uid: user.uid, month, n: used + 1, last: ref.path });
+    tx.set(ref, { lost: lostDay, day: flameDay(srvNow()), by: user.uid, at: fs.serverTimestamp() });
+    return { left: 2 - used };
+  });
+}
+// proposition dans la discussion, sinon jours de protection en cours
+async function paintSave(id){
+  let box = document.getElementById('csave');
+  if (!box) { box = el('div'); box.id = 'csave'; $('cbanner').after(box); }
+  const f = flameOf(id), key = [id, f.pending?.day, f.used, f.done, monthNow()].join();
+  if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
+  if (!f.pending) {
+    if (f.count && f.used && !f.done) box.append(el('p', f.used >= 3 ? 'warn' : '', f.used >= 3 ? 'Dernier jour : atteignez l’objectif pour garder la flamme.' : '🛡️ Protection : ' + f.used + '/3 jours utilisés, ' + (3 - f.used) + ' restants'));
+    return;
+  }
+  const text = el('p', '', 'Sauver la flamme ?'), note = el('small', '', ''), b = btn('flamefix', 'Restaurer la flamme', () => {
+    const d = gsheet('Restaurer la flamme ?', el('p', 'hint', 'Une de vos 3 restaurations du mois sera utilisée.'), btn('main', 'Restaurer', async () => {
+      d.close(); b.disabled = true;
+      try { const out = await rescueFlame(...pathOf(id), f.pending.day);
+        say(out.already ? 'Flamme déjà restaurée.' : 'Flamme restaurée ! Il vous reste ' + out.left + (out.left > 1 ? ' restaurations' : ' restauration') + ' ce mois-ci.'); }
+      catch (e) { console.error(e); b.disabled = false; say(e.quota ? 'Plus de restauration ce mois-ci.' : 'Restauration impossible. Vérifie la connexion et les règles Firebase.'); }
+    }));
+  });
+  box.append(text, note, b);
+  try { const left = await rescuesLeft(); note.textContent = left + '/3 restaurations restantes ce mois-ci'; b.disabled = !left; }
+  catch { note.textContent = 'Compteur indisponible'; }
 }
 async function readRoom(col, id){
   const [m, r] = await Promise.all(['certs', 'restores'].map(n => fs.getDocsFromServer(fs.collection(db, col, id, n))));
   const data = s => s.docs.map(d => { const x = d.data(); return { ...x, ms: x.at?.toMillis?.() || 0 }; });
-  return { marks: certMarks(m.docs.map(d => ({ id: d.id, uid: d.data().uid, day: d.data().day, ms: d.data().at?.toMillis?.() || 0 }))), restores: data(r) };
+  return { marks: certMarks(m.docs.map(d => ({ id: d.id, uid: d.data().uid, n: d.data().n, day: d.data().day, ms: d.data().at?.toMillis?.() || 0 }))), restores: data(r) };
 }
 // L'identifiant dépend de la perte : la même perte ne peut pas être restaurée deux fois
 async function restoreFlame(col, id){
@@ -5116,7 +5182,7 @@ async function restoreFlame(col, id){
   const ref = fs.doc(db, col, id, 'restores', 'perte-' + lost.end);
   await fs.runTransaction(db, async tx => {
     if ((await tx.get(ref)).exists()) throw new Error('déjà restaurée');
-    tx.set(ref, { n: lost.n, day: flameDay(srvNow()), by: user.uid, at: fs.serverTimestamp() });
+    tx.set(ref, { lost: lost.end, n: lost.n, day: flameDay(srvNow()), by: user.uid, at: fs.serverTimestamp() });
   });
   return lost.n;
 }
@@ -5984,14 +6050,14 @@ const unlockAt = k => k <= 12 ? 25 * k : k <= 26 ? 300 + 200 * (k - 12) : 3100 +
 const flameLevel = (total, size) => { let k = 0; while (k < size - 1 && unlockAt(k + 1) <= total) k++; return k; };
 // ── quatre paliers, jour par jour : chaque palier demande 10 jours de suite à son objectif ──
 const GOALS = [1, 1, 10, 50, 100, 300, 500];   // GOALS[p] = objectif quotidien du palier p (p = 0 : rien encore)
-function progression(days, today){
+function progression(days, today, saved = new Set()){
   let tier = 0, max = 0, streak = 0, under = 0, total = 0; const events = [], held = {};
   let leg = 0;
   const end = days.size ? Math.max(today, ...days.keys()) : today;
   for (let d = days.size ? Math.min(...days.keys()) : today; d <= end; d++) {
     const n = days.get(d) || 0, closed = d < end; total += n;
     if (tier) {
-      if (n >= GOALS[tier]) under = 0;
+      if (n >= GOALS[tier] || saved.has(d)) under = 0;   // jour restauré : palier conservé, protection renouvelée
       else if (closed && ++under >= 4) { under = 0; leg = 0; if (tier > 1) { tier--; streak = 0; events.push({ day: d, tier, down: true }); } }
     }
     if (tier < 5) {
@@ -6007,22 +6073,24 @@ function progression(days, today){
   return { tier, max, streak, under, events, held, leg, goal: GOALS[tier], next: tier < 4 ? GOALS[tier + 1] : tier === 4 ? 300 : tier === 5 ? 1000 : null };
 }
 // certs : [{ uid, n, day }] ; today : numéro du jour
-function collective(certs, today){
+function collective(certs, today, saved = new Set()){
   if (today >= SEASON_DAY) certs = certs.filter(c => c.day >= SEASON_DAY);
   const days = new Map(), by = {}; let total = 0;
   for (const c of certs) { total += c.n; by[c.uid] = (by[c.uid] || 0) + c.n; days.set(c.day, (days.get(c.day) || 0) + c.n); }
-  let series = 0, best = 0, miss = 0;
+  let series = 0, best = 0, miss = 0; const gone = [];
   const first = days.size ? Math.min(...days.keys()) : today;
   for (let d = first; d <= today; d++) {
     if (days.has(d)) { series++; miss = 0; }
-    else if (d < today && series && ++miss > 3) { series = 0; miss = 0; }
+    else if (saved.has(d)) miss = 0;
+    else if (d < today && series && ++miss > 3) { gone.push({ day: d, n: series }); series = 0; miss = 0; }
     best = Math.max(best, series);
   }
-  const p = progression(days, today);
-  return { total, by, series, best, miss, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4, 5, 6].map(t => p.tier >= t) };
+  const p = progression(days, today, saved);
+  const lost = [...gone, ...p.events.filter(e => e.down && !gone.some(g => g.day === e.day)).map(e => ({ day: e.day, n: 0 }))].sort((a, b) => a.day - b.day);
+  return { total, by, series, best, miss, lost, today: days.get(today) || 0, ...p, tiers: [1, 2, 3, 4, 5, 6].map(t => p.tier >= t) };
 }
 function roomFire(id){
-  const st = collective(lastMsg.get(id)?.certs || [], flameDay(srvNow()));
+  const st = collective(lastMsg.get(id)?.certs || [], flameDay(srvNow()), savedDays(lastMsg.get(id)?.restores || []));
   return { st, level: flameLevel(st.total, 25) };
 }
 const tierName = t => 'Palier ' + t + (t === 5 ? ' · Diamant 💎' : t === 6 ? ' · Légendaire' : '');
@@ -6993,6 +7061,7 @@ function sleeper(tier, level){
   return wrap;
 }
 function fireBanner(id){
+  paintSave(id).catch(e => console.warn('flamme', e));
   const info = document.getElementById('cinfo'); if (!info.firstElementChild) info.replaceChildren(fireThumb(0, 0));
   const box = document.getElementById('cbanner'), r = roomFire(id), st = r.st, key = [id, r.level, st.total, st.today, st.tier, st.streak, st.under].join();
   if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
@@ -9800,6 +9869,11 @@ html body #cplay .cjouer:active{transform:translateY(3px);box-shadow:inset 0 2px
 .phist{margin:12px 0;padding:0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .phist summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;cursor:pointer;font:600 15px system-ui;list-style:none}
 .phist summary b::after{content:" ›";color:var(--mute)}.phist[open] summary b::after{content:" ⌄"}
+html body details.phist{border-radius:27px}
+html body details.phist>summary{box-sizing:border-box;height:52px;min-height:0;margin:0;padding:0 6px;line-height:20px}
+html body details.phist>summary::before,html body details.phist>summary::after{content:none}
+html body details.phist>summary>*{margin:0;padding:0;line-height:20px}
+html body .fl1 .fire[hidden]{display:none}
 .phist p{margin:0 0 8px;font:500 13px system-ui;color:var(--mute)}
 .phist ul{list-style:none;margin:0;padding:0 0 10px;max-height:320px;overflow:auto}
 .phist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font:500 14px system-ui}.phist li small{color:var(--mute);white-space:nowrap}
