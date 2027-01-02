@@ -8241,7 +8241,7 @@ function repCounter(){
     s.diag = '';
     if (locked && lm && world) {
       const M = (i, k) => (world[25][k] + world[26][k] - world[23][k] - world[24][k]) / 2, P3 = i => [world[i].x, world[i].y, world[i].z], n = v => Math.round(v || 0);
-      s.diag = 'V4 · bras ' + n(ang) + ' · écart ' + ((lm[25].y + lm[26].y - lm[23].y - lm[24].y) / 2 / (Math.abs(lm[11].x - lm[12].x) * frontAspect || 1)).toFixed(2)
+      s.diag = 'V5 · bras ' + n(ang) + ' · écart ' + ((lm[25].y + lm[26].y - lm[23].y - lm[24].y) / 2 / (Math.abs(lm[11].x - lm[12].x) * frontAspect || 1)).toFixed(2)
         + ' · cuisse ' + n(Math.atan2(Math.hypot(M(0, 'x'), M(0, 'z')), M(0, 'y')) * 180 / Math.PI) + ' · jambe ' + n((joint(P3(23), P3(25), P3(27)) + joint(P3(24), P3(26), P3(28))) / 2)
         + ' · vu ' + Math.min(lm[25].visibility ?? 0, lm[26].visibility ?? 0).toFixed(1) + ' · face ' + (facingCam(world) ? 'oui' : 'non');
     }
@@ -8252,10 +8252,10 @@ function repCounter(){
       const drop = (lm[25].y + lm[26].y - lm[23].y - lm[24].y) / 2 / (Math.abs(lm[11].x - lm[12].x) * frontAspect || 1);
       const tilt = Math.atan2(Math.hypot(t[0], t[2]), t[1]) * 180 / Math.PI;
       const open = (joint(W(23), W(25), W(27)) + joint(W(24), W(26), W(28))) / 2;
-      clearFront = drop < .4 && tilt > 48 && open > 132 ? [...clearFront, ms].slice(-3) : [];
+      clearFront = drop < .57 && tilt > 36 && open > 132 ? [...clearFront, ms].slice(-3) : [];
       if (clearFront.length >= 3 && ms - clearFront[0] >= 100) return unlock();
     }
-    if (!(ang > R.top)) return;
+    if (!(ang > R.top) || ![25, 26].every(i => (lm[i].visibility ?? 0) > .1)) return;
     if (![23, 24].every(i => (lm[i].visibility ?? 0) > .45)) return;
     const P = i => [world[i].x, world[i].y, world[i].z];
     const flex = (joint(P(23), P(25), P(27)) + joint(P(24), P(26), P(28))) / 2;
@@ -8672,7 +8672,7 @@ function loop(){
   if (s.startAt == null) { if (!s.count) cam.t0 = null; }
   else cam.t0 ??= s.startAt;
   paintClock(now);
-  cq('camnum').textContent = camShown(s.count); cq('camwhy').dataset.d = user?.email === 'awenxf25@gmail.com' && s.knees ? s.diag || 'V4' : ''; cq('camwhy').textContent = s.why || s.issue || (s.phase === 'wait' ? 'Mettez-vous en position de pompe, bras tendus.' : s.knees ? 'Genoux au sol : non validé.' : s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
+  cq('camnum').textContent = camShown(s.count); cq('camwhy').dataset.d = user?.email === 'awenxf25@gmail.com' && s.knees ? s.diag || 'V5' : ''; cq('camwhy').textContent = s.why || s.issue || (s.phase === 'wait' ? 'Mettez-vous en position de pompe, bras tendus.' : s.knees ? 'Genoux au sol : non validé.' : s.phase === 'low' ? 'Remonte !' : 'Parfait'); cq('knees').hidden = !s.knees;
   keepPunition();
 }
 // mode punition : le total repart de ce qui est déjà fait, et chaque pompe est enregistrée tout de suite
