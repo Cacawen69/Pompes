@@ -943,7 +943,10 @@ html body #certme:active{transform:scale(.97)}
 #pinsheet i{display:grid;place-items:center;flex:none;width:24px;height:24px}
 #pinsheet i svg{width:21px;height:21px}
 #pinsheet button.cancel{justify-content:center;margin-top:8px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
-#pintoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));translate:-50%;z-index:60;white-space:nowrap;padding:10px 18px;border-radius:99px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px -10px #0008;font-size:14px;font-weight:600;pointer-events:none;animation:pinup .3s cubic-bezier(.22,1,.36,1)}
+#pintoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));translate:-50%;z-index:60;box-sizing:border-box;width:max-content;max-width:calc(100% - 32px);text-align:center;padding:10px 18px;border-radius:99px;background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px -10px #0008;font-size:14px;font-weight:600;pointer-events:none;animation:pinup .3s cubic-bezier(.22,1,.36,1)}
+:where(button){transition:scale .22s cubic-bezier(.22,1,.36,1),filter .18s}
+:where(:not(.caps)>button:active:not(:disabled)){scale:.98}
+@media (prefers-reduced-transparency:reduce){#pintoast{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 #amis #vsafe button{width:100%;min-height:48px;border-top:1px solid var(--line);border-radius:0}
 #pinsheet textarea{box-sizing:border-box;width:100%;margin:0;padding:14px 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;resize:none}
 #pinsheet button.send{color:#ff453a}
@@ -1465,12 +1468,16 @@ html button:not(:disabled):active{scale:.97}
     if (open) { pm.hidden = veil.hidden = false; pm.offsetWidth; root.classList.add('pmopen'); root.style.overflow = 'hidden'; q('pmclose').focus({ preventScroll: true }); }
     else { root.classList.remove('pmopen'); root.style.overflow = ''; timer = setTimeout(() => pm.hidden = veil.hidden = true, 500); }
   };
-  const page = id => {   // même hauteur d'une page à l'autre : pas de saut du panneau
+  const kept = {};
+  const page = id => {
+    const box = q('pmscroll'), cur = pm.querySelector('.pg:not([hidden])'), back = id === 'pg-main' && cur && cur.id !== id;
+    if (cur) kept[cur.id] = box.scrollTop;
+    for (const p of pm.querySelectorAll('.pg')) p.classList.toggle('ret', back && p.id === id);   // même hauteur d'une page à l'autre : pas de saut du panneau
     if (id === 'pg-main' || id === 'pg-add') pm.style.minHeight = ''; else if (!pm.style.minHeight) pm.style.minHeight = 'min(' + pm.offsetHeight + 'px, 96dvh)';   // pg-add : champs de saisie, hauteur libre pour le clavier
-    for (const p of pm.querySelectorAll('.pg')) p.hidden = p.id !== id; q('pmscroll').scrollTop = 0; };
+    for (const p of pm.querySelectorAll('.pg')) p.hidden = p.id !== id; box.scrollTop = back ? kept[id] || 0 : 0; };
   pm.querySelectorAll('[data-page]').forEach(b => b.onclick = () => page(b.dataset.page));
   pm.querySelectorAll('.pmback').forEach(b => b.onclick = () => page('pg-main'));
-  q('mebtn').onclick = q('amebtn').onclick = () => { toggle(true); page('pg-main'); }; q('pmclose').onclick = veil.onclick = () => toggle(false);
+  q('mebtn').onclick = q('amebtn').onclick = () => { toggle(true); page('pg-main'); q('pmscroll').scrollTop = 0; }; q('pmclose').onclick = veil.onclick = () => toggle(false);
   addEventListener('keydown', e => { if (e.key !== 'Escape' || pm.hidden) return; if (q('pg-main').hidden) page('pg-main'); else toggle(false); });
   const chosen = () => root.dataset.theme || 'auto', dark = matchMedia('(prefers-color-scheme:dark)');
   const paint = () => {
@@ -3573,9 +3580,13 @@ function syncNav(){
 }
 capsule($('tabs')); capsule($('seg'));
 // la capsule du haut reste accrochée en défilant, et laisse alors la place à la cloche
+let stuckFrame = 0;
 addEventListener('scroll', () => {
-  const seg = $('seg'); if (!seg.offsetParent) return;
-  seg.classList.toggle('stuck', scrollY > 0 && seg.getBoundingClientRect().top <= parseFloat(getComputedStyle(seg).top) + .5);
+  stuckFrame ||= requestAnimationFrame(() => {
+    stuckFrame = 0;
+    const seg = $('seg'); if (!seg.offsetParent) return;
+    seg.classList.toggle('stuck', scrollY > 0 && seg.getBoundingClientRect().top <= parseFloat(getComputedStyle(seg).top) + .5);
+  });
 }, { passive: true });
 
 // Onglets : glissement horizontal entre les deux espaces
@@ -3594,7 +3605,7 @@ function show(tab, instant){
 $('tabMoi').onclick = () => show('moi');
 $('tabAmis').onclick = () => show('amis');
 
-// ───── Moi ↔ Amis : cube 3D. Amis ↔ Groupes ↔ Flammes : glissement 2D. Même moteur de geste pour les deux ─────
+// ───── Moi ↔ Amis : deux écrans côte à côte. Amis ↔ Groupes ↔ Flammes : glissement 2D. Même moteur de geste pour les deux ─────
 {
   let g = null;
   const root = document.documentElement, ys = [0, 0, 0, 0];
@@ -3620,9 +3631,7 @@ $('tabAmis').onclick = () => show('amis');
   // géométrie d'un vrai cube : les deux faces tournent autour du même axe et partagent la même arête
   const frames = (a, p) => {
     if (a.flat) return [{ transform: `translate3d(${a.s * p * a.w}px,0,0)` }, { transform: `translate3d(${-a.s * (1 - p) * a.w}px,${a.off}px,0)` }];
-    const w = a.w, depth = w / 2 + Math.sin(Math.PI * p) * w * .22;
-    const face = (angle, shade) => ({ transform: `perspective(1300px) translateZ(${-depth}px) rotateY(${angle}deg) translateZ(${w / 2}px)`, opacity: 1 - shade });
-    return [face(a.s * p * 90, .35 * p), face(-a.s * (1 - p) * 90, .35 * (1 - p)), { opacity: Math.sin(Math.PI * p) * .5 }];
+    return [{ transform: `translate3d(${a.s * p * a.w}px,0,0)` }, { transform: `translate3d(${-a.s * (1 - p) * a.w}px,0,0)` }];
   };
   // L'affichage suit le doigt image par image (60 ou 120 Hz) : les événements tactiles irréguliers sont lissés.
   const glide = () => {
@@ -3631,7 +3640,7 @@ $('tabAmis').onclick = () => show('amis');
     const step = now => {
       if (g !== a || a.anims) return;
       const dt = Math.max(1, Math.min(32, now - last)); last = now;
-      let p = a.shown + (a.p - a.shown) * (1 - Math.exp(-dt / 22));
+      let p = a.shown + (a.p - a.shown) * (1 - Math.exp(-dt / 7));
       if (Math.abs(a.p - p) < .0008) p = a.p;
       draw(p);
       a.raf = p === a.p ? 0 : requestAnimationFrame(step);
@@ -3645,7 +3654,7 @@ $('tabAmis').onclick = () => show('amis');
     if (g.flat) return $('seg').follow(g.from - 1 + (g.to - g.from) * p);
     if (!g.cap) $('tabs').follow(a + (+(g.to > 0) - a) * p);
   };
-  const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '24px', boxShadow: '0 24px 60px #0007' });
+  const skin = el => Object.assign(el.style, { backgroundColor: 'var(--bg)', backgroundImage: getComputedStyle(document.body, '::before').backgroundImage, borderRadius: '0', boxShadow: 'none' });
   const start = (from, to, s) => {
     document.dispatchEvent(new Event('touchcancel'));      // relâche l'effet élastique des cartes
     if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();
@@ -3674,11 +3683,8 @@ $('tabAmis').onclick = () => show('amis');
       Object.assign(el.style, { position: 'fixed', inset: '0', margin: '0', maxWidth: 'none', boxSizing: 'border-box', overflow: 'hidden', padding: pad, willChange: 'transform, opacity', contain: 'paint', backfaceVisibility: 'hidden', webkitBackfaceVisibility: 'hidden' });
     }
     out.scrollTop = ys[from]; into.scrollTop = ys[to];
-    const dim = document.createElement('div');
-    dim.style.cssText = 'position:fixed;inset:0;z-index:-1;background:#000;opacity:0;pointer-events:none';
-    document.body.append(dim);
     if (to) $('seg').follow?.(to - 1);
-    g = { from, to, s, w: innerWidth, els: [out, into, dim], saved, p: 0, hist: [] };
+    g = { from, to, s, w: innerWidth, els: [out, into], saved, p: 0, hist: [] };
   };
   const done = ok => {
     const a = g; if (!a?.els) return;
@@ -3750,19 +3756,19 @@ $('tabAmis').onclick = () => show('amis');
     if (!g || g.anims) return;
     const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
     if (!g.els) {
-      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.hypot(dx, dy) < 6) return;
       const s = Math.sign(dx) * (g.cap ? -1 : 1), from = page(), to = g.cap ? ((s > 0) === !!from ? (from ? 0 : segAt() + 1) : null) : next(from, s);
       if (Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable || g.cell?.classList.contains('liquid')) { g = null; return; }
       if (to === null) return;
       const keep = { y0: g.y0, cap: g.cap, t0: g.t0 }, lead = Math.abs(dx);
       start(from, to, s);
       Object.assign(g, keep, { x0: t.clientX, p0: 0, held: true });   // départ sans à-coup
-      if (!g.cap) g.hist = [[g.t0, -lead / (g.flat ? g.w : g.w * .85)]];
+      if (!g.cap) g.hist = [[g.t0, -lead / g.w]];
       draw(0);
     }
     if (e.cancelable) e.preventDefault();
     e.stopPropagation();
-    const s = g.s * (g.cap ? -1 : 1), range = g.cap ? $('tabs').clientWidth / 2 : g.flat ? g.w : g.w * .85;
+    const s = g.s * (g.cap ? -1 : 1), range = g.cap ? $('tabs').clientWidth / 2 : g.w;
     const raw = g.p0 + (t.clientX - g.x0) * s / range;
     g.moved = true;
     if (g.fwd && !g.cap && g.p0 > .45 && (t.clientX - g.x0) * s > 8) {
@@ -3910,7 +3916,8 @@ function anciens(){ if (Array.isArray(mine?.pins)) return mine.pins; try { retur
 const calmPin = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function pinToast(text){
   document.getElementById('pintoast')?.remove();
-  const t = el('div', '', text); t.id = 'pintoast'; t.setAttribute('role', 'status'); document.body.append(t); setTimeout(() => t.remove(), 2200);
+  const t = el('div', '', text); t.id = 'pintoast'; t.setAttribute('role', 'status'); document.body.append(t);
+  setTimeout(() => { if (calm() || !t.animate) return t.remove(); t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(12px) scale(.97)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).onfinish = () => t.remove(); }, Math.min(4500, 1800 + text.length * 35));
 }
 function proches(){ let l = mine?.proches; if (!Array.isArray(l)) { try { l = JSON.parse(localStorage.getItem('pompesProches_' + (user?.uid || ''))); } catch {} } return [...new Set([...(l || []), ...anciens()])]; }
 function saveProches(list){
@@ -4682,7 +4689,7 @@ function askLeave(id){
 }
 // petite feuille commune (confirmation, sélection, saisie)
 function gsheet(title, ...nodes){
-  document.querySelector('dialog.gsheet')?.close();
+  if (!document.documentElement.classList.contains('pmopen')) document.querySelector('dialog.gsheet')?.close();   // depuis le profil, elles s’empilent : la flèche revient à la précédente
   const d = el('dialog'); d.className = 'inv gsheet'; d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d) d.close(); };
   const box = el('div'); box.append(el('h3', '', title), ...nodes, btn('gcancel', 'Annuler', () => d.close()));
   d.append(box); document.body.append(d); d.showModal(); return d;
@@ -5367,13 +5374,13 @@ async function invPropose(){
 }
 const invCopy = t => navigator.clipboard.writeText(t).then(() => say('Copié ✅'), () => prompt('Copie ce lien :', t));
 // Feuille du lien public : poignée à tirer, contenu repeint sur place
-function invGrab(d){
+function invGrab(d, barOnly){
   let y0 = null, dy = 0;
   const shut = () => { if (!d.open || d.dataset.bye) return; d.dataset.bye = 1;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches || !d.animate) return d.close();
     d.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(110%)' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }).onfinish = () => d.close(); };
   const bar = btn('igrab', '', shut); bar.setAttribute('aria-label', 'Fermer');
-  d.addEventListener('touchstart', e => { y0 = d.scrollTop <= 0 && !e.target.closest('textarea') && !d.querySelector('textarea:focus') ? e.touches[0].clientY : null; dy = 0; d.style.transition = 'none'; }, { passive: true });
+  d.addEventListener('touchstart', e => { y0 = (!barOnly || e.target === bar) && d.scrollTop <= 0 && !e.target.closest('textarea') && !d.querySelector('textarea:focus') ? e.touches[0].clientY : null; dy = 0; d.style.transition = 'none'; }, { passive: true });
   d.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy && e.cancelable) e.preventDefault(); d.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; }, { passive: false });
   const drop = () => { if (y0 === null) return; y0 = null; d.style.transition = ''; if (dy > 90) return shut(); dy = 0; d.style.transform = ''; };
   d.addEventListener('touchend', drop); d.addEventListener('touchcancel', drop);
@@ -5382,6 +5389,19 @@ function invGrab(d){
 }
 const invIco = p => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>';
 if (/^[A-Za-z0-9-]{4,24}$/.test(invSlug || '')) try { if (!localStorage.getItem('pompesCo')) invOpenPage(); } catch (e) { console.error(e); document.documentElement.classList.remove('invboot'); }
+// Feuilles ouvertes depuis le profil : même bulle, flèche = retour au profil, trait = tout quitter
+new MutationObserver(list => {
+  for (const m of list) for (const d of m.addedNodes) {
+    if (!d.matches?.('dialog.inv, dialog.adm') || !document.documentElement.classList.contains('pmopen')) continue;
+    d.classList.add('prof');
+    const back = btn('pmback profroot', '', () => d.close()); back.setAttribute('aria-label', 'Retour au profil');
+    let bar = d.querySelector(':scope > .igrab');
+    if (!bar) { bar = invGrab(d, true); d.prepend(bar); }
+    const head = d.querySelector(':scope > header');
+    if (head) head.prepend(back); else bar.after(back);
+    d.addEventListener('close', () => { if (!d.dataset.bye) return; document.querySelectorAll('dialog.prof[open]').forEach(x => x.close()); document.getElementById('pmclose').click(); });
+  }
+}).observe(document.body, { childList: true });
 // QR dessiné sur place (sans réseau) : carré, marge blanche de 4 modules, noir sur blanc dans tous les thèmes
 function qrSvg(text){
   const q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -10442,6 +10462,19 @@ html body dialog.inv.mine.mine .ilink{color:var(--mute);font:400 13px system-ui}
 html body dialog.inv.mine.mine button.ioff{min-height:44px;margin:10px auto -4px;color:#ff3b30;font:600 15px system-ui;transition:opacity .15s,scale .15s}
 html body dialog.inv.mine.mine button.ioff:active{scale:.96;opacity:.6}
 html body dialog.inv.mine.mine button.ioff:disabled{opacity:.4}
+</style>
+<style>
+html body #pm#pm,html body dialog.prof.prof{border-radius:40px;background:linear-gradient(165deg,#ffffff26,transparent 28%),color-mix(in srgb,var(--bg) 76%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 .5px var(--edge),0 24px 60px -24px #0009}
+#pm .pg.ret{animation-name:pgback}@keyframes pgback{from{opacity:0;transform:translateX(-30px)}}
+html body dialog.adm.prof{width:calc(100% - 16px);max-width:460px;height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px);padding:0;overflow:hidden}
+dialog.adm.prof[open]{display:flex;flex-direction:column;animation:iup .45s cubic-bezier(.32,.72,0,1)}
+dialog.adm.prof>.admbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+html body dialog.prof>button.igrab{display:block;flex:none;width:100%;height:28px;min-height:28px;margin:0;padding:0;border:0;background:none;box-shadow:none;touch-action:none}
+html body dialog.inv.prof>button.pmback{position:relative;z-index:4;margin:0 0 -34px}
+dialog.adm.prof header>.profroot:has(~.admback:not([hidden])){display:none}
+dialog.adm.prof header>button:not(.admback):not(.pmback){visibility:hidden}
+@media (prefers-reduced-transparency:reduce){html body #pm#pm,html body dialog.prof.prof{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){dialog.adm.prof[open]{animation:none}}
 </style>
 </body>
 </html>
