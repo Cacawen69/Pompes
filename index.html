@@ -4797,25 +4797,34 @@ function renderFlames(){
   const box = $('flamelist');
   const ids = roomIds();
   const loaded = id => { const v = lastMsg.get(id); return !!v && v.certsReady && v.restoresReady; };   // jamais de flamme calculée à moitié
-  const rooms = ids.filter(loaded).map(id => ({ id, f: flameOf(id) })).filter(r => r.f.count > 0)
+  const rooms = ids.filter(loaded).map(id => ({ id, f: flameOf(id) })).filter(r => r.f.count > 0 || r.f.pending)
     .sort((a, b) => b.f.count - a.f.count || roomName(a.id).localeCompare(roomName(b.id), 'fr'));
   // rien n'est reconstruit si rien n'a changé : pas de clignotement des photos
   const face = id => { const d = (isGroup(id) ? groupOf(id) : friends.get(id)?.data) || {}; return [(d.photo || '').length, (d.photo || '').slice(-24)]; };
-  const key = JSON.stringify([!!user, ids.every(loaded), rooms.map(r => [r.id, roomName(r.id), face(r.id), r.f.count, r.f.done, r.f.risk])]);
+  const key = JSON.stringify([!!user, ids.every(loaded), rooms.map(r => [r.id, roomName(r.id), face(r.id), r.f.count, r.f.done, r.f.risk, r.f.used, !!r.f.pending])]);
   if (box.dataset.key === key) return;
   box.dataset.key = key; box.textContent = '';
-  for (const [title, group, none] of [['Amis', false, 'Aucune flamme active avec tes amis.'], ['Groupes', true, 'Aucune flamme de groupe active.']]) {
-    const list = rooms.filter(r => isGroup(r.id) === group);
+  const alive = rooms.filter(r => r.f.count > 0), lost = rooms.filter(r => !r.f.count);
+  for (const [title, list, group, none] of [['Amis', alive.filter(r => !isGroup(r.id)), false, 'Aucune flamme active avec tes amis.'], ['Groupes', alive.filter(r => isGroup(r.id)), true, 'Aucune flamme de groupe active.'], ['À restaurer', lost]]) {
+    if (!list.length && !none) continue;
     box.append(el('h3', 'flamecat', title));
-    if (!list.length) box.append(el('p', 'hint', user && !ids.filter(id => isGroup(id) === group).every(loaded) ? 'Chargement des flammes\u2026' : none));
-    for (const { id, f } of list) {
-      const row = btn('card flamerow', '', () => openInfo(id)), mid = el('span');
-      mid.append(el('b', '', roomName(id)), el('small', f.risk ? 'warn' : '', f.done ? 'Valid\u00e9e aujourd\u2019hui' : f.risk ? 'Expire \u00e0 minuit !' : 'Active'));
-      row.append(roomFace(id), mid, el('span', 'fire', '\ud83d\udd25'), el('strong', '', f.count + (f.wait ? ' ⏳' : '')));
-      row.setAttribute('aria-label', roomName(id) + ', ' + f.count + (f.count > 1 ? ' jours de flamme' : ' jour de flamme'));
-      box.append(row);
-    }
+    if (!list.length) box.append(el('p', 'hint', user && !ids.filter(id => isGroup(id) === group).every(loaded) ? 'Chargement des flammes…' : none));
+    for (const { id, f } of list) box.append(flameRow(id, f));
   }
+}
+const flameSeen = new Map();
+function flameRow(id, f){
+  const state = !f.count ? 'lost' : f.risk ? 'risk' : f.done ? (f.count === 1 ? 'new' : 'done') : f.used ? 'guard' : 'wait';
+  const n = f.count || f.pending.n || 0, left = 3 - f.used;
+  const label = { lost: 'À restaurer', risk: 'Dernier jour', done: 'Validée aujourd’hui', new: 'Nouvelle flamme', guard: left + (left > 1 ? ' jours de grâce' : ' jour de grâce'), wait: 'À valider aujourd’hui' }[state];
+  const row = btn('card flamerow f-' + state, '', () => openInfo(id)), mid = el('span', 'fmid'), badge = el('span', 'fbadge');
+  mid.append(el('b', '', roomName(id)), el('small', '', label));
+  badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M12.6 2.4c.5 3.6 6.6 6.4 6.6 12.2a7.2 7.2 0 0 1-14.4 0c0-2.700 1.300-4.900 3-6.300.1 1.800.9 3 2.100 3.500C9.400 8.200 10.300 4.600 12.6 2.4Z"/><path class="i" d="M12.2 12.4c.4 2 3.100 3 3.100 5.500a3.300 3.300 0 0 1-6.600 0c0-1.900 2.400-3 3.500-5.500Z"/></svg>';
+  badge.append(el('strong', '', String(n)));
+  const now = state + n, old = flameSeen.get(id); if (old && old !== now) badge.classList.add('pop'); flameSeen.set(id, now);
+  row.append(roomFace(id), mid, badge);
+  row.setAttribute('aria-label', roomName(id) + ', ' + n + (n > 1 ? ' jours de flamme, ' : ' jour de flamme, ') + label);
+  return row;
 }
 
 // Fiche d'un salon : flamme, historique, membres, restauration
@@ -5701,15 +5710,11 @@ async function invPropose(){
 const invCopy = t => navigator.clipboard.writeText(t).then(() => say('Copié ✅'), () => prompt('Copie ce lien :', t));
 // Feuille du lien public : poignée à tirer, contenu repeint sur place
 function invGrab(d, barOnly){
-  let y0 = null, dy = 0;
-  const shut = () => { if (!d.open || d.dataset.bye) return; d.dataset.bye = 1;
+  const shut = (dy = 0) => { if (!d.open || d.dataset.bye) return; d.dataset.bye = 1;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches || !d.animate) return d.close();
     d.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(110%)' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }).onfinish = () => d.close(); };
-  const bar = btn('igrab', '', shut); bar.setAttribute('aria-label', 'Fermer');
-  d.addEventListener('touchstart', e => { y0 = (!barOnly || e.target === bar) && d.scrollTop <= 0 && !e.target.closest('textarea') && !d.querySelector('textarea:focus') ? e.touches[0].clientY : null; dy = 0; d.style.transition = 'none'; }, { passive: true });
-  d.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy && e.cancelable) e.preventDefault(); d.style.transform = dy ? 'translateY(' + dy + 'px)' : ''; }, { passive: false });
-  const drop = () => { if (y0 === null) return; y0 = null; d.style.transition = ''; if (dy > 90) return shut(); dy = 0; d.style.transform = ''; };
-  d.addEventListener('touchend', drop); d.addEventListener('touchcancel', drop);
+  const bar = btn('igrab', '', () => shut()); bar.setAttribute('aria-label', 'Fermer');
+  d._shut = shut;
   d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) shut(); });
   return bar;
 }
@@ -6090,11 +6095,39 @@ function paintExtras(){
   if(bottom) box.scrollTop=box.scrollHeight;
 }
 function closeRx(){ document.getElementById('rx')?.remove(); }
-{ let sheet = null, y0 = 0, dy = 0;
-  addEventListener('touchstart', e => { const n = e.target.closest?.('.rxsheet'); sheet = n && n.scrollTop <= 0 ? n : null; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
-  addEventListener('touchmove', e => { if (!sheet) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transition = 'none'; sheet.style.transform = 'translateY(' + dy + 'px)'; if (dy) e.preventDefault(); }, { passive: false });
-  const end = () => { if (!sheet) return; const n = sheet; sheet = null; if (dy > 90) return closeRx(); n.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)'; n.style.transform = ''; };
-  addEventListener('touchend', end); addEventListener('touchcancel', end); }
+// Glisser une feuille depuis n'importe où (sauf saisie et contenu déjà défilé)
+{ let g = null;
+  const put = (s, y) => s.style.setProperty('translate', y ? '0 ' + y + 'px' : 'none', 'important');
+  const back = (s, y) => { put(s, 0); if (y && !matchMedia('(prefers-reduced-motion:reduce)').matches) s.animate?.([{ translate: '0 ' + y + 'px' }, { translate: '0 0' }], { duration: 280, easing: 'cubic-bezier(.32,.72,0,1)' }); };
+  const drop = ok => {
+    const a = g; g = null; if (!a?.on) return;
+    const v = performance.now() - a.t < 100 ? a.v : 0;
+    if (!ok || v < -.2 || !(a.d > Math.min(140, a.s.offsetHeight * .3) || (v > .6 && a.d > 40))) return back(a.s, a.d);
+    if (a.s.matches('.rxsheet')) return closeRx();
+    a.s._shut(a.d);
+  };
+  addEventListener('touchstart', e => {
+    drop(false); if (e.touches.length !== 1) return;
+    const n = e.target, s = n.closest?.('dialog[open], .rxsheet');
+    if (!s || !(s._shut || s.matches('.rxsheet')) || n.closest('input,textarea,select,canvas,[contenteditable]') || s.querySelector('input:focus,textarea:focus')) return;
+    for (let p = n; p; p = p === s ? null : p.parentElement) if (p.scrollTop > 0) return;
+    const p = e.touches[0]; g = { s, x: p.clientX, y: p.clientY, ly: p.clientY, t: performance.now(), v: 0, d: 0, on: false };
+  }, { passive: true, capture: true });
+  addEventListener('touchmove', e => {
+    if (!g) return; if (e.touches.length > 1) return drop(false);
+    const p = e.touches[0], dx = p.clientX - g.x, dy = p.clientY - g.y, now = performance.now();
+    if (!g.on) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (dy < Math.abs(dx) * 1.2 || !e.cancelable) { g = null; return; }
+      g.on = true;
+    }
+    if (e.cancelable) e.preventDefault();
+    g.v = (p.clientY - g.ly) / Math.max(8, now - g.t); g.ly = p.clientY; g.t = now;
+    g.d = Math.max(0, dy - 10); put(g.s, g.d);
+  }, { passive: false, capture: true });
+  addEventListener('touchend', e => { if (g?.on && e.cancelable) e.preventDefault(); drop(true); }, { passive: false, capture: true });
+  addEventListener('touchcancel', () => drop(false), true);
+}
 function rxLayer(cls){ closeRx(); const v=el('div'), p=el('div',cls); v.id='rx'; v.append(p); v.onclick=e=>{ if(e.target===v)closeRx(); }; document.body.append(v); return p; }
 function react(msg,e){
   const id=chatWith; closeRx(); if(!id)return;
@@ -10882,6 +10915,25 @@ html body dialog.gsheet .acactions button{margin:0}
 html body button>span.bbad:not(#_){flex:none}
 html body dialog button.btoast:not(#_){width:calc(100% - 24px);margin:0}
 html body dialog.inv.mine.mine>button.igrab:not(#_){margin:0 -16px;width:calc(100% + 32px)}
+</style>
+<style>
+#flamelist .flamecat{margin:18px 6px 8px!important}
+#flamelist .flamerow.flamerow{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:13px;width:100%;height:76px;min-height:0;margin:0 0 10px!important;padding:0 14px!important;border-radius:26px;text-align:left;box-shadow:inset 0 1px 0 #ffffff14,0 6px 18px #0002}
+#flamelist .flamerow>:first-child{width:48px!important;height:48px!important;margin:0!important;border-radius:50%}
+#flamelist .fmid{display:grid;gap:3px;min-width:0;text-align:left}
+#flamelist .fmid b,#flamelist .fmid small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:0;line-height:1.25}
+#flamelist .fmid b{font-size:17px}#flamelist .fmid small{font-size:13px;opacity:.68}
+.fbadge{--c:#ff7a1a;display:flex;align-items:center;justify-content:center;gap:6px;min-width:72px;height:40px;padding:0 12px;box-sizing:border-box;border-radius:20px;background:color-mix(in srgb,var(--c) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent),inset 0 1px 0 #ffffff26}
+.fbadge svg{width:22px;height:22px;flex:none}.fbadge .o{fill:var(--c);stroke:var(--c);stroke-width:1.6;stroke-linejoin:round}.fbadge .i{fill:#ffd36a}
+.fbadge strong{font:700 20px/1 ui-rounded,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0;color:inherit}
+.f-wait .fbadge,.f-guard .fbadge{--c:#c99a78}.f-wait .o,.f-guard .o{fill:none!important}.f-wait .i,.f-guard .i{fill:var(--c)!important}
+.f-risk .fbadge{--c:#ff4d5e;animation:fwarn 2.4s ease-in-out infinite}.f-risk small{color:#ff6b78;opacity:1!important}
+.f-lost .fbadge{--c:#8b96ac}.f-lost .i{display:none}.f-lost .o{fill:none!important;stroke-dasharray:3 3}
+.f-new .fbadge{box-shadow:inset 0 0 0 1px #ffb14a80,0 0 16px #ff7a1a55}
+.fbadge.pop{animation:fpop .55s cubic-bezier(.3,1.5,.5,1)}
+@keyframes fpop{40%{transform:scale(1.12)}}
+@keyframes fwarn{50%{box-shadow:inset 0 0 0 1px var(--c),0 0 12px #ff4d5e66}}
+@media (prefers-reduced-motion:reduce){.fbadge{animation:none!important}}
 </style>
 </body>
 </html>
