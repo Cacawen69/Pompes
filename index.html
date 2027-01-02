@@ -8249,8 +8249,29 @@ function repCounter(){
   const newSide = () => ({ wr: null, since: null, sh: [], h: null, top: null, arm: 0, q: 0 });
   let side, rep, knee, known, up, reach, angs, rest, bad, seen = -1e9, calm, said = { text: '', until: 0 }, clearSince, lastKnee = -1e9;
   const say = (text, ms) => { said = { text, until: ms + 2500 }; s.why = text; };
-  const forget = () => { knee = []; known = 'unseen'; up = null; reach = 0; };
+  const forget = () => { knee = []; known = locked ? 'knees' : 'unseen'; up = null; reach = 0; };
   const drop = () => { s.phase = 'wait'; rep = null; rest = null; calm = []; side.forEach(a => { if (a.top > 0) a.kept = a.top; a.top = null; }); if (!s.count) s.startAt = null; };
+  let locked = false, proof = [], stoodKnees = 0;
+  const lock = () => { locked = true; proof = []; known = 'knees'; if (rep) rep.start = 'knees'; };
+  // jambes tendues (hanche, genou, cheville) avec les bras tendus : la seule preuve qu'on s'est remis en planche
+  const tryUnlock = (lm, world, ms, ang) => {
+    if (!locked || !lm || !world || !(ang > R.top)) return;
+    if (![23, 24].every(i => (lm[i].visibility ?? 0) > .45)) return;
+    const P = i => [world[i].x, world[i].y, world[i].z];
+    const flex = (joint(P(23), P(25), P(27)) + joint(P(24), P(26), P(28))) / 2;
+    proof.push({ ms, flex }); proof = proof.filter(x => ms - x.ms < 3000).slice(-8);
+    if (proof.length >= 6 && ms - proof[0].ms >= 330 && median(proof.map(x => x.flex)) > 155) {
+      locked = false; proof = []; knee = []; bentN = []; known = 'ok'; said.until = 0; if (rep && !rep.deep) rep.start = 'ok';
+    }
+  };
+  // jambes nettement pliées, vues dans la durée : on est à genoux même si la cuisse est mal estimée
+  let bentN = [];
+  const bentLegs = (lm, world, ms) => {
+    if (locked || !lm || !world || ![23, 24].every(i => (lm[i].visibility ?? 0) > .45) || ![25, 26].every(i => (lm[i].visibility ?? 0) > .2)) return;
+    const P = i => [world[i].x, world[i].y, world[i].z];
+    bentN.push({ ms, flex: (joint(P(23), P(25), P(27)) + joint(P(24), P(26), P(28))) / 2 }); bentN = bentN.filter(x => ms - x.ms < 1500).slice(-10);
+    if (bentN.length >= 10 && median(bentN.map(x => x.flex)) < 135) lock();
+  };
   const reset = () => { const old = side; side = [newSide(), newSide()]; old?.forEach((a, n) => side[n].kept = a.top > 0 ? a.top : a.kept); angs = []; bad = 0; drop(); };
   reset(); forget();
   const idle = (issue, why) => { s.ok = false; s.issue = issue; s.why = why ?? issue; return s; };
@@ -8380,7 +8401,9 @@ function repCounter(){
 
     bad = notSupport(lm, world, aspect) ? bad + 1 : Math.max(0, bad - 2);
     if (bad >= (s.count ? 24 : 8)) { reset(); forget(); s.count && side.forEach(a => a.kept = null); bad = s.count ? 24 : 8; said.until = 0;
-      if (lm && facingCam(world || []) && frontVerdict(lm, world, aspect) === 'knees') { s.knees = true; return idle('Genoux au sol : non validé.'); }
+      stoodKnees = lm && facingCam(world || []) && frontVerdict(lm, world, aspect) === 'knees' ? stoodKnees + 1 : 0;
+      if (stoodKnees >= 4) lock();
+      if (locked) { s.knees = true; return idle('Genoux au sol : non validé.'); }
       return idle('Placez-vous au sol, en position de pompe.'); }
 
     // Descente actuelle, en proportion de la position haute
@@ -8403,14 +8426,13 @@ function repCounter(){
     const k = lm && (facingCam(world || []) || (!bad && !low)) ? kneeSample(lm, world, aspect, atTop) : null;
     // Décision rapide : les 5 dernières mesures utiles (environ un tiers de seconde), dans les deux sens.
     let one = verdictOf(k); if (one === 'knees' && (low || bad)) one = null;
-    if (one) { knee.push({ ms, v: one }); if (knee.length > 5) knee.shift(); }
+    if (one) { knee.push({ ms, v: one }); if (knee.length > Math.max(5, 4)) knee.shift(); }
     while (knee.length && ms - knee[0].ms > (known === 'knees' ? 150 : 1200)) knee.shift();
     const votes = w => knee.filter(x => x.v === w).length;
-    if (votes('knees') >= 4) { known = 'knees'; if (rep) rep.start = 'knees'; }
-    else if (votes('ok') >= 4) { if (known === 'knees') said.until = 0; known = 'ok'; if (rep && !rep.deep) rep.start = 'ok'; }
-    // plus aucun genou posé visible, entre deux pompes : on ne reste pas bloqué sur « genoux »
-    if (known === 'knees' && !rep && atTop && !bad && !knee.length && ms - lastKnee > 150) { if (ms - (clearSince ??= ms) > 600) { known = 'unseen'; said.until = 0; } }
-    else clearSince = null;
+    if (votes('knees') >= 4) lock();
+    else if (!locked && votes('ok') >= 4) known = 'ok';
+    tryUnlock(lm, world, ms, ang);
+    bentLegs(lm, world, ms);
     if (one === 'knees') lastKnee = ms;
     if (rep) rep.knee.push(k);
     const refused = r => r.start === 'knees';
