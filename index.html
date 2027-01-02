@@ -3509,7 +3509,7 @@ function flame(certs, restores, today, duo){
   // récupérable : la plus ancienne perte non restaurée des 4 derniers jours
   const pending = st.lost.find(l => l.day >= today - 4 && !saved.has(l.day)) || null;
   const used = Math.max(st.under, st.miss), done = st.duoOk && st.today >= Math.max(1, st.goal || 1);
-  return { count: st.series, done, risk: !done && st.series > 0 && used >= 3, used, tier: st.tier, today: todayBy, best: st.best, pending,
+  return { count: st.series, done, wait: !done && st.series > 0, risk: !done && st.series > 0 && used >= 3, used, tier: st.tier, today: todayBy, best: st.best, pending,
     history: st.lost.filter(l => !saved.has(l.day) && l.n).map(l => ({ n: l.n, end: l.day })).reverse() };
 }
 const CONFIG = {
@@ -3961,7 +3961,7 @@ function renderList(){
     if (!d) { body.setAttribute('aria-label', 'Conversation'); body.append(el('span', 'hint', f.hidden ? 'Un ami a désactivé son partage.' : f.missing ? 'Profil pas encore disponible.' : 'Chargement…')); }
     else {
       const fl = flameOf(id), line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : '')), level = levelBar(id);
-      fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : ''))); fire.hidden = !fl.count;
+      fire.append(el('i'), el('span', '', fl.count + (fl.wait ? ' ⏳' : ''))); fire.hidden = !fl.count;
       line.append(el('b', '', name));
       line.append(fire);
       body.append(line);
@@ -4522,7 +4522,7 @@ const roomFace = id => isGroup(id) ? avatar(groupOf(id) || {}) : avatar(friends.
 const roomIds = () => !user ? [] : [...links.map(l => l.members.find(m => m !== user.uid)), ...groups.map(g => 'g:' + g.id)];
 const messagesOf = id => sub(id, 'messages');
 const flameOf = id => { const v = lastMsg.get(id); return flame(v?.certs || [], v?.restores || [], flameDay(srvNow()), !id.startsWith('g:')); };
-const flameTag = id => { const f = flameOf(id); return f.count ? f.count + (f.risk ? ' ⏳' : '') : ''; };
+const flameTag = id => { const f = flameOf(id); return f.count ? f.count + (f.wait ? ' ⏳' : '') : ''; };
 
 function watchMessages(){
   if (!user) return;
@@ -4609,7 +4609,7 @@ function renderGroups(){
     const pic = btn('fpic', '', () => openInfo(id)), body = btn('fbody', '', () => openChat(id));
     pic.setAttribute('aria-label', 'Flamme et membres de ' + g.name); pic.append(avatar(g));
     const line = el('span', 'fl1'), fire = el('span', 'fire' + (fl.count ? '' : ' off') + (fl.risk ? ' risk' : ''));
-    fire.append(el('i'), el('span', '', fl.count + (fl.count && fl.risk ? ' ⏳' : ''))); fire.hidden = !fl.count;
+    fire.append(el('i'), el('span', '', fl.count + (fl.wait ? ' ⏳' : ''))); fire.hidden = !fl.count;
     line.append(el('b', '', g.name), fire);
     const top = el('span', 'gtop'), who = el('span', 'gwho'), ids = g.members || [];
     for (const u of ids.slice(0, 4)) who.append(avatar((u === user.uid ? profile : friends.get(u)?.data) || { name: g.names?.[u] }));
@@ -4653,7 +4653,7 @@ function renderFlames(){
     for (const { id, f } of list) {
       const row = btn('card flamerow', '', () => openInfo(id)), mid = el('span');
       mid.append(el('b', '', roomName(id)), el('small', f.risk ? 'warn' : '', f.done ? 'Valid\u00e9e aujourd\u2019hui' : f.risk ? 'Expire \u00e0 minuit !' : 'Active'));
-      row.append(roomFace(id), mid, el('span', 'fire', '\ud83d\udd25'), el('strong', '', String(f.count)));
+      row.append(roomFace(id), mid, el('span', 'fire', '\ud83d\udd25'), el('strong', '', f.count + (f.wait ? ' ⏳' : '')));
       row.setAttribute('aria-label', roomName(id) + ', ' + f.count + (f.count > 1 ? ' jours de flamme' : ' jour de flamme'));
       box.append(row);
     }
@@ -4736,9 +4736,9 @@ function renderGroupPage(){
   const id = ginfoFor; if (!id) return;
   const g = groupOf(id); if (!g) return;
   const boss = isBoss(g), f = flameOf(id), here = chatWith === id, ids = g.members || [];
-  const key = JSON.stringify([id, g, here, f.count, f.risk, levelProgress(id), ids.map(u => [memberName(g, u), memberPhoto(u).length, memberPhoto(u).slice(-24)])]);
+  const key = JSON.stringify([id, g, here, f.count, f.risk, f.wait, levelProgress(id), ids.map(u => [memberName(g, u), memberPhoto(u).length, memberPhoto(u).slice(-24)])]);
   const page = $('ginfo'); if (page.dataset.key === key) return; page.dataset.key = key;
-  const fl = $('giflame'); fl.firstElementChild.textContent = f.count + (f.count && f.risk ? ' ⏳' : ''); fl.classList.toggle('zero', !f.count);
+  const fl = $('giflame'); fl.firstElementChild.textContent = f.count + (f.wait ? ' ⏳' : ''); fl.classList.toggle('zero', !f.count);
   fl.setAttribute('aria-label', f.count + (f.count > 1 ? ' jours de flamme' : ' jour de flamme'));
   const box = $('gibody'), y = box.scrollTop; box.textContent = '';
   const photo = btn('', '', e => { if (boss && !e.detail) holdGroupPhoto(); }); photo.id = 'giphoto';
