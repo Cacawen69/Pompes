@@ -7772,8 +7772,8 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 function repCounter(){
   const R = {
     top: 145,        // coude « tendu » (degrés) pour la position haute et la remontée
-    low: .27, bend: 115,    // bas : épaules descendues d'au moins 27 % ET coude à 115° au plus…
-    deep: .32, soft: 130,   // … ou épaules descendues de 32 % et coude à 130° au plus (de face, les coudes paraissent plus tendus)
+    low: .30, bend: 115,    // bas : épaules descendues d'au moins 30 % ET coude à 115° au plus…
+    deep: .35, soft: 128,   // … ou épaules descendues de 35 % et coude à 128° au plus (de face, les coudes paraissent plus tendus)
     blind: .42,             // coudes invisibles : épaules descendues de 42 %
     back: .17,       // remontée : il reste au plus 17 % de descente
   };
@@ -7882,7 +7882,7 @@ function repCounter(){
         else if (ms - (a.since ??= ms) >= (rep ? 800 : 450)) { a.wr = p; a.since = null; a.top = null; a.sh = []; }
       }
       if (v(sh) > .35 && a.wr && !(a.since != null && ms - a.since >= 130)) {
-        a.sh.push({ ms, y: lm[sh].y }); while (a.sh.length > 3 && (ms - a.sh[0].ms > 170 || a.sh.length > 6)) a.sh.shift();
+        a.sh.push({ ms, y: lm[sh].y }); while (a.sh.length > 3) a.sh.shift();   // médiane courte : le point bas des pompes rapides n'est plus raboté
         a.h = a.wr[1] - median(a.sh.map(x => x.y)); a.q = v(sh) ** 4; usable++;
       }
       if (v(sh) > .5 && v(el) > .5 && v(wr) > .5) {
@@ -7973,11 +7973,20 @@ function repCounter(){
     const bottom = d < .95 && (elbowSeen ? (d >= R.low && rep.min <= R.bend) || (d >= R.deep && rep.min <= R.soft && bent >= 40) : d >= R.blind);
     rep.low = bottom ? rep.low + 1 : Math.max(0, rep.low - .34);
     if (bottom) rep.at ||= ms; else if (!rep.low) rep.at = 0;
-    if (!rep.deep && rep.low >= 2 && bottom && ms - rep.at >= 60) { rep.deep = true; s.phase = 'low'; if (!s.count) s.startAt ??= rep.t0; }
+    if (!rep.deep && rep.low >= 2 && bottom && ms - rep.at >= 30) { rep.deep = true; s.phase = 'low'; if (!s.count) s.startAt ??= rep.t0; }
     const back = d <= R.back && (ang == null || ang >= R.top);
-    if (rep.deep && back) {
+    // Enchaînement sans tendre complètement les bras : quasi remonté puis nouvelle descente (ou pause en haut).
+    let again = false;
+    if (rep.deep) {
+      if (d < (rep.floor ?? 1)) rep.floor = d;
+      if (d <= .22 && ang != null) rep.peak = Math.max(rep.peak || 0, ang);
+      const up2 = rep.seenElbow ? rep.peak >= 120 : rep.floor <= R.back;
+      if (d <= R.back && up2) rep.high ??= ms; else rep.high = null;
+      again = up2 && ((rep.floor <= .22 && d >= rep.floor + .08) || (rep.high != null && ms - rep.high >= 500));
+    }
+    if (rep.deep && (back || again)) {
       const r = rep; rep = null; s.phase = 'up';
-      if (ms - r.t0 > 350 && ms - s.t > 450) {
+      if (ms - r.t0 > 300 && ms - s.t > 350) {
         if (refused(r)) { say('Pompe refusée : genoux au sol.', ms); known = 'knees'; if (!s.count) s.startAt = null; }
         else { s.count++; s.t = ms; s.why = ''; said.until = 0; if (r.start === 'unseen' && judge(r.knee) === 'unseen') say('Comptée. Genoux non visibles à la caméra.', ms); }
       }
