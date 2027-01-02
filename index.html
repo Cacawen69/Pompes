@@ -5727,7 +5727,7 @@ async function invPropose(){
     invChecked = me;
     if (!s) return;
     const p = (await fs.getDoc(fs.doc(db, 'invitePublic', s))).data();
-    if (!p?.active || p.uid === me) { if (c) invClear(); return; }
+    if (!p?.active || p.uid === me) { if (c) { invClear(); say(p?.uid === me ? 'C’est ton propre lien d’invitation.' : 'Ce lien d’invitation n’est plus valide.'); } return; }
     // inscrit seulement si le compte a été créé après l’ouverture du lien
     if (c && Date.parse(user.metadata.creationTime) > c.at - 6e5) await fs.setDoc(arrive, { to: p.uid, slug: s, at: fs.serverTimestamp(), asked: false, friend: false }).catch(() => {});
     invPending = { me, s, uid: p.uid, name: p.name };
@@ -5766,6 +5766,20 @@ function qrSvg(text){
   const n = q.getModuleCount(), w = n + 8; let p = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
   return '<svg viewBox="0 0 ' + w + ' ' + w + '" role="img" aria-label="QR code de ton lien d’invitation" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h' + w + 'v' + w + 'H0z"/><path fill="#000" d="' + p + '"/></svg>';
+}
+// Le même lien que le QR affiché, en image PNG à partager ou enregistrer
+function qrFile(text){
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), k = 16, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = (n + 8) * k; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) x.fillRect((i + 4) * k, (r + 4) * k, k, k);
+  const bin = atob(c.toDataURL('image/png').split(',')[1]);
+  return new File([Uint8Array.from(bin, ch => ch.charCodeAt(0))], 'mon-invitation.png', { type: 'image/png' });
+}
+function qrShare(url){
+  const file = qrFile(url), save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') save(); });
+  else save();
 }
 function qrZoom(from){
   if (!from.querySelector('svg') || document.querySelector('dialog.qrz')) return;
@@ -5848,7 +5862,7 @@ async function invOpen(){
       const live = el('span', 'isr'); live.setAttribute('role', 'status');
       copyB.addEventListener('pointerdown', () => copyB.classList.add('press'));
       for (const t of ['pointerup', 'pointercancel', 'pointerleave']) copyB.addEventListener(t, () => copyB.classList.remove('press'));
-      link.append(el('span', 'istate', 'Actif'), qr, el('p', 'iscan', 'Scanne pour me rejoindre'));
+      link.append(el('span', 'istate', 'Actif'), qr, el('p', 'iscan', 'Scanne pour me rejoindre'), btn('soft', 'Partager ou enregistrer le QR code', () => { try { qrShare(url); } catch (e) { console.error(e); tell('Image indisponible.'); } }));
 
       // ── invitation ──
       const msg = el('textarea'); msg.rows = 4; msg.maxLength = 500; msg.setAttribute('aria-label', 'Message d’invitation');
@@ -8219,17 +8233,23 @@ function repCounter(){
   const forget = () => { knee = []; known = locked ? 'knees' : 'unseen'; up = null; reach = 0; };
   const drop = () => { s.phase = 'wait'; rep = null; rest = null; calm = []; side.forEach(a => { if (a.top > 0) a.kept = a.top; a.top = null; }); if (!s.count) s.startAt = null; };
   let locked = false, proof = [], stoodKnees = 0;
-  const lock = () => { locked = true; proof = []; known = 'knees'; if (rep) rep.start = 'knees'; };
+  const lock = () => { locked = true; proof = []; clearFront = []; known = 'knees'; if (rep) rep.start = 'knees'; };
   // jambes tendues (hanche, genou, cheville) avec les bras tendus : la seule preuve qu'on s'est remis en planche
+  let clearFront = [], frontAspect = .75;
+  const unlock = () => { locked = false; proof = []; clearFront = []; knee = []; bentN = []; known = 'ok'; said.until = 0; if (rep && !rep.deep) rep.start = 'ok'; };
   const tryUnlock = (lm, world, ms, ang) => {
-    if (!locked || !lm || !world || !(ang > R.top)) return;
+    if (!locked || !lm || !world || !(ang > R.top)) { clearFront = []; return; }
+    // De face, les jambes tendues sont souvent cachées : des genoux nettement décollés (près de la hauteur des hanches) suffisent aussi.
+    const wide = Math.abs(lm[11].x - lm[12].x) * frontAspect;
+    const raised = facingCam(world) && frontVerdict(lm, world, frontAspect) === 'ok' && (lm[25].y + lm[26].y - lm[23].y - lm[24].y) / 2 < wide * .3
+      && Math.atan2(Math.hypot(world[25].x + world[26].x - world[23].x - world[24].x, world[25].z + world[26].z - world[23].z - world[24].z), world[25].y + world[26].y - world[23].y - world[24].y) * 180 / Math.PI > 34;
+    clearFront = raised ? [...clearFront, ms].slice(-4) : [];
+    if (clearFront.length >= 4 && ms - clearFront[0] >= 150) return unlock();
     if (![23, 24].every(i => (lm[i].visibility ?? 0) > .45)) return;
     const P = i => [world[i].x, world[i].y, world[i].z];
     const flex = (joint(P(23), P(25), P(27)) + joint(P(24), P(26), P(28))) / 2;
     proof.push({ ms, flex }); proof = proof.filter(x => ms - x.ms < 3000).slice(-8);
-    if (proof.length >= 6 && ms - proof[0].ms >= 330 && median(proof.map(x => x.flex)) > 155) {
-      locked = false; proof = []; knee = []; bentN = []; known = 'ok'; said.until = 0; if (rep && !rep.deep) rep.start = 'ok';
-    }
+    if (proof.length >= 4 && ms - proof[0].ms >= 200 && median(proof.map(x => x.flex)) > 155) unlock();
   };
   // jambes nettement pliées, vues dans la durée : on est à genoux même si la cuisse est mal estimée
   let bentN = [];
@@ -8330,7 +8350,7 @@ function repCounter(){
     return h < .13 ? 'knees' : h > .2 ? 'ok' : null;
   };
   s.push = (lm, ms, aspect = .75, world = null) => {
-    s.issue = ''; s.ready = false; s.knees = false; s.unseen = '';
+    s.issue = ''; s.ready = false; s.knees = false; s.unseen = ''; frontAspect = aspect;
     if (ms - seen > 1500) { const long = ms - seen > 8000; reset(); if (long) { forget(); side.forEach(a => a.kept = null); } }
     const v = i => lm?.[i]?.visibility ?? 0, pt = i => [lm[i].x * aspect, lm[i].y];
     const P = i => [world[i].x, world[i].y, world[i].z];
