@@ -8247,7 +8247,7 @@ function repCounter(){
   const joint = (a, b, c) => angle(a.map((v, i) => v - b[i]), c.map((v, i) => v - b[i]));
   const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   const newSide = () => ({ wr: null, since: null, sh: [], h: null, top: null, arm: 0, q: 0 });
-  let side, rep, knee, known, up, reach, angs, rest, bad, seen = -1e9, calm, said = { text: '', until: 0 };
+  let side, rep, knee, known, up, reach, angs, rest, bad, seen = -1e9, calm, said = { text: '', until: 0 }, clearSince;
   const say = (text, ms) => { said = { text, until: ms + 2500 }; s.why = text; };
   const forget = () => { knee = []; known = 'unseen'; up = null; reach = 0; };
   const drop = () => { s.phase = 'wait'; rep = null; rest = null; calm = []; side.forEach(a => { if (a.top > 0) a.kept = a.top; a.top = null; }); if (!s.count) s.startAt = null; };
@@ -8329,6 +8329,15 @@ function repCounter(){
     if (feetGuess && dot(sub(feetGuess.at, knees.at), up) / reach < -.15) return null;
     return { line: false, h: dot(K, up) / reach, low, facing, flex };
   };
+  // verdict d'une seule mesure
+  const verdictOf = x => {
+    if (!x) return null;
+    if (x.kneel) return 'knees';
+    const { h, flex } = x;
+    if (x.line) return h < .02 || (h < .07 && !(flex > 158)) || x.feet > .12 || (flex !== null && flex < 148 && h < .13) ? 'knees' : h > .1 && (flex === null || flex > 138) ? 'ok' : null;
+    if (x.facing) return x.low && h < .2 ? 'knees' : h > .2 ? 'ok' : null;
+    return h < .13 ? 'knees' : h > .2 ? 'ok' : null;
+  };
   // verdict d'une série de mesures : la médiane écarte les images aberrantes
   const judge = (samples, min = 6) => {
     const all = samples.filter(Boolean);
@@ -8406,18 +8415,18 @@ function repCounter(){
     }
     // jamais en bas du mouvement : le corps entier y frôle le sol, même jambes tendues
     const k = lm && !bad && (d == null || d < .14) ? kneeSample(lm, world, aspect, atTop) : null;
-    knee.push({ ms, k }); while (knee.length && ms - knee[0].ms > 2000) knee.shift();
-    if (rep) {
-      rep.knee.push(k);
-      // les mesures des répétitions précédentes comptent : un passage sur les genoux en cours de série est vu
-      if (judge(knee.map(x => x.k)) === 'knees' || judge(knee.slice(-12).map(x => x.k), 10) === 'knees') { known = 'knees'; rep.start = 'knees'; }
-    } else {
-      const now = judge(knee.map(x => x.k)), fresh = judge(knee.slice(-8).map(x => x.k), 5);
-      if (now === 'knees') { known = 'knees'; }
-      else if (now === 'ok') { if (known === 'knees') said.until = 0; known = 'ok'; }
-      if (known === 'knees' && fresh === 'ok') { knee = knee.slice(-8); said.until = 0; known = 'ok'; }   // jambes retendues : reprise immédiate
-    }
-    const refused = r => r.start === 'knees' || judge(r.knee, 8) === 'knees';
+    // Décision rapide : les 5 dernières mesures utiles (environ un tiers de seconde), dans les deux sens.
+    const one = verdictOf(k);
+    if (one) { knee.push({ ms, v: one }); if (knee.length > 5) knee.shift(); }
+    while (knee.length && ms - knee[0].ms > 1200) knee.shift();
+    const votes = w => knee.filter(x => x.v === w).length;
+    if (votes('knees') >= 4) { known = 'knees'; if (rep) rep.start = 'knees'; }
+    else if (votes('ok') >= 4) { if (known === 'knees') said.until = 0; known = 'ok'; }
+    // plus aucun genou posé visible, entre deux pompes : on ne reste pas bloqué sur « genoux »
+    if (known === 'knees' && !rep && atTop && !bad && !knee.length) { if (ms - (clearSince ??= ms) > 600) { known = 'unseen'; said.until = 0; } }
+    else clearSince = null;
+    if (rep) rep.knee.push(k);
+    const refused = r => r.start === 'knees';
     const down = rep ? rep.start === 'knees' : known === 'knees';
     s.legs = down ? 'knees' : (rep ? rep.start : known) === 'ok' ? 'ok' : 'unseen';
     s.knees = down; s.ok = !down;                // la couleur ne change que sur un verdict, jamais d'une image à l'autre
@@ -8452,8 +8461,8 @@ function repCounter(){
         side.forEach(a => { if (a.top != null && a.h != null) { if (a.h > a.top) a.top += (a.h - a.top) * .25; else if (d < .07) a.top += (a.h - a.top) * .04; } });
         if (still && Math.abs(d) > .08 && !bad) side.forEach(a => { if (a.h > 0) a.top = a.h; });
       }
-      if (d > .09) { const before = judge(knee.map(x => x.k));
-        rep = { t0: ms, max: d, min: ang ?? 180, from: Math.max(ang ?? 0, 160), seenElbow: 0, frames: 0, low: 0, deep: false, knee: [], start: before === 'knees' || known === 'knees' ? 'knees' : before !== 'unseen' ? before : known }; s.phase = 'going'; }
+      if (d > .09) {
+        rep = { t0: ms, max: d, min: ang ?? 180, from: Math.max(ang ?? 0, 160), seenElbow: 0, frames: 0, low: 0, deep: false, knee: [], start: known }; s.phase = 'going'; }
       return s;
     }
     rep.max = Math.max(rep.max, d); rep.frames++;
@@ -8479,7 +8488,7 @@ function repCounter(){
       const r = rep; rep = null; s.phase = 'up';
       if (ms - r.t0 > 300 && ms - s.t > 350) {
         if (refused(r)) { say('Pompe refusée : genoux au sol.', ms); known = 'knees'; if (!s.count) s.startAt = null; }
-        else { s.count++; s.t = ms; s.why = ''; said.until = 0; if (r.start === 'unseen' && judge(r.knee) === 'unseen') say('Comptée. Genoux non visibles à la caméra.', ms); }
+        else { s.count++; s.t = ms; s.why = ''; said.until = 0; if (r.start === 'unseen') say('Comptée. Genoux non visibles à la caméra.', ms); }
       }
     } else if (!rep.deep && d < .06 && ms - rep.t0 > 250) {
       if (rep.max > .11) say('Descends un peu plus bas.', ms);
