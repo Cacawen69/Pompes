@@ -8455,6 +8455,9 @@ const startedGroup = id => { const who = new Map(); for (const m of lastMsg.get(
 const eligibleGroups = () => !user ? [] : groups.map(g => 'g:' + g.id).filter(startedGroup);
 const allFriends = () => !user ? [] : [...new Set(links.map(l => l.members.find(m => m !== user.uid)))].filter(id => !blocked.some(b => b.uid === id));
 const noFlame = id => !isGroup(id) && !proofDay(id);
+// flamme de pompes certifiées encore en cours : calculée sur les seuls envois certifiés, jamais sur les messages
+const certLive = id => roomFire(id).st.series > 0;
+const giveKey = () => [...eligibleFriends(), ...eligibleGroups()].map(id => id + ':' + +certLive(id)).join();
 
 // ── panneau « Choisir un autre ami » ──
 function closeMore(){ gq('gmore').hidden = true; }
@@ -8468,7 +8471,7 @@ function paintMore(){
       const y = box.scrollTop; resplit(); paintGive(); paintMore(); box.scrollTop = y;
     });
     b.setAttribute('aria-pressed', on);
-    b.append(el('i', 'gtick', on ? '✓' : ''), roomFace(id), el('b', '', roomName(id)), el('span', 'hint', ok.includes(id) ? '🔥' : ''));
+    b.append(el('i', 'gtick', on ? '✓' : ''), roomFace(id), el('b', '', roomName(id)), el('span', 'hint', certLive(id) ? '🔥' : ''));
     box.append(b);
   }
 }
@@ -8621,7 +8624,7 @@ function sendNow(){
 // les flammes et les groupes arrivent parfois après l'ouverture de l'écran : on les sélectionne alors
 function refreshGive(){
   if (give?.step !== 'pick' || document.activeElement?.closest?.('#glist input')) return;
-  if (roomsSeen !== [...eligibleFriends(), ...eligibleGroups()].join()) paintGive();
+  if (roomsSeen !== giveKey()) paintGive();
 }
 function paintGive(){
   if (!give) return;
@@ -8650,8 +8653,8 @@ function paintGive(){
   if (!avail) { body.append(el('p', 'hint', 'Cette séance est entièrement distribuée.')); foot.append(action('Fermer', closeGive)); return; }
   const friendsOk = eligibleFriends(), groupsOk = eligibleGroups(), others = ledger.filter(restOf);
   if (others.length > 1) { const chips = el('div', 'gchips'); for (const o of others) chips.append(btn(o.id === c.id ? 'on' : '', new Date(o.ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + restOf(o), () => { give.sid = o.id; give.lock.clear(); give.qty = {}; paintGive(); })); body.append(chips); }
-  give.preset = null; roomsSeen = [...friendsOk, ...groupsOk].join();
-  for (const id of [...friendsOk, ...groupsOk]) if (!give.seen.has(id)) { give.seen.add(id); select(id); }
+  give.preset = null; roomsSeen = giveKey();
+  for (const id of [...friendsOk, ...groupsOk].filter(certLive)) if (!give.seen.has(id)) { give.seen.add(id); select(id); }
   const known = allFriends(), extras = [...give.extra].filter(id => known.includes(id) && !friendsOk.includes(id));
   const rows = [...friendsOk, ...groupsOk, ...extras];
   for (const id of [...give.sel]) if (!rows.includes(id)) give.sel.delete(id);
