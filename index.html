@@ -8258,6 +8258,12 @@ function repCounter(){
   // Debout, assis droit, penché mains sur les cuisses : tout ce qui n'est pas un appui de pompe.
   const notSupport = (lm, world, aspect) => {
     const v = i => lm[i]?.visibility ?? 0;
+    // Appui vu de face : mains nettement sous les épaules et les hanches, et genoux pas plus bas que les mains.
+    // Le buste paraît alors vertical à l'image sans que la personne soit debout.
+    if ([11, 12, 15, 16].every(i => v(i) > .5)) {
+      const y = (a, b) => (lm[a].y + lm[b].y) / 2, sy = y(11, 12), wy = y(15, 16), tall = wy - sy;
+      if (tall > .08 && wy - y(23, 24) > tall * .2 && y(25, 26) < wy + tall * .1) return false;
+    }
     const mid = (ids, min) => { const a = ids.filter(i => v(i) > min); return a.length ? [a.reduce((t, i) => t + lm[i].x * aspect, 0) / a.length, a.reduce((t, i) => t + lm[i].y, 0) / a.length] : null; };
     const width = v(11) > .5 && v(12) > .5 ? Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y) : 0;
     const sh = mid([11, 12], .5), hip = mid([23, 24], .5), wr = mid([15, 16], .5), low = mid([27, 28], .6) || mid([25, 26], .6);
@@ -8297,7 +8303,7 @@ function repCounter(){
     if (hips && Math.abs(world[11].x - world[12].x) > Math.abs(world[11].z - world[12].z) * 2 && [11, 12, 15, 16].every(i => v(i) > .5) && knees.lm.every(i => v(i) > .6)) {
       const y = ids => ids.reduce((t, i) => t + lm[i].y, 0) / ids.length, wy = y([15, 16]), tall = wy - y([11, 12]);
       const thigh = sub(knees.at, hips.at);
-      if (tall > .05 && (y(knees.lm) - y(hips.lm)) / tall > .22 && (wy - y(knees.lm)) / tall < .3 && angle(thigh, up.map(x => -x)) < 60)
+      if (tall > .05 && (y(knees.lm) - y(hips.lm)) / tall > .22 && (wy - y(knees.lm)) / tall < -.08 && angle(thigh, up.map(x => -x)) < 60)
         return { line: false, kneel: true, h: 0, low: true, flex: null };
     }
     const flex = hips && ankles ? joint(hips.at, knees.at, ankles.at) : null;
@@ -8314,9 +8320,14 @@ function repCounter(){
     let low = false;
     if (facing && v(11) > .5 && v(12) > .5 && v(15) > .5 && v(16) > .5) {
       const wy = (lm[15].y + lm[16].y) / 2, tall = wy - (lm[11].y + lm[12].y) / 2;
-      low = tall > .05 && (wy - lm[kn].y) / tall < .05;
+      low = tall > .05 && (wy - lm[kn].y) / tall < -.08;
+      if (v(kn) < .6) return null;   // genou deviné : ne prouve rien
     }
-    return { line: false, h: dot(K, up) / reach, low, flex };
+    // Supports de poignets : les mains sont surélevées, un genou en l'air paraît alors « au niveau des mains ».
+    // Si la jambe continue nettement plus bas que le genou, ce genou ne sert pas d'appui.
+    const feetGuess = mid([27, 28], .15);
+    if (feetGuess && dot(sub(feetGuess.at, knees.at), up) / reach < -.15) return null;
+    return { line: false, h: dot(K, up) / reach, low, facing, flex };
   };
   // verdict d'une série de mesures : la médiane écarte les images aberrantes
   const judge = (samples, min = 6) => {
@@ -8332,6 +8343,8 @@ function repCounter(){
     }
     // sans les chevilles, la mesure est moins sûre : seuils plus écartés, le doute reste « invisible »
     // un genou posé se mesure entre 0 et 0,13 longueur de bras ; en planche il est vers 0,4
+    const front = a.filter(x => x.facing).length > a.length / 2;
+    if (front) return a.filter(x => x.low).length > a.length * .6 ? 'knees' : h > .2 ? 'ok' : 'unseen';
     if (h < 0 || (h < .13 && a.filter(x => x.h < .15).length > a.length * .75) || (a.filter(x => x.low).length > a.length * .6 && h < .2)) return 'knees';
     return h > .2 ? 'ok' : 'unseen';
   };
@@ -8480,6 +8493,31 @@ function repCounter(){
 
 const cam = { started: false, room: null, stream: null, detector: null, counter: null, run: false, raf: 0, start: 0, spent: 0, result: null, last: -1 };
 const cq = id => document.getElementById(id);
+// Pièce sombre : on éclaircit la seule image analysée (l'aperçu ne change pas). En lumière normale, la vidéo part telle quelle.
+const lit = { at: -1e9, lut: null };
+function litFrame(video, now){
+  try {
+    lit.small ||= Object.assign(document.createElement('canvas'), { width: 32, height: 32 });
+    if (now - lit.at > 500 || now < lit.at) {
+      const c = lit.small.getContext('2d', { willReadFrequently: true });
+      c.drawImage(video, 0, 0, 32, 32);
+      const d = c.getImageData(0, 0, 32, 32).data; let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+      const mean = Math.max(8, sum / 1024); lit.at = now;
+      const g = Math.max(.45, Math.log(105 / 255) / Math.log(mean / 255));
+      lit.lut = mean < 80 ? Uint8ClampedArray.from({ length: 256 }, (_, v) => 255 * (v / 255) ** g) : null;
+    }
+    if (!lit.lut) return video;
+    const full = lit.full ||= document.createElement('canvas'), w = video.videoWidth, h = video.videoHeight;
+    if (full.width !== w || full.height !== h) { full.width = w; full.height = h; }
+    const c = full.getContext('2d', { willReadFrequently: true });
+    c.drawImage(video, 0, 0, w, h);
+    const im = c.getImageData(0, 0, w, h), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { d[i] = lit.lut[d[i]]; d[i + 1] = lit.lut[d[i + 1]]; d[i + 2] = lit.lut[d[i + 2]]; }
+    c.putImageData(im, 0, 0);
+    return full;
+  } catch { return video; }
+}
 async function loadDetector(delegate = 'GPU'){
   if (window.__detector) return window.__detector;
   const lib = await import(POSE + '/vision_bundle.mjs'), files = await lib.FilesetResolver.forVisionTasks(POSE + '/wasm');
@@ -8601,7 +8639,7 @@ function loop(){
   cam.last = video.currentTime;
   const now = performance.now(), w = video.videoWidth || 480, h = video.videoHeight || 640;
   let res;
-  try { res = cam.detector.detectForVideo(video, now); cam.fails = 0; }
+  try { res = cam.detector.detectForVideo(litFrame(video, now), now); cam.fails = 0; }
   catch (e) { console.error(e); if (++cam.fails >= 5) rebuildDetector(); return; }
   const lm = res.landmarks?.[0], s = cam.counter.push(lm, now, w / h, res.worldLandmarks?.[0]);
   const cv = cq('camdraw'); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
