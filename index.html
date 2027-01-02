@@ -3474,7 +3474,10 @@ paint();
 // Calcul d'une flamme à partir des participations datées par le serveur.
 // Le jour change à minuit UTC+1 (minuit à Paris en hiver, 1 h en été), pour tout le monde.
 const flameDay = ms => Math.floor((ms + 3600000) / 86400000);
+// Seuls les envois certifiés alimentent la flamme : jamais les messages.
+const certMarks = certs => certs.filter(c => !isPun(c.id)).map(c => ({ uid: c.uid, day: c.ms ? flameDay(c.ms) : c.day }));
 function flame(marks, restores, today){
+  restores = restores.filter(r => r.day > SEASON_DAY);   // les anciennes restaurations venaient des messages
   if (today >= SEASON_DAY) { marks = marks.filter(m => m.day >= SEASON_DAY); restores = restores.filter(r => r.day >= SEASON_DAY); }
   const who = new Map();
   for (const m of marks) { if (!who.has(m.day)) who.set(m.day, new Set()); who.get(m.day).add(m.uid); }
@@ -4486,7 +4489,7 @@ const roomName = id => isGroup(id) ? groupOf(id)?.name || 'Groupe' : friends.get
 const roomFace = id => isGroup(id) ? avatar(groupOf(id) || {}) : avatar(friends.get(id)?.data || {});
 const roomIds = () => !user ? [] : [...links.map(l => l.members.find(m => m !== user.uid)), ...groups.map(g => 'g:' + g.id)];
 const messagesOf = id => sub(id, 'messages');
-const flameOf = id => { const v = lastMsg.get(id); return flame(v?.marks || [], v?.restores || [], flameDay(srvNow())); };
+const flameOf = id => { const v = lastMsg.get(id); return flame(certMarks(v?.certs || []), v?.restores || [], flameDay(srvNow())); };
 const flameTag = id => { const f = flameOf(id); return f.count ? f.count + (f.risk ? ' ⏳' : '') : ''; };
 
 function watchMessages(){
@@ -4544,7 +4547,7 @@ function watchLast(id, v, done, gone){
   }, gone));
 }
 function watchCar(id, v){
-  growHist(id, v, 'certs', 'ms', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.certs = list.filter(c => !isPun(c.id)); paintRooms(); if (chatWith === id) markCerts(); });
+  growHist(id, v, 'certs', 'ms', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.certs = list.filter(c => !isPun(c.id)); v.certsReady = true; paintRooms(); if (chatWith === id) markCerts(); });
   v.stops.push(fs.onSnapshot(fs.doc(db, ...pathOf(id), 'car', 'main'), snap => { v.brand = snap.exists() ? snap.data().brand : null; paintRooms(); }, () => {}));
 }
 const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || []).map(c => [c.id, c])), box = document.getElementById('msgs'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -4603,7 +4606,7 @@ function renderFlames(){
   if (enTransition(renderFlames)) return;
   const box = $('flamelist');
   const ids = roomIds();
-  const loaded = id => { const v = lastMsg.get(id); return !!v && v.marksReady && v.restoresReady; };   // jamais de flamme calculée à moitié
+  const loaded = id => { const v = lastMsg.get(id); return !!v && v.certsReady && v.restoresReady; };   // jamais de flamme calculée à moitié
   const rooms = ids.filter(loaded).map(id => ({ id, f: flameOf(id) })).filter(r => r.f.count > 0)
     .sort((a, b) => b.f.count - a.f.count || roomName(a.id).localeCompare(roomName(b.id), 'fr'));
   // rien n'est reconstruit si rien n'a changé : pas de clignotement des photos
@@ -4641,7 +4644,7 @@ function renderInfo(){
   $('iwho').textContent = roomName(id); box.textContent = '';
   const top = el('section', 'card hero');
   top.append(el('div', 'bigfire' + (f.count ? '' : ' off'), '🔥'), el('div', 'big', String(f.count)), el('p', 'hint', f.count > 1 ? 'jours consécutifs' : 'jour'),
-    el('p', f.risk ? 'warn' : '', f.done ? 'Flamme validée pour aujourd\u2019hui.' : f.risk ? 'Elle expire à minuit !' : f.count ? '' : 'Envoyez chacun un message le même jour.'));
+    el('p', f.risk ? 'warn' : '', f.done ? 'Flamme validée pour aujourd\u2019hui.' : f.risk ? 'Elle expire à minuit !' : f.count ? '' : 'Envoyez chacun des pompes certifiées le même jour.'));
   if (!f.done) top.append(el('p', 'hint', f.today.length ? (f.today.includes(user.uid) ? 'Tu as participé. Il manque une autre personne.' : 'Quelqu\u2019un a participé. À toi !') : 'Personne n\u2019a encore participé aujourd\u2019hui.'));
   top.append(el('p', 'hint', 'Record : ' + f.best + (f.best > 1 ? ' jours' : ' jour')));
   box.append(top, fireCard(id), chatLink(id));
@@ -4662,7 +4665,7 @@ function chatLink(id){
   const cert = m?.text.match(/^💪 POMPES CERTIFIÉES : (\d+)/);
   const preview = !m ? 'Envoie le premier message' : who + (cert ? '💪 ' + cert[1] + ' pompes certifiées' : m.audio ? '🎙️ Message vocal' : m.text);
   const title = fresh ? 'Nouveau message' : here ? 'Retour à la discussion' : 'Accéder à la discussion';
-  const nudge = !f.done && !f.today.includes(user.uid) ? (f.count ? '🔥 Écris aujourd\u2019hui pour garder la flamme' : '🔥 Écris aujourd\u2019hui pour l\u2019allumer') : '';
+  const nudge = !f.done && !f.today.includes(user.uid) ? (f.count ? '🔥 Envoie des pompes certifiées pour garder la flamme' : '🔥 Envoie des pompes certifiées pour l\u2019allumer') : '';
   const b = btn('gochat' + (fresh ? ' fresh' : ''), '', () => { closeInfo(); if (chatWith !== id) openChat(id); });
   const txt = el('span', 'gotxt'), go = el('span', 'goarrow');
   txt.append(el('b', '', title), el('small', '', preview));
@@ -4943,6 +4946,8 @@ function adminPanel(){
     const groupNames = new Map(gs.map(g => [g.id, g.data().name])), rooms = new Map();
     const add = (x, key) => { const path = x.ref.parent.parent.path; if (!rooms.has(path)) rooms.set(path, { marks: [], restores: [] }); rooms.get(path)[key].push({ ...x.data(), ms: x.data().at?.toMillis?.() || 0 }); };
     marks.forEach(x => add(x, 'marks')); restores.forEach(x => add(x, 'restores'));
+    await Promise.all([...rooms].map(async ([path, v]) => { const docs = await rows(fs.collection(db, ...path.split('/'), 'certs')).catch(() => []);
+      v.marks = certMarks(docs.map(d => ({ id: d.id, uid: d.data().uid, day: d.data().day, ms: d.data().at?.toMillis?.() || 0 }))); }));
     const list = el('div', 'admcard'), past = el('div', 'admcard'), done = [];
     const empty = el('p', 'admnote', 'Aucune flamme perdue.');
     const labelOf = (col, id) => col === 'groups' ? groupNames.get(id) || 'Groupe' : id.split('_').map(u => who.get(u) || 'Compte supprimé').join(' et ');
@@ -5100,9 +5105,9 @@ function lostFlame(marks, restores){
   return lost && !restores.some(r => r.day > lost.end + 1) ? lost : null;
 }
 async function readRoom(col, id){
-  const [m, r] = await Promise.all(['days', 'restores'].map(n => fs.getDocsFromServer(fs.collection(db, col, id, n))));
+  const [m, r] = await Promise.all(['certs', 'restores'].map(n => fs.getDocsFromServer(fs.collection(db, col, id, n))));
   const data = s => s.docs.map(d => { const x = d.data(); return { ...x, ms: x.at?.toMillis?.() || 0 }; });
-  return { marks: data(m), restores: data(r) };
+  return { marks: certMarks(m.docs.map(d => ({ id: d.id, uid: d.data().uid, day: d.data().day, ms: d.data().at?.toMillis?.() || 0 }))), restores: data(r) };
 }
 // L'identifiant dépend de la perte : la même perte ne peut pas être restaurée deux fois
 async function restoreFlame(col, id){
@@ -5923,7 +5928,7 @@ $('composer').onsubmit = ev => {
   $('text').value = ''; grow(); $('text').focus();
   post(id, { from: user.uid, text: text.slice(0, 1000), at: fs.serverTimestamp() }, text);
 };
-// Envoi commun : le premier message du jour compte pour la flamme, les deux écritures partent ensemble
+// « days » ne compte plus pour aucune flamme : il reste l'autorisation exigée par les règles de la base avant un envoi certifié
 async function post(id, data, text){
   const today = flameDay(srvNow());
   try {
