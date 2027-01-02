@@ -2074,7 +2074,7 @@ const part = (geo, anim, pivot = [0, 0, 0], extra = {}) => {
 };
 
 // ── shaders ──
-const VS = `attribute vec3 p,n,col;attribute vec4 m;uniform mat3 A,V;uniform vec3 T,C,off;uniform vec4 cam,pk,arm,gait,gz;uniform float shell,len;varying vec3 vn,vp,vc,vo,on;varying vec4 vm;
+const VS = `attribute vec3 p,n,col;attribute vec4 m;uniform mat3 A,V;uniform vec3 T,C,off;uniform vec4 cam,pk,arm,gait,gz;uniform float shell,len,lim;varying vec3 vn,vp,vc,vo,on;varying vec4 vm;
 void main(){float fl=abs(m.w-1.)<.5?m.y*len:0.;vec3 q=p+n*fl*shell+vec3(0.,-.55,-.35)*fl*shell*shell;vec3 P=A*q+T,N=A*n;if(arm.x>0.&&abs(P.x)>arm.x&&P.y>arm.y&&P.y<arm.z)P=vec3(sign(P.x)*arm.x*.7,arm.w-.04,0.);
 if(gait.x>0.){float h=clamp((P.y-gait.y)/gait.z,0.,1.),w=smoothstep(.12,1.,h),e=sin(3.14159*clamp((h-.12)/.68,0.,1.)),side=sign(P.x)*smoothstep(0.,gait.w*.8+.001,abs(P.x));
 if(gz.w<1.5){float f=smoothstep(gz.x,gz.y,P.z);P.y-=gait.x*(.35+.65*f)*w;P.x+=side*e*gait.x*.55*f;P.z-=abs(side)*e*gait.x*.45*f;}
@@ -2083,6 +2083,7 @@ else{w*=1.-smoothstep(gz.z,gz.z+.1,abs(P.x));P.y-=gait.x*w;P.z+=gait.x*w*.8;}}
 if(pk.y<0.){P.y=pk.z+(P.y-pk.z)*(1.+pk.y*.7);P.xz*=1.-pk.y*.15;}
 if(pk.y>0.){float u=clamp((P.y-pk.z)/pk.w,0.,1.),d=pk.y*smoothstep(.02,.45,u)*(.4+.6*smoothstep(-.35,.25,P.z))*pk.w;P.x+=sign(P.x)*smoothstep(0.,.08,abs(P.x))*sin(3.14159*clamp(u/.45,0.,1.))*pk.y*pk.w*.25;P.y-=d;P.z+=d*.2;}
 if(pk.x!=0.){float c=cos(pk.x),s=sin(pk.x),y=P.y-pk.z;P=vec3(P.x,pk.z+y*c-P.z*s,y*s+P.z*c)+off;N=vec3(N.x,N.y*c-N.z*s,N.y*s+N.z*c);}
+P.y=max(P.y,lim);
 vec3 w=V*(P-C);vn=V*N;vp=w-vec3(0.,0.,cam.x);vc=col;vm=m;vo=p;on=n;gl_Position=vec4(vp.x*cam.y/cam.z,vp.y*cam.y,-vp.z*1.02-0.2,-vp.z);}`;
 const FS = `precision highp float;varying vec3 vn,vp,vc,vo,on;varying vec4 vm;uniform float shell,time;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -2341,7 +2342,7 @@ function dolphin(k) {
   const tail = new Geo(); for (const d of [-1, 1]) ear(tail, P(0, -.14, -.98), [d, .02, -.7], [0, 1, 0], .2 * (.6 + .7 * Math.pow(k / 18, 1.35)) * s, .4 * (.6 + .7 * Math.pow(k / 18, 1.35)) * s, '#35506a', '#35506a', 'point', 0, 0);
   if (k >= 11) for (let i = 0; i <= k - 11; i++) det.ball(P(0, .27 - i * .006, .5 - i * .1), [.022 * s, .018 * s, .032 * s], k >= 16 ? '#ffd35a' : '#3fd0ff', { mat: 11 });
   const bub = new Geo(); for (let i = 0; i < Math.floor(k / 2); i++) bub.ball([Math.cos(i * 2.4) * .55 * s, -.2 + (i % 4) * .1, Math.sin(i * 2.4) * .8 * s], .022 + (i % 3) * .011, '#bfe6ff', { mat: 11, seg: 10 });
-  return { gait: { t: 'wings', h: .4 }, p: [part(body, 'breathe', P(0, 0, 0)), part(det), ...fins, part(tail, 'tail', P(0, -.14, -.95)), part(bub, 'float')].filter(Boolean), head: [0, .25 + .3 * s, .5 * s, .19 * s, eyes[0][1], .72 * s, .17 * s] };
+  return { skin: '#62849c', p: [part(body, 'breathe', P(0, 0, 0)), part(det), ...fins, part(tail, 'tail', P(0, -.14, -.95)), part(bub, 'float')].filter(Boolean), head: [0, .25 + .3 * s, .5 * s, .19 * s, eyes[0][1], .72 * s, .17 * s] };
 }
 
 // ── oiseaux ──
@@ -2507,6 +2508,7 @@ const fib = (i, n) => { const y = 1 - 2 * (i + .5) / n, m = Math.sqrt(1 - y * y)
 
 // socle de terre, herbe, cailloux
 function ground(g, r, y = -.4, grass = true, n = 420) {
+  const S_ = globalThis.__socle; if (S_) { g = S_; S_.top = y + .024; }
   g.lathe([[-.1, 0], [-.1, r * .9], [-.075, r * .97], [-.025, r * 1.01], [0, r * .97], [.018, r * .6], [.024, 0]], grass ? '#5f7d34' : '#8a6a48', { mat: 4, seg: 48, pos: [0, y, 0], paint: p => { const t = noise(p[0] * 17, p[1] * 17, p[2] * 17); return p[1] < y - .02 ? mix(rgb('#5d432d'), rgb('#8b6a47'), t) : mix(rgb(grass ? '#47692a' : '#7d5e3f'), rgb(grass ? '#7a9a3e' : '#a3825a'), t); } });
   if (grass) for (let i = 0; i < n; i++) { const a = i * 2.39996, q = r * .95 * Math.sqrt((i + .5) / n), b = [Math.sin(a) * q, y + .012, Math.cos(a) * q];
     g.blade(b, [(rnd(i) - .5) * .9, 1, (rnd(i + 9) - .5) * .9], [Math.sin(a * 3), 0, Math.cos(a * 3)], .035 + rnd(i + 2) * .05, .013, i % 3 ? '#5b8a30' : '#86ab45', { shape: 'needle', curl: .35, cup: 0, rows: 3, cols: 1, tip: '#b5cc6a' }); }
@@ -2967,8 +2969,9 @@ const entry = c => CATS.find(x => x[0] === c.cat)?.[3][c.sp];
 const built = new Map();   // sculpture gardée en mémoire : on ne la refait pas à chaque affichage
 function sculpted(c, k) {
   const key = [c.cat, c.sp, k, c.skin || '', globalThis.__q || ''].join('|'); let m = built.get(key);
-  if (!m) { m = entry(c).build(k); const skin = SKINS.find(s => s[0] === c.skin);
+  if (!m) { const S_ = globalThis.__socle = new SC.Geo(); m = entry(c).build(k); const base = SC.part(S_), top = S_.top; globalThis.__socle = null; const skin = SKINS.find(s => s[0] === c.skin);
     if (skin && skin[3]) m.p = m.p.map(o => o.s === 'sc' ? metalGeo(o, skin[3], skin[4]) : { ...o, c: skin[3], sh: 2 });
+    if (base) m.p = [{ ...base, fixed: true, top }, ...m.p];
     m.size = m.p.reduce((a, o) => a + (o.geo?.length || 0), 0); built.set(key, m);
     let total = 0; for (const v of built.values()) total += v.size; while (built.size > 1 && total > 2e7) { const [old, v] = built.entries().next().value; built.delete(old); total -= v.size; } }
   return m;
@@ -2978,7 +2981,7 @@ const SCENES = [['#9b7a55','stone','#b59a78',14],['#8a6844','stone','#8d8d88',30
 function decor(parts, k) {
   const lows = parts.filter(o => o.box).map(o => o.box[0][1]); if (!lows.length) return [];
   const g = new SC.Geo(), y = Math.min(...lows), [soil, kind, col, n] = SCENES[k];
-  g.lathe([[-.06, .6], [-.008, .63], [0, .6], [.003, .001]], soil, { pos: [0, y - .004, 0], mat: kind === 'orb' ? 6 : 7 });
+  g.lathe([[-.06, .001], [-.06, .6], [-.008, .63], [0, .6], [.003, .001]], soil, { pos: [0, y - .004, 0], mat: kind === 'orb' ? 6 : 7 });
   for (let i = 0; i < n; i++) { const a = i * 2.39996, r = .46 + (i % 5) * .033, x = Math.sin(a) * r, z = Math.cos(a) * r, t = 1 + (i % 4) * .22;
     if (kind === 'stone') g.ball([x, y + .012 * t, z], [.03 * t, .018 * t, .026 * t], col, { mat: 7 });
     else if (kind === 'blade') g.blade([x, y, z], [Math.sin(i) * .3, 1, Math.cos(i) * .3], [x, 0, z], .075 * t, .028, col, { mat: 5, shape: 'petal', tip: '#cdeb8a' });
@@ -2989,7 +2992,7 @@ function decor(parts, k) {
       g.ball([x, y + .065 * t, z], kind === 'mush' ? [.038 * t, .022 * t, .038 * t] : [.022, .012, .022], col, { mat: 7 }); if (kind === 'flower') g.ball([x, y + .076 * t, z], [.008, .008, .008], '#ffd23a', { mat: 7 }); } }
   if (k >= 15) { const ring = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * 6.2832; ring.push([Math.sin(a) * .63, y + .005, Math.cos(a) * .63]); } g.tube(ring, .016, '#e8b429', { mat: 6, seg: 8, steps: 96 }); }
   landmark(g, k, -.43, y, -.3);
-  const q = SC.part(g); return q ? [q] : [];
+  const q = SC.part(g); return q ? [{ ...q, top: y - .001 }] : [];
 }
 function landmark(g, k, x, y, z) {
   const P = (a, b, c = 0) => [x + a, y + b, z + c], W = '#7a5230', Au = '#e8b429', met = { mat: 6 };
@@ -3020,7 +3023,7 @@ function model(c, k, dressed = true) {
   if (OLD_SKINS[c.skin]) c.skin = OLD_SKINS[c.skin];
   const m = sculpted(c, k);
   const p = dressed && ['animal', 'creature', 'perso', 'humour'].includes(c.cat) ? [...m.p, ...decor(m.p, k).map(o => ({ ...o, fixed: true }))] : m.p;
-  const out = dressed && c.acc && m.head ? [...p, ...wear(c.acc, m.head)] : [...p]; out.rig = m.rig; out.gait = m.gait; out.skin = m.skin; out.rigid = c.cat === 'maison' || c.cat === 'avion'; out.insult = INSULTS[c.sp]; out.head = m.head; out.tongue = TONGUE[c.sp] || (c.cat === 'animal' || c.cat === 'creature' ? [1.5, .02] : c.cat === 'perso' || c.cat === 'humour' ? [1.55, 0] : null); return out;
+  const out = dressed && c.acc && m.head ? [...p, ...wear(c.acc, m.head)] : [...p]; out.rig = m.rig; out.trunk = c.sp === 'palmier'; out.gait = m.gait; out.skin = m.skin; out.rigid = c.cat === 'maison' || c.cat === 'avion'; out.insult = INSULTS[c.sp]; out.head = m.head; out.tongue = TONGUE[c.sp] || (c.cat === 'animal' || c.cat === 'creature' ? [1.5, .02] : c.cat === 'perso' || c.cat === 'humour' ? [1.55, 0] : null); return out;
 }
 
 // ── la réplique de chacun au 15e tapotement d’affilée ──
@@ -3061,7 +3064,7 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     return [g, Object.fromEntries(names.map(n => [n, gl.getUniformLocation(g, n)]))]; };
   const init = () => {
     [prog, U] = link(VS, FS, ['p','n'], ['M','N','V','T','C','cam','col','sh','al']);
-    [prog2, U2] = link(SC.VS, SC.FS, ['p','n','col','m'], ['A','V','T','C','cam','shell','len','time','off','pk','arm','gait','gz']);
+    [prog2, U2] = link(SC.VS, SC.FS, ['p','n','col','m'], ['A','V','T','C','cam','shell','len','time','off','pk','arm','gait','gz','lim']);
     buffers = {}; meshes = new Map(); shadow = null; if (st) st.armBuf = null;
   };
   init();
@@ -3075,19 +3078,21 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
       for (let i = 0; i < 3; i++) { const e = Math.abs(o.R[i] * o.sz[0]) * ext[0] + Math.abs(o.R[3 + i] * o.sz[1]) * ext[1] + Math.abs(o.R[6 + i] * o.sz[2]) * ext[2]; lo[i] = Math.min(lo[i], o.p[i] - e * .85); hi[i] = Math.max(hi[i], o.p[i] + e * .85); } }
     st.c = lo.map((v, i) => (v + hi[i]) / 2); st.r = Math.max(.35, Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2); st.floor = lo[1];
     st.gait = parts.gait || null;
-    st.rig = st.gait ? null : st.rig || tempRig(parts.skin);   // compagnon avec ses propres membres : jamais de bras ajoutés
+    const tops = st.parts.filter(o => o.top != null).map(o => o.top); if (tops.length) st.floor = Math.max(...tops);
+    const pts = []; for (const o of st.parts) if (o.s === 'sc' && !o.fixed && o.anim !== 'float' && !o.prop && !o.arm) for (let i = 0; i < o.geo.length; i += SC.ST * 5) pts.push(o.geo[i + 1], o.geo[i + 2]); st.pts = pts;
+    st.rig = st.gait ? null : st.rig || tempRig(parts.skin, parts.trunk);   // compagnon avec ses propres membres : jamais de bras ajoutés
     draw(0);
   };
   // compagnon sans bras : épaules, taille et couleur mesurées sur son modèle
-  const tempRig = skin => {
+  const tempRig = (skin, trunk) => {
     const geos = st.parts.filter(o => o.s === 'sc' && !o.fixed && o.anim !== 'float').map(o => o.geo); if (!geos.length) return null;
-    let top = -9, x = 0, z0 = 9, z1 = -9;
-    for (const g of geos) for (let i = 0; i < g.length; i += SC.ST) { top = Math.max(top, g[i + 1]); x = Math.max(x, Math.abs(g[i])); z0 = Math.min(z0, g[i + 2]); z1 = Math.max(z1, g[i + 2]); }
-    const tall = Math.max(.25, top - st.floor), h = tall * .5; let sx = 0, n = 0; const c = [0, 0, 0];
-    for (const g of geos) for (let i = 0; i < g.length; i += SC.ST) if (Math.abs(g[i + 1] - st.floor - h) < tall * .08) { sx = Math.max(sx, Math.abs(g[i])); c[0] += g[i + 6]; c[1] += g[i + 7]; c[2] += g[i + 8]; n++; }
+    let top = -9, low = 9, x = 0;
+    for (const g of geos) for (let i = 0; i < g.length; i += SC.ST) { top = Math.max(top, g[i + 1]); low = Math.min(low, g[i + 1]); x = Math.max(x, Math.abs(g[i])); }
+    const tall = Math.max(.25, top - low), sh = low + tall * .46; let sx = 0, n = 0; const c = [0, 0, 0], xs = [];
+    for (const g of geos) for (let i = 0; i < g.length; i += SC.ST) if (Math.abs(g[i + 1] - sh) < tall * .08) { xs.push(Math.abs(g[i])); c[0] += g[i + 6]; c[1] += g[i + 7]; c[2] += g[i + 8]; n++; }
+    xs.sort((a, b) => a - b); sx = xs[Math.floor(xs.length * .8)] || 0;
     const hex = '#' + c.map(v => Math.round(Math.max(0, Math.min(1, n ? v / n : .5)) * 255).toString(16).padStart(2, '0')).join('');
-    const wide = z1 - z0 > tall * .9 || x * 2 > tall * 1.3;   // forme basse ou longue : les bras la soulèvent au lieu de la pencher
-    return { temp: true, sh: st.floor + h, sx: Math.max(.1, Math.min(.6, sx || x * .6)), r: Math.max(.026, Math.min(.06, tall * .045)), col: skin || hex, tilt: wide ? .12 : .9, lift: wide ? Math.max(.16, Math.min(.35, tall * .4)) : 0 };
+    return { temp: true, press: true, sh, low, sx: trunk ? .11 : Math.max(.1, Math.min(.55, sx || x * .6)), r: Math.max(.042, Math.min(.068, tall * .09)), col: skin || hex, tilt: 0, hi: Math.max(.18, Math.min(.3, tall * .4)) };
   };
   const shape = s => { let b = buffers[s]; if (!b) { const d = mesh(s); b = buffers[s] = { id: gl.createBuffer(), n: d.length / 6 }; gl.bindBuffer(gl.ARRAY_BUFFER, b.id); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); }
     gl.bindBuffer(gl.ARRAY_BUFFER, b.id); for (const [n, off] of [['p', 0], ['n', 12]]) { const l = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, off); } return b.n; };
@@ -3118,8 +3123,11 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     for (let i = 2; i < 4; i++) gl.enableVertexAttribArray(i);
     gl.useProgram(prog2); gl.uniform4f(U2.cam, ...cam); gl.uniformMatrix3fv(U2.V, false, V); gl.uniform3fv(U2.C, st.c); gl.uniform1f(U2.time, anim || 0); gl.uniform1f(U2.len, 1);
     const shells = interactive ? Math.min(st.shells, moving() ? 14 : 30) : 28;
-    const u = st.pu, rig = st.rig, H = Math.max(.3, st.c[1] * 2 - st.floor * 2), d = Math.sin(Math.PI * u.u) ** 2, b = u.b * u.b * (3 - 2 * u.b);
-    const tilt = rig?.tilt ?? 1.05, lift = rig?.lift, th = rig ? b * (tilt + (lift ? .1 : .31) * d) : 0, off = lift ? [0, b * lift * (1 - .8 * d), 0] : [0, H * .16 * b, -H * .42 * b], on = rig && u.b > .35;
+    const u = st.pu, rig = st.rig, H = Math.max(.3, st.c[1] * 2 - st.floor * 2), d = u.u < .46 ? SC.smooth(0, .46, u.u) : 1 - SC.smooth(.56, 1, u.u), b = u.b * u.b * (3 - 2 * u.b);
+    const press = rig?.press, tilt = rig?.tilt ?? 1.05, lift = rig?.lift, th = !rig ? 0 : press ? b * .07 * d : b * (tilt + .31 * d), off = press ? [0, 0, 0] : [0, H * .16 * b, -H * .42 * b];
+    if (rig) { const c = Math.cos(th), sn = Math.sin(th); let min = 9; for (let i = 0; i < st.pts.length; i += 2) min = Math.min(min, (st.pts[i] - st.floor) * c - st.pts[i + 1] * sn);
+      if (min < 9) off[1] = press ? b * (.05 + (rig.hi - .05) * (1 - d) - min) : Math.max(off[1], -min * b); }
+    const on = rig && u.b > .35;
     // muscles : ils gonflent au fil des 20 touches, le temps du jeu seulement
     const grow = Math.min(1, u.streak / 20), flex = SC.smooth(0, 1, u.flex || 0), arms = rig && (rig.temp ? u.b > 0 || (u.quit && performance.now() - u.at < 4500) : on || u.quit || u.streak >= 5);
     const k = rig?.temp && !u.quit ? SC.smooth(0, .4, u.b) : 1;   // les bras temporaires sortent puis rentrent en douceur
@@ -3128,20 +3136,37 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     // descente sur les membres du modèle : légère flexion de mise en place, puis la pompe
     const floor = own ? gt.y ?? st.floor : 0, amp = !own ? 0 : gt.t === 'wings' && gt.y == null ? b * (.03 + .13 * d) : gt.h * b * (.04 + .44 * d);
     const G = own ? [amp, floor, gt.h, gt.x || 0] : [0, 0, 1, 0], Z = own ? [gt.zb || 0, gt.zf || 1, gt.mask || 9, gt.t === 'legs' ? 1 : gt.t === 'radial' ? 2 : 3] : [0, 1, 9, 0];
+    const lim = st.floor - .012;
     gl.uniform4f(U2.gait, 0, 0, 1, 0);
     gl.uniform4f(U2.pk, th, squash, st.floor, H); gl.uniform3fv(U2.off, off);
     gl.uniform4f(U2.arm, 0, 0, 0, 0);
     const pk = [th, squash, st.floor, H], am = [0, 0, 0, 0];
     for (const o of list) { if (o.prop && (u.b > .2 || u.quit) || o.arm && arms) continue;   // haltères, bâton, cape : posés le temps des pompes
-      gl.uniform4fv(U2.pk, o.fixed ? [0, 0, 0, 1] : pk); gl.uniform4fv(U2.arm, o.fixed || o.noarm ? [0, 0, 0, 0] : am);
+      gl.uniform1f(U2.lim, o.fixed ? -99 : lim); gl.uniform4fv(U2.pk, o.fixed ? [0, 0, 0, 1] : pk); gl.uniform4fv(U2.arm, o.fixed || o.noarm ? [0, 0, 0, 0] : am);
       const wing = own && gt.t === 'wings' && o.anim === 'wing', whole = wing || gt?.t === 'wings' && gt.y == null;   // suit le corps en entier
       gl.uniform4fv(U2.gait, o.fixed ? [0, 0, 1, 0] : whole ? [amp, -9, 1, 0] : G); gl.uniform4fv(U2.gz, whole ? [0, 1, 9, 3] : Z);
       const [A, T] = wing && b > 0 ? plant(o, o.pivot[1] - amp - floor, b) : move(o, anim), n = mesh2(o.geo); gl.uniformMatrix3fv(U2.A, false, A); gl.uniform3fv(U2.T, T); gl.uniform1f(U2.shell, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
       if (o.fur) for (let s = 1; s <= shells; s++) { gl.uniform1f(U2.shell, s / shells); gl.drawArrays(gl.TRIANGLES, 0, o.fur); } }
     gl.uniform4f(U2.pk, 0, 0, 0, 1); gl.uniform4f(U2.arm, 0, 0, 0, 0); gl.uniform4f(U2.gait, 0, 0, 1, 0);
+    gl.uniform1f(U2.lim, -99);
     const lick = u.quit && st.tongue && st.head;
     if (arms || lick) { const g = new SC.Geo();
-      if (arms) { const h = rig.sh - st.floor, L = h * Math.cos(1.05) + .02, ramp = SC.smooth(.35, 1, u.b), U = Math.max(.12, h * .3) * k, skin = rig.col;
+      if (arms && press) { const show = u.quit ? 1 : SC.smooth(0, .4, u.b), F = st.floor, R = rig.r * show, hr = rig.r * 1.15, skin = rig.col, o = { mat: 18, seg: 18 }, h = rig.sh - F;
+        const dark = SC.mul(SC.rgb(skin), .65), full = Math.hypot(.12, rig.sh - rig.low + rig.hi - hr) * 1.02;
+        for (const sd of [-1, 1]) {
+          const S = [sd * rig.sx * .88, F + h * Math.cos(th) + off[1], h * Math.sin(th)], G = [sd * (rig.sx + .16), F + hr * .65, .12];
+          const bend = Math.sqrt(Math.max(0, (full / 2) ** 2 - (Math.hypot(S[0] - G[0], S[1] - G[1], S[2] - G[2]) / 2) ** 2));
+          let E = [(S[0] + G[0]) / 2 + sd * bend * .85, Math.max(F + rig.r, (S[1] + G[1]) / 2), (S[2] + G[2]) / 2 - bend * .52], P = G;
+          if (flex) { const U = full * .45, Ef = [S[0] + sd * U, S[1], S[2] + .03]; E = SC.mix(E, Ef, flex); P = SC.mix(P, [Ef[0] - sd * U * .1, Ef[1] + U, Ef[2] + .02], flex); }
+          E = SC.mix(S, E, show); P = SC.mix(S, P, show);
+          g.ball(S, [R * 1.55, R * 1.55, R * 1.55], dark, o);
+          g.tube([S, SC.mix(S, E, .45), E], [R * 1.2, R * 1.15, R * .85], skin, { ...o, steps: 24 });
+          g.ball(E, [R * .9, R * .9, R * .9], skin, o);
+          g.tube([E, SC.mix(E, P, .35), P], [R * .85, R * .98, R * .62], skin, { ...o, steps: 24 });
+          const q = hr * show; g.ball(P, [q, q * .62, q * 1.15], skin, o);
+          for (const f of [-1, 0, 1]) g.ball([P[0] + f * q * .6, P[1] - q * .15, P[2] + q * (1.05 - Math.abs(f) * .15)], [q * .32, q * .32, q * .5], skin, o);
+          g.ball([P[0] - sd * q * .95, P[1] - q * .1, P[2] + q * .25], [q * .36, q * .32, q * .5], skin, o); } }
+      else if (arms) { const h = rig.sh - st.floor, L = h * Math.cos(1.05) + .02, ramp = SC.smooth(.35, 1, u.b), U = Math.max(.12, h * .3) * k, skin = rig.col;
         const big = Math.min(1, grow * .75 + flex * .45), pump = 1 + .05 * Math.sin(performance.now() / 110) * flex;
         for (const sd of [-1, 1]) { const r = rig.r * k, hr = Math.max(.024, rig.r * .95) * (1 + .35 * big) * k, along = (a, x, y, z) => [a[0] + sd * x, a[1] + y, a[2] + z];
           const S = [sd * rig.sx, st.floor + h * Math.cos(th) + off[1], h * Math.sin(th) + off[2]];
@@ -3170,7 +3195,7 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
       gl.uniform1f(U2.shell, 0); gl.uniformMatrix3fv(U2.A, false, I3); gl.uniform3fv(U2.T, [0, 0, 0]); gl.drawArrays(gl.TRIANGLES, 0, data.length / SC.ST); }
     // ombre douce au sol
     if (!shadow) { const g = new SC.Geo(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.2832, b = (i + 1) / 40 * 6.2832; for (const [p, al] of [[[0, 0, 0], .55], [[Math.sin(a), 0, Math.cos(a)], 0], [[Math.sin(b), 0, Math.cos(b)], 0]]) g.vert(p, [0, 1, 0], [0, 0, 0], al, 0, 0, 19); } shadow = new Float32Array(g.v); }
-    const r = st.r * .7, n = mesh2(shadow); gl.depthMask(false); gl.uniform1f(U2.shell, 0); gl.uniformMatrix3fv(U2.A, false, [r,0,0,0,1,0,0,0,r]); gl.uniform3fv(U2.T, [st.c[0], st.floor - .005, st.c[2]]); gl.drawArrays(gl.TRIANGLES, 0, n); gl.depthMask(true);
+    const r = st.r * .7, n = mesh2(shadow); gl.depthMask(false); gl.uniform1f(U2.shell, 0); gl.uniformMatrix3fv(U2.A, false, [r,0,0,0,1,0,0,0,r]); gl.uniform3fv(U2.T, [st.c[0], st.floor + .003, st.c[2]]); gl.drawArrays(gl.TRIANGLES, 0, n); gl.depthMask(true);
     gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
   };
   function draw(t) {
@@ -3216,9 +3241,9 @@ function view3d(canvas, { interactive = false, still = false } = {}) {
     canvas.style.translate = u.angry ? Math.sin(performance.now() / 28) * (u.angry === 'fury' ? 7 : 3) + 'px' : '';
     if (!u.q && !u.run && !u.b) return;
     const want = u.q > 0 || u.run; u.b = Math.max(0, Math.min(1, u.b + dt / (want ? .22 : -.4)));
-    if (!st.held && !st.free) { const goal = st.rig ? (st.rig.lift ? .4 : 1.05) : .9, turn = Math.atan2(Math.sin(goal - st.yaw), Math.cos(goal - st.yaw)); if (want) st.yaw += turn * Math.min(1, dt * 6); }
+    if (!st.held && !st.free) { const goal = st.rig ? (st.rig.press ? .35 : 1.05) : .9, turn = Math.atan2(Math.sin(goal - st.yaw), Math.cos(goal - st.yaw)); if (want) st.yaw += turn * Math.min(1, dt * 6); }
     if (!u.run && u.q > 0 && (!st.rig || u.b > .6)) { u.run = true; u.q--; u.u = 0; }
-    if (u.run) { u.u += dt / (u.q > 3 ? .65 : .9); if (u.total >= 5 && u.u > .5 && u.u - dt < .5) note('psweat', '💧', 700);
+    if (u.run) { u.u += dt / (u.q > 3 ? .75 : 1.15); if (u.total >= 5 && u.u > .5 && u.u - dt < .5) note('psweat', '💧', 700);
       if (u.u >= 1) { u.u = 0; u.run = false; u.done++; count(); navigator.vibrate?.(5);
         if (!u.q) setTimeout(() => { if (!u.quit && !u.q && !u.run && performance.now() - u.at >= 4000) { u.done = u.total = 0; u.angry = false; canvas.style.translate = ''; canvas.parentElement?.querySelector('.pcount')?.remove(); } }, 4100); } }
   }
