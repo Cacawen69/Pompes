@@ -467,6 +467,10 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 /* ── Distribution des pompes certifiées ── */
 .restbtn{width:100%;min-height:46px;margin-top:10px;border:1px solid var(--edge);border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line),inset 3px 0 8px -5px #7fd4ff,inset -3px 0 8px -5px #ff8fd8;color:var(--ink);font-weight:700}
 .restbtn[hidden]{display:none}
+/* rappel discret sous « Pompes certifiées » : cliquable, sans mise en valeur */
+html body button.restbtn.under{display:block;width:auto;min-height:44px;margin:-14px 8px -10px auto;padding:0 10px;border:0;border-radius:12px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--mute);font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;text-align:right}
+html body button.restbtn.under[hidden]{display:none}
+html body button.restbtn.under:active{opacity:.55}
 #cam #camsend[hidden]{display:none}
 #cam #camok{margin-top:12px;height:52px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;box-shadow:inset 0 1px 0 #ffffff26;color:#d1d1d6;font-weight:600;font-size:16px;transition:transform .2s,background .2s}
 #cam #camok:active{transform:scale(.96);background:#ffffff26}
@@ -865,6 +869,7 @@ html body #certme:active{transform:scale(.97)}
   <div class="dmain"><h3>POMPES AUJOURD’HUI</h3><strong id="dtotal">0</strong></div>
   <div class="dcert"><svg class="certlogo" viewBox="0 0 24 24" aria-hidden="true"><path class="sh" d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path class="ck" d="M9 12l2.2 2.2L15.5 10"/></svg><h3>POMPES CERTIFIÉES</h3><strong id="dcert">0</strong></div>
 </section>
+<button type="button" class="restbtn under" hidden></button>
 <section class="card today">
   <div class="ring" id="ring" role="progressbar" aria-label="Progression du jour" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
     <svg viewBox="0 0 200 200" aria-hidden="true"><defs>
@@ -952,7 +957,7 @@ html body #certme:active{transform:scale(.97)}
   <div id="pfull" hidden><button type="button" id="popen" aria-label="Ouvrir mon compagnon en 3D"><canvas id="pmini" width="236" height="224"></canvas></button><div id="pinfo"><span id="pkicker">Ton compagnon</span><div id="pnamerow"><b id="pname"></b></div><span class="hint" id="pstage"></span><div id="plevel"><span>LEVEL</span><b id="plvl"></b></div><div class="pvbar" id="ptrack" role="progressbar" aria-label="Progression vers le prochain niveau" aria-valuemin="0" aria-valuemax="100"><i id="pbar"></i></div><span class="hint" id="pnext"></span></div></div>
 </section>
 <dialog id="namer" aria-label="Prénom du compagnon"><form id="nform"><b>Son prénom</b><input id="ninput" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du compagnon"><div><button type="button" id="ncancel">Annuler</button><button type="submit" id="nok">Enregistrer</button></div></form></dialog>
-<button type="button" class="restbtn" hidden></button>
+
 <div class="legend"><span><i style="background:var(--ok)"></i>Validé ✅</span><span><i style="background:var(--part)"></i>En cours</span><span><i style="background:var(--mute)"></i>À faire</span></div>
 <div>
   <div class="grid week"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
@@ -8287,7 +8292,8 @@ function paintRest(){
   const planned = plan ? plan.parts.reduce((t, p) => t + (p.done ? 0 : p.n), 0) : 0;
   for (const b of document.querySelectorAll('.restbtn')) {
     b.hidden = !total && !plan;
-    b.textContent = plan ? '⏳ ' + fmtN(planned) + (planned > 1 ? ' pompes' : ' pompe') + ' en attente d’envoi' : '🏅 ' + fmtN(total) + ' pompe' + (total > 1 ? 's certifiées' : ' certifiée') + ' à envoyer';
+    const count = plan ? planned : total;
+    b.textContent = b.classList.contains('under') ? fmtN(count) + (plan ? ' en attente d’envoi ›' : ' à envoyer ›') : plan ? '⏳ ' + fmtN(planned) + (planned > 1 ? ' pompes' : ' pompe') + ' en attente d’envoi' : '🏅 ' + fmtN(total) + ' pompe' + (total > 1 ? 's certifiées' : ' certifiée') + ' à envoyer';
     b.onclick = () => openGive(plan?.sid || ledger.find(restOf)?.id || waiting[0]?.id);
   }
 }
