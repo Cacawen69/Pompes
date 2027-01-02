@@ -4452,7 +4452,7 @@ function watchMessages(){
 function growHist(id, v, name, field, map, done){
   const key = 'pompesHist_' + user.uid + '_' + id + '_' + name;
   let c; try { c = JSON.parse(localStorage.getItem(key)); } catch {}
-  if (!c || Date.now() - c.t > 6048e5) c = { t: Date.now(), d: {} };
+  if (!c || Date.now() - c.t > 2592e6) c = { t: Date.now(), d: {} };   // relecture complète tous les 30 jours
   const last = Object.values(c.d).reduce((m, x) => Math.max(m, x[field] || 0), 0);
   const q = !last ? sub(id, name) : fs.query(sub(id, name), fs.where(field === 'ms' ? 'at' : field, '>=', field === 'ms' ? new Date(last) : last));
   v.stops.push(fs.onSnapshot(q, { includeMetadataChanges: true }, snap => {
@@ -4859,6 +4859,18 @@ function adminPanel(){
     find.oninput = () => { for (const r of list.children) r.hidden = !r.querySelector('b').textContent.toLowerCase().includes(find.value.trim().toLowerCase()); };
     out.append(find, list);
   });
+  // Comptage côté serveur : environ 1 lecture pour 1 000 documents, rien n'est téléchargé
+  const volumes = async out => {
+    const list = el('div', 'admcard');
+    const sets = [['Profils', fs.collection(db, 'profiles')], ['Groupes', fs.collection(db, 'groups')], ['Pompes certifiées (envois)', fs.collection(db, 'certs')], ['Messages', fs.collectionGroup(db, 'messages')], ['Réactions', fs.collectionGroup(db, 'reactions')], ['Jours de flamme', fs.collectionGroup(db, 'days')]];
+    for (const [label, ref] of sets) {
+      let value, ms = performance.now();
+      try { const n = (await fs.getCountFromServer(ref)).data().count; value = n.toLocaleString('fr-FR') + ' documents · ' + Math.round(performance.now() - ms) + ' ms'; }
+      catch (e) { value = e.code === 'permission-denied' ? 'Non autorisé par les règles Firestore' : 'Indisponible'; }
+      list.append(row('📊', label, value));
+    }
+    out.append(list, el('p', 'admnote', 'Stockage, quotas et erreurs serveur : à lire dans la console Firebase.'));
+  };
   const flammes = async out => {
     const [who, gs, marks, restores] = await Promise.all([names(), all('groups'), kept('g:days', () => rows(fs.collectionGroup(db, 'days'))), kept('g:restores', () => rows(fs.collectionGroup(db, 'restores')))]);
     const groupNames = new Map(gs.map(g => [g.id, g.data().name])), rooms = new Map();
@@ -4896,7 +4908,8 @@ function adminPanel(){
       ['#0a84ff', 'M12 11a4 4 0 100-8 4 4 0 000 8zM5 21c0-4 3-6 7-6s7 2 7 6', 'Comptes', 'Tous les profils', accounts],
       ['#ff9500', 'M12 3c1 4 6 5.500 6 11a6 6 0 01-12 0c0-2.500 1.500-4 2.500-5 .3 1.500 1 2.300 2 2.500C10 8 10.500 5 12 3z', 'Flammes perdues', 'Restaurer une série', flammes],
       ['#ff3b30', 'M6 21V4M6 5h12l-3 4 3 4H6', 'Signalements', 'Profils signalés', reports],
-      ['#30b158', 'M6 20v-7M12 20V5M18 20v-10', 'Statistiques', 'Vue d’ensemble', stats]]) {
+      ['#30b158', 'M6 20v-7M12 20V5M18 20v-10', 'Statistiques', 'Vue d’ensemble', stats],
+      ['#5e5ce6', 'M4 6h16M4 12h16M4 18h16', 'Volume des données', 'Surveiller la croissance', volumes]]) {
       const b = btn('', '', () => show(label, fill)), t = el('span'); t.append(el('b', '', label), el('small', '', hint));
       b.append(tile(tint, path), t); list.append(b);
     }
@@ -5627,7 +5640,7 @@ const EMOJIS={'Visages':'😀 😁 😂 🤣 😊 😍 🥰 😘 😜 🤪 😎 
 const rxName=u=>u===user.uid?'Toi':(isGroup(chatWith)?groupOf(chatWith)?.names?.[u]:'')||friends.get(u)?.data?.name||'Membre';
 const rxFace=u=>avatar(u===user.uid?profile||{name:'Toi'}:friends.get(u)?.data||{name:rxName(u)});
 // ── historique progressif : peu à l'ouverture, la suite seulement quand on remonte ──
-let pager = null, rxLive = [], rxOld = new Map();
+let pager = null, rxLive = [], rxOld = new Map(), rxSize = 50, rxDone = new Set(), rxStop = null;
 const mergeRx = () => { const live = new Set(rxLive.map(d => d.id)); rxAll = [...rxLive, ...[...rxOld.values()].filter(d => !live.has(d.id))].map(d => d.data()); };
 function newPager(id){
   const docs = new Map(); let snap0 = null, live = false, busy = false, end = false;
@@ -5641,8 +5654,10 @@ function newPager(id){
       const now = new Set(snap.docs.map(d => d.id));
       for (const [k, d] of docs) if (d.metadata?.hasPendingWrites && !now.has(k)) docs.delete(k);   // envoi refusé
       for (const d of snap.docs) docs.set(d.id, d);
+      if (pager === this) queueMicrotask(() => rxFill(id));
       return [...docs.values()];
     },
+    ids: () => [...docs.keys()],
     async older(redraw){
       if (busy || end || !live || docs.size < 30) return;
       busy = true;
@@ -5653,22 +5668,45 @@ function newPager(id){
         end = s.docs.length < 50;
         for (const d of s.docs) docs.set(d.id, d);
         redraw(snap0);
-        const ids = s.docs.map(d => d.id);
-        for (let i = 0; i < ids.length; i += 30) {
-          const r = await fs.getDocs(fs.query(sub(id, 'reactions'), fs.where('msg', 'in', ids.slice(i, i + 30))));
-          if (pager !== this) return;
-          for (const d of r.docs) rxOld.set(d.id, d);
-        }
-        if (s.docs.length) { mergeRx(); paintExtras(); }
+        const size = Math.min(150, Math.max(50, docs.size));
+        if (size > rxSize) rxWatch(id, size); else rxFill(id);
       } catch (e) { console.warn('anciens messages', e?.code || e); }
       finally { busy = false; }
     }
   };
 }
-function stopExtras(){ pager = null; rxLive = []; rxOld = new Map(); rxStops.forEach(f=>f()); rxStops=[]; rxReads=new Map(); rxAll=[]; rxSent=0; rxSeen=0; rxSig=''; closeRx(); }
+function stopExtras(){ pager = null; rxStop?.(); rxStop = null; rxSize = 50; rxDone = new Set(); rxLive = []; rxOld = new Map(); rxStops.forEach(f=>f()); rxStops=[]; rxReads=new Map(); rxAll=[]; rxSent=0; rxSeen=0; rxSig=''; closeRx(); }
+// Réactions suivies en direct : autant que de messages chargés, entre 50 et 150
+function rxWatch(id, size){
+  rxStop?.(); rxSize = size;
+  rxStop = fs.onSnapshot(fs.query(sub(id,'reactions'), fs.orderBy('at','desc'), fs.limit(size)), q => {
+    const changes = q.docChanges(), added = changes.filter(c => c.type === 'added');
+    for (const c of changes) if (c.type === 'removed') {
+      // sortie de la fenêtre (une plus récente arrive) : on la garde ; sinon elle a été retirée
+      if (added.some(a => a.doc.data().at > c.doc.data().at)) rxOld.set(c.doc.id, c.doc); else rxOld.delete(c.doc.id);
+    }
+    rxLive = q.docs; mergeRx(); paintExtras(); rxFill(id);
+  }, () => {});
+}
+// Fenêtre pleine : on demande les réactions des messages chargés, une seule fois par message
+async function rxFill(id){
+  const owner = pager, done = rxDone;
+  if (!owner || rxLive.length < rxSize) return;
+  const ids = owner.ids().filter(m => !done.has(m));
+  ids.forEach(m => done.add(m));
+  for (let i = 0; i < ids.length; i += 30) {
+    const part = ids.slice(i, i + 30);
+    try {
+      const r = await fs.getDocs(fs.query(sub(id,'reactions'), fs.where('msg','in',part)));
+      if (pager !== owner) return;
+      for (const d of r.docs) rxOld.set(d.id, d);
+      mergeRx(); paintExtras();
+    } catch (e) { part.forEach(m => done.delete(m)); console.warn('réactions', e?.code || e); }
+  }
+}
 function startExtras(id){
-  rxStops=[fs.onSnapshot(sub(id,'reads'),q=>{ rxReads=new Map(q.docs.map(d=>[d.id,+d.data().at||0])); paintExtras(); },()=>{}),
-    fs.onSnapshot(fs.query(sub(id,'reactions'),fs.orderBy('at','desc'),fs.limit(60)),q=>{ rxLive=q.docs; mergeRx(); paintExtras(); },()=>{})];
+  rxStops=[fs.onSnapshot(sub(id,'reads'),q=>{ rxReads=new Map(q.docs.map(d=>[d.id,+d.data().at||0])); paintExtras(); },()=>{})];
+  rxWatch(id, 50);
 }
 function markRead(){
   const id=chatWith, at=rxSeen; if(!id||document.visibilityState!=='visible'||at<=rxSent)return;
