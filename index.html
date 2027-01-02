@@ -1501,6 +1501,7 @@ html button:not(:disabled):active{scale:.97}
 <div id="pmhead"><label for="photo" aria-label="Changer ma photo"></label><div><b>Mon profil</b><small></small></div></div>
 <label for="photo" id="pmphoto">Changer la photo</label><input type="file" id="photo" accept="image/*">
 <div id="pmacc"><div id="me" hidden></div>
+<div class="list"><button type="button" class="ios" data-page="pg-acc" id="accrow"><em style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg></em><span>Gestion du compte</span></button></div>
 <h3 class="pmh">Amis</h3>
 <div class="list"><button type="button" class="ios" data-page="pg-add"><em style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></em><span>Ajouter un ami</span></button><button type="button" class="ios" data-page="pg-code"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg></em><span>Inviter un ami</span></button></div>
 <p class="foot">Ton activité est toujours partagée avec tes amis, et ton pseudo apparaît dans la recherche.</p>
@@ -1508,8 +1509,10 @@ html button:not(:disabled):active{scale:.97}
 <h3 class="pmh">Réglages</h3>
 <div class="list"><button type="button" class="ios" data-page="pg-notif"><em style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/></svg></em><span>Notifications</span></button><button type="button" class="ios" data-page="pg-theme"><em style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18"/></svg></em><span>Apparence</span></button></div>
 <div class="list"><button type="button" class="ios" data-page="pg-hist" id="histrow"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg></em><span>Historique des pompes</span></button></div>
-<button type="button" id="logout">Se déconnecter</button>
 </div>
+<div class="pg" id="pg-acc" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Mon compte</b></header>
+<h3 class="pmh">Profil</h3><div class="list"><button type="button" class="ios" id="acpseudo"><em style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg></em><span>Pseudo<small id="acname"></small></span></button><button type="button" class="ios" id="acphoto"><em style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z"/></svg></em><span>Photo de profil<small>Choisir et recadrer</small></span></button><button type="button" class="ios" id="acemail"><em style="background:#30b158"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg></em><span>Adresse e-mail<small id="acmail"></small></span></button></div><h3 class="pmh">Sécurité</h3><div class="list"><button type="button" class="ios" id="acpass"><em style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"/></svg></em><span>Mot de passe<small>Le modifier</small></span></button><button type="button" class="ios" id="acsec"><em style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.500-7 10-4-1.500-7-5-7-10V6zM9 12l2 2 4-4"/></svg></em><span>Sécurité du compte<small>Connexion et récupération</small></span></button></div><h3 class="pmh">Informations</h3><dl id="acinfo" class="pmgroup"></dl>
+<button type="button" id="logout">Se déconnecter</button></div>
 <div class="pg" id="pg-add" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Ajouter un ami</b></header><form id="searchform"><input type="text" id="search" maxlength="30" autocomplete="off" enterkeyhint="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo"><button type="submit" class="soft">Rechercher</button></form><div id="results"></div><form id="codeform"><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Code reçu d'un ami" aria-label="Code reçu d'un ami"><button type="submit" class="soft">Ajouter</button></form></div>
 <div class="pg" id="pg-code" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Inviter un ami</b></header><p id="mycode"></p><p class="foot" id="codehint"></p><button type="button" class="main" id="enable">Activer le partage</button><button type="button" class="main" id="invite">Envoyer une invitation</button><button type="button" class="soft" id="copy">Copier mon code</button></div>
 <div class="pg" id="pg-hist" hidden><header><button type="button" class="pmback" aria-label="Retour">‹</button><b>Historique</b></header><div id="histlist"></div></div>
@@ -1539,7 +1542,7 @@ html button:not(:disabled):active{scale:.97}
   pm.querySelectorAll('[data-page]').forEach(b => b.onclick = () => page(b.dataset.page));
   pm.querySelectorAll('.pmback').forEach(b => b.onclick = () => page('pg-main'));
   q('mebtn').onclick = q('amebtn').onclick = () => { toggle(true); page('pg-main'); q('pmscroll').scrollTop = 0; }; q('pmclose').onclick = veil.onclick = () => toggle(false);
-  addEventListener('keydown', e => { if (e.key !== 'Escape' || pm.hidden) return; if (q('pg-main').hidden) page('pg-main'); else toggle(false); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || pm.hidden || document.querySelector('dialog[open]')) return; if (q('pg-main').hidden) page('pg-main'); else toggle(false); });
   const chosen = () => root.dataset.theme || 'auto', dark = matchMedia('(prefers-color-scheme:dark)');
   const paint = () => {
     for (const b of q('pmtheme').children) b.setAttribute('aria-checked', !root.dataset.palette && b.dataset.t === chosen());
@@ -4209,11 +4212,8 @@ function ensureCode(){
 // Code prêt d'avance : l'iPhone n'ouvre le partage que juste après le toucher
 const warmCode = () => { if (user && mine && profile?.sharing && !mine.code) ensureCode().catch(() => say('Création du code impossible pour l\u2019instant.')); };
 function askRemove(id, name){
-  const box = el('dialog'); box.id = 'rmsheet';
-  const no = btn('soft', 'Annuler', () => box.close());
-  const yes = btn('main', 'Supprimer', async () => { box.close(); closeFriend(); await removeFriend(id); });
-  box.append(el('h3', '', 'Supprimer ' + name + ' ?'), el('p', 'hint', 'Vos messages sont conservés. Ton ancien code d\u2019invitation ne fonctionnera plus.'), yes, no);
-  box.onclose = () => box.remove(); document.body.append(box); box.showModal();
+  const d = gsheet('Supprimer ' + name + ' ?', el('p', 'hint', 'Vos messages sont conservés. Ton ancien code d\u2019invitation ne fonctionnera plus.'),
+    btn('danger', 'Supprimer', async () => { d.close(); closeFriend(); await removeFriend(id); }));
 }
 async function removeFriend(id){
   const del = k => fs.deleteDoc(fs.doc(db, 'links', k)).catch(() => {});
@@ -4411,7 +4411,7 @@ $('forgot').onclick = once(async () => {
   if (!mail) return lerr('Écris d’abord ton adresse mail.', 'mail');
   await au.sendPasswordResetEmail(auth, mail).then(() => lerr('Mail de réinitialisation envoyé.', null, true), fail);
 });
-$('logout').onclick = () => { authMode('in'); au.signOut(auth); };
+// La déconnexion est gérée avec le reste du compte (voir « Gestion du compte »)
 
 function start(u){
   stops.forEach(s => s()); stops = [];
@@ -4448,6 +4448,142 @@ function start(u){
   stops.push(fs.onSnapshot(fs.query(fs.collection(db, 'links'), fs.where('members', 'array-contains', u.uid)),
     snap => { const had = new Set(links.flatMap(l => l.members)); links = snap.docs.map(d => d.data()); for (const id of links.flatMap(l => l.members)) if (id !== u.uid && !had.has(id) && asked.delete(id)) setTimeout(() => banner(id, friends.get(id)?.data?.name || 'Nouvel ami', 'a accepté votre demande', friends.get(id)?.data), 1500); watchFriends(); watchMessages(); renderFlames(); renderResults(); }, fail));
 }
+
+// ───── Gestion du compte ─────
+const accMsg = { 'auth/invalid-credential': 'Mot de passe actuel incorrect.', 'auth/wrong-password': 'Mot de passe actuel incorrect.', 'auth/weak-password': 'Nouveau mot de passe trop court (6 caractères minimum).', 'auth/email-already-in-use': 'Cette adresse est déjà utilisée.', 'auth/invalid-email': 'Adresse mail invalide.', 'auth/too-many-requests': 'Trop d’essais. Patiente quelques minutes.', 'auth/requires-recent-login': 'Reconnecte-toi puis réessaie.', 'auth/network-request-failed': 'Pas de connexion internet.' };
+const accDate = t => t ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+function paintAccount(){
+  const page = $('pg-acc');
+  if (!user) { if (!page.hidden) page.querySelector('.pmback').click(); return; }
+  $('acname').textContent = profile?.name || '—'; $('acmail').textContent = user.email || '—';
+  const rows = [['Membre depuis', accDate(user.metadata?.creationTime)], ['Dernière connexion', accDate(user.metadata?.lastSignInTime)],
+    ['Pompes suivies', String(profile?.total | 0)], ['Pompes certifiées', String(profile?.cert | 0)]];
+  $('acinfo').replaceChildren(...rows.map(([k, v]) => { const r = el('div'); r.append(el('dt', '', k), el('dd', '', v)); return r; }));
+}
+const accField = (label, type, auto, value = '') => {
+  const wrap = el('label', 'acfield'), i = el('input'); i.type = type; i.autocomplete = auto; i.value = value; i.setAttribute('autocapitalize', type === 'text' ? 'words' : 'off'); i.spellcheck = false;
+  wrap.append(el('span', '', label), i); return wrap;
+};
+// Feuille avec formulaire : « Annuler » et « Enregistrer », message sur place, remontée au-dessus du clavier
+function accSheet(title, nodes, label, save){
+  const form = el('form', 'acform'), msg = el('p', 'acmsg'), actions = el('div', 'acactions'); form.noValidate = true; msg.setAttribute('role', 'alert');
+  const ok = el('button', 'main', label); ok.type = 'submit';
+  let d = null;
+  actions.append(btn('', 'Annuler', () => d.close()), ok);
+  form.append(...nodes, msg, actions);
+  d = gsheet(title, form); d.classList.add('acsheet'); d.querySelector('.gcancel').remove();
+  const done = (text, detail) => {
+    form.replaceChildren(el('i', 'acok', '✓'), el('p', 'acdone', text), ...(detail ? [el('p', 'hint', detail)] : []), btn('main', 'OK', () => d.close()));
+  };
+  const submit = once(async () => {
+    if (offline()) { msg.textContent = 'Pas de connexion. Réessaie dans un instant.'; return; }
+    msg.textContent = ''; ok.disabled = true; ok.textContent = 'Un instant…';
+    try { const out = await save(); if (out) done(...out); }
+    catch (x) { console.warn(x); msg.textContent = x.say || accMsg[x.code] || 'Ça n’a pas marché. Réessaie.'; }
+    ok.disabled = false; ok.textContent = label;
+  });
+  form.onsubmit = e => { e.preventDefault(); submit(); };
+  const vv = window.visualViewport;
+  const lift = () => { const gap = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; d.style.bottom = gap > 80 ? gap + 8 + 'px' : ''; d.style.maxHeight = gap > 80 ? vv.height - 16 + 'px' : ''; };
+  vv?.addEventListener('resize', lift); vv?.addEventListener('scroll', lift);
+  d.addEventListener('close', () => { vv?.removeEventListener('resize', lift); vv?.removeEventListener('scroll', lift); });
+  return d;
+}
+const accError = say => Object.assign(new Error(say), { say });
+const reauth = pass => au.reauthenticateWithCredential(auth.currentUser, au.EmailAuthProvider.credential(user.email, pass));
+
+async function renameMe(name){
+  const uid = user.uid, old = profile.name, key = norm(name), oldKey = norm(old);
+  const taken = (await fs.getDocs(fs.query(fs.collection(db, 'directory'), fs.where('key', '==', key), fs.limit(10)))).docs.some(x => x.id !== uid);
+  if (taken) throw accError('Ce pseudo est déjà pris.');
+  // Réservation unique du pseudo (effective dès que la règle Firestore « pseudos » est publiée)
+  const slot = k => fs.doc(db, 'pseudos', encodeURIComponent(k).replace(/\./g, '%2E'));
+  let reserved = false;
+  try {
+    await fs.runTransaction(db, async t => {
+      const held = await t.get(slot(key));
+      if (held.exists() && held.data().uid !== uid) throw accError('Ce pseudo est déjà pris.');
+      t.set(slot(key), { uid });
+    });
+    reserved = true;
+  } catch (e) { if (e.code !== 'permission-denied') throw e; }
+  try { await setProfile({ name }); }
+  catch (e) { if (reserved && key !== oldKey) fs.deleteDoc(slot(key)).catch(() => {}); throw e; }
+  profile = { ...profile, name };
+  if (reserved && key !== oldKey) fs.deleteDoc(slot(oldKey)).catch(() => {});
+  // Toutes les copies du pseudo. Chaque écriture est indépendante : un refus n'annule pas les autres.
+  const set = (col, id, data) => fs.updateDoc(fs.doc(db, col, id), data);
+  const jobs = [
+    fs.setDoc(fs.doc(db, 'directory', uid), { name, key }),
+    au.updateProfile(auth.currentUser, { displayName: name }),
+    ...(mine?.code ? [set('invites', mine.code, { name })] : []),
+    ...(mine?.inv ? [set('invitePublic', mine.inv, { name })] : []),
+    ...groups.map(g => set('groups', g.id, { ['names.' + uid]: name })),
+    ...outgoing.map(r => set('requests', uid + '_' + r.to, { name })),
+    ...incoming.map(r => set('requests', r.from + '_' + uid, { toName: name }))
+  ];
+  const failed = (await Promise.allSettled(jobs)).filter(r => r.status === 'rejected');
+  failed.forEach(r => console.warn('pseudo', r.reason));
+  window.__adm?.clear();
+  paintSharing(); renderGroupPage(); renderGroups(); renderFlames();
+  return failed.length;
+}
+$('acpseudo').onclick = () => {
+  if (!profile) return say('Ton profil se charge encore.');
+  const f = accField('Nouveau pseudo', 'text', 'nickname', profile.name), i = f.lastChild; i.maxLength = 30;
+  accSheet('Modifier mon pseudo', [f, el('p', 'hint', '2 à 30 caractères. Tes amis et tes groupes verront le nouveau.')], 'Enregistrer', async () => {
+    const name = i.value.trim().replace(/\s+/g, ' ');
+    if (name.length < 2) throw accError('Au moins 2 caractères.');
+    if (name === profile.name) throw accError('C’est déjà ton pseudo.');
+    const failed = await renameMe(name);
+    return ['Tu t’appelles maintenant ' + name, failed ? 'Quelques anciennes mentions (' + failed + ') n’ont pas pu être mises à jour.' : ''];
+  });
+};
+$('acphoto').onclick = () => $('photo').click();
+$('acpass').onclick = () => {
+  const who = accField('Compte', 'email', 'username', user.email); who.hidden = true;
+  const a = accField('Mot de passe actuel', 'password', 'current-password'), b = accField('Nouveau mot de passe', 'password', 'new-password'), c = accField('Confirmer le nouveau', 'password', 'new-password');
+  const eye = el('label', 'aceye'), box = el('input'); box.type = 'checkbox'; eye.append(box, el('span', '', 'Afficher les mots de passe'));
+  box.onchange = () => { for (const x of [a, b, c]) x.lastChild.type = box.checked ? 'text' : 'password'; };
+  accSheet('Changer de mot de passe', [who, a, b, c, eye], 'Enregistrer', async () => {
+    const cur = a.lastChild.value, next = b.lastChild.value;
+    if (!cur) throw accError('Écris ton mot de passe actuel.');
+    if (next.length < 6) throw accError('Nouveau mot de passe : 6 caractères minimum.');
+    if (next === cur) throw accError('Choisis un mot de passe différent de l’actuel.');
+    if (next !== c.lastChild.value) throw accError('Les deux nouveaux mots de passe ne correspondent pas.');
+    await reauth(cur); await au.updatePassword(auth.currentUser, next);
+    return ['Mot de passe modifié', 'Utilise-le à ta prochaine connexion.'];
+  });
+};
+$('acemail').onclick = () => {
+  if (isOwner()) { const d = gsheet('Adresse e-mail', el('p', 'hint', 'Cette adresse donne les droits d’administrateur : elle ne se change pas depuis l’application.')); d.querySelector('.gcancel').textContent = 'OK'; return; }
+  const m = accField('Nouvelle adresse', 'email', 'email'), a = accField('Mot de passe actuel', 'password', 'current-password');
+  accSheet('Changer d’adresse e-mail', [m, a, el('p', 'hint', 'Un lien de confirmation part à la nouvelle adresse. Rien ne change avant que tu l’ouvres.')], 'Enregistrer', async () => {
+    const mail = m.lastChild.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(mail)) throw accError('Écris une adresse mail valide.');
+    if (!a.lastChild.value) throw accError('Écris ton mot de passe actuel.');
+    await reauth(a.lastChild.value); await au.verifyBeforeUpdateEmail(auth.currentUser, mail);
+    return ['Vérifie ta boîte mail', 'Ouvre le lien envoyé à ' + mail + ' (regarde aussi les indésirables).'];
+  });
+};
+$('acsec').onclick = () => {
+  const note = el('p', 'acmsg ok');
+  const reset = btn('main', 'Recevoir un lien de réinitialisation', once(async () => {
+    try { await au.sendPasswordResetEmail(auth, user.email); note.textContent = 'Mail envoyé à ' + user.email + '.'; }
+    catch (e) { note.textContent = accMsg[e.code] || 'Envoi impossible. Réessaie.'; }
+  }));
+  const d = gsheet('Sécurité du compte', el('p', 'hint', 'Connexion par adresse e-mail et mot de passe. Dernière connexion : ' + accDate(user.metadata?.lastSignInTime) + '.'),
+    el('p', 'hint', 'Mot de passe oublié, ou doute sur la sécurité de ton compte ? Reçois un lien pour le remplacer.'), reset, note);
+  d.querySelector('.gcancel').textContent = 'Fermer';
+};
+// Déconnexion : ce téléphone ne doit plus recevoir les alertes du compte
+$('logout').onclick = () => {
+  const d = gsheet('Se déconnecter ?', el('p', 'hint', 'Tes pompes restent enregistrées sur ton compte.'), btn('danger', 'Se déconnecter', once(async () => {
+    const drop = (async () => { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager?.getSubscription())?.unsubscribe(); localStorage.removeItem(pushKey()); })();
+    await Promise.race([drop.catch(e => console.warn('push', e)), new Promise(r => setTimeout(r, 2500))]);
+    authMode('in'); await au.signOut(auth); d.close(); $('pmclose').click();
+  })));
+};
 
 (async () => {
   if (!CONFIG && !window.__fb) { say('La rubrique Amis n\u2019est pas encore activée.'); $('login').hidden = true; return; }
@@ -4788,7 +4924,7 @@ function gsheet(title, ...nodes){
   if (!document.documentElement.classList.contains('pmopen')) document.querySelector('dialog.gsheet')?.close();   // depuis le profil, elles s’empilent : la flèche revient à la précédente
   const d = el('dialog'); d.className = 'inv gsheet'; d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d) d.close(); };
   const box = el('div'); box.append(el('h3', '', title), ...nodes, btn('gcancel', 'Annuler', () => d.close()));
-  d.append(box); document.body.append(d); d.showModal(); return d;
+  d.append(invGrab(d, true), box); document.body.append(d); d.showModal(); box.querySelector('input,textarea,button')?.focus(); return d;
 }
 function confirmSheet(title, label, run){ const bloc = label === 'Bloquer le lien'; const d = gsheet(title, ...(bloc ? [el('p', 'hint', 'Les personnes disposant de ce lien ne pourront plus l’utiliser pour rejoindre l’application.')] : []), btn('danger', label, () => { d.close(); run(); })); }
 const offline = () => navigator.onLine === false && (say('Pas de connexion. Réessaie dans un instant.'), true);
@@ -5498,7 +5634,7 @@ const invText = () => invPending.name + ' t’a invité à rejoindre l’applica
 function invAsk(){
   document.querySelector('dialog.inv.land')?.close();
   const d = invSheet('ask');
-  d.append(el('h3', '', invText()), btn('main', 'Ajouter en ami', once(async () => { await invSend(); d.close(); })), btn('soft', 'Plus tard', () => d.close()));
+  d.append(invGrab(d, true), el('h3', '', invText()), btn('main', 'Ajouter en ami', once(async () => { await invSend(); d.close(); })), btn('soft', 'Plus tard', () => d.close()));
   d.showModal();
 }
 async function invPropose(){
@@ -5797,13 +5933,11 @@ async function block(id, name){
 // Motif saisi dans une feuille de l'appli (au lieu de la boîte grise du navigateur)
 function askReason(){
   return new Promise(done => {
-    const box = el('dialog'); box.id = 'pinsheet'; box.className = 'report'; box.setAttribute('aria-label', 'Signaler');
     const ta = el('textarea'); ta.maxLength = 500; ta.rows = 4; ta.placeholder = 'Que se passe-t-il ?'; ta.setAttribute('aria-label', 'Motif du signalement');
-    let value = '';
-    const send = btn('cancel send', 'Envoyer le signalement', () => { value = ta.value.trim(); box.close(); }); send.disabled = true;
+    let value = '', d = null;
+    const send = btn('main', 'Envoyer le signalement', () => { value = ta.value.trim(); d.close(); }); send.disabled = true;
     ta.oninput = () => send.disabled = !ta.value.trim();
-    box.append(ta, send, btn('cancel', 'Annuler', () => box.close()));
-    box.onclose = () => { box.remove(); done(value); }; document.body.append(box); box.showModal();
+    d = gsheet('Signaler', ta, send); d.addEventListener('close', () => done(value));
   });
 }
 async function report(id){
@@ -8797,7 +8931,7 @@ const SEAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const certDay = ms => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 function certCard(bubble, c){
   const id = chatWith, time = bubble.querySelector('small'), own = c.uid === user.uid;
-  const name = own ? 'Toi' : (isGroup(id) ? groupOf(id)?.names?.[c.uid] : '') || friends.get(c.uid)?.data?.name || 'Membre';
+  const name = own ? 'Toi' : (isGroup(id) && groupOf(id) ? memberName(groupOf(id), c.uid) : friends.get(c.uid)?.data?.name || 'Membre');
   const label = c.n > 1 ? ' pompes certifiées' : ' pompe certifiée';
   const pill = btn('cpill', '', e => { e.stopPropagation(); certSheet(c, name, +bubble.dataset.ms || c.ms); });
   pill.setAttribute('aria-label', name + ' : ' + fmtN(c.n) + label + '. Voir le détail');
@@ -8833,7 +8967,7 @@ let notifs = [], goal = new URLSearchParams(location.search).get('n'); if (goal)
 const PUSH = 'https://pompes-notif.yfvc6zt9rg.workers.dev';
 const nq = id => document.getElementById(id);
 const what = m => { const c = m.text.match(/^💪 POMPES CERTIFIÉES : (\d+)/); return c ? ['Pompes certifiées', 'vous envoie ' + c[1] + ' pompes certifiées'] : m.audio ? ['Message vocal', 'vous envoie un message vocal'] : ['Message', 'vous envoie un message']; };
-const nameIn = (id, from) => isGroup(id) ? (groupOf(id)?.names?.[from] || 'Un membre') : roomName(id);
+const nameIn = (id, from) => isGroup(id) ? (groupOf(id) ? memberName(groupOf(id), from) : 'Un membre') : roomName(id);
 
 // ── état synchronisé ──
 let nc = {}, ncPending = {}, ncReady = false, ncSeq = 0;
@@ -9119,6 +9253,7 @@ $('pmall').onclick = async () => {
   await pushBusy; await checkPush(true); paintMe();
 };
 function paintMe(){
+  paintAccount();
   const d = profile || {};
   $('pmacc').hidden = $('logout').hidden = $('pmphoto').hidden = !user;
   for (const box of [$('mebtn'), $('amebtn'), $('pmhead').firstElementChild]) { box.textContent = ''; box.append(avatar(user ? d : {})); }
@@ -10654,6 +10789,42 @@ dialog.adm.prof header>.profroot:has(~.admback:not([hidden])){display:none}
 dialog.adm.prof header>button:not(.admback):not(.pmback){visibility:hidden}
 @media (prefers-reduced-transparency:reduce){html body #pm#pm,html body dialog.prof.prof{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){dialog.adm.prof[open]{animation:none}}
+</style>
+<style id="entetes">
+/* ── En-tête commun à toutes les bulles : une seule règle pour la poignée ── */
+:root{--grab-top:8px;--grab-w:36px;--grab-h:5px;--grab-zone:26px}
+html body :is(button.igrab,#pmclose):not(#_):not(#__){display:block;flex:none;box-sizing:border-box;height:var(--grab-zone);min-height:var(--grab-zone);padding:0;line-height:0;touch-action:none;outline:none}
+html body :is(button.igrab,#pmclose):not(#_):not(#__):focus-visible::after{opacity:1}
+html body :is(button.igrab,#pmclose):not(#_):not(#__)::after{content:'';position:absolute;top:var(--grab-top);left:50%;width:var(--grab-w);height:var(--grab-h);margin:0;translate:-50% 0;border-radius:9px;background:var(--mute);opacity:.45}
+html body :is(button.igrab,#pmclose):not(#_):not(#__):active{scale:1;transform:none;filter:none}
+html body dialog:has(>button.igrab):not(#_){padding-top:0}
+html body .rxsheet:not(#_){padding-top:0}
+html body .rxsheet:not(#_)::before{width:var(--grab-w);height:var(--grab-h);margin:var(--grab-top) auto 13px}
+html body dialog>button.igrab~h3:not(#_),html body dialog>button.igrab+div>h3:not(#_){margin-top:4px}
+html body #pm .pg>header:not(#_){margin-top:2px}
+/* Petites feuilles : compactes, posées en bas, hauteur selon le contenu */
+html body dialog.gsheet:not(#_){top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);margin:0 auto;width:calc(100% - 16px);max-width:440px;height:fit-content;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);padding:0 18px 18px;border-radius:38px;text-align:center;overscroll-behavior:contain}
+/* Gestion du compte */
+html body #pg-acc button.ios span small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+html body #pg-acc button.ios span{min-width:0;text-align:left}
+#acinfo{margin:0;padding:0 16px}#acinfo>div{display:flex;justify-content:space-between;gap:12px;padding:14px 0}#acinfo>div+div{border-top:1px solid var(--line)}
+#acinfo dt{color:var(--mute)}#acinfo dd{margin:0;font-weight:600;text-align:right}
+html body #pg-acc #logout:not([hidden]){margin-top:22px}
+.acform{display:flex;flex-direction:column;gap:10px;margin:0;text-align:left}
+.acfield{display:block}.acfield[hidden]{display:none}.acfield>span{display:block;margin:0 0 5px 16px;font:600 13px system-ui;color:var(--mute)}
+html body dialog.gsheet .acfield input{text-align:left;font-size:17px}
+.aceye{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 16px;font:500 15px system-ui;color:var(--mute)}
+html body dialog.gsheet .aceye input{width:20px;height:20px;flex:none;margin:0;padding:0;accent-color:var(--ok)}
+.acform .hint,.acmsg{margin:0;text-align:center}.acmsg:empty{display:none}
+.acmsg{color:#d92d20;font:600 14px system-ui}.acmsg.ok{color:var(--ok);margin-top:10px}
+.acactions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html body dialog.gsheet .acactions button{margin:0}
+.acok{display:grid;place-items:center;width:56px;height:56px;margin:0 auto;border-radius:50%;background:var(--okbg);color:var(--ok);font:700 28px system-ui;font-style:normal}
+.acdone{margin:0;text-align:center;font:700 18px system-ui;overflow-wrap:anywhere}
+/* La pastille rouge de l'administration ne s'étire plus */
+html body button>span.bbad:not(#_){flex:none}
+html body dialog button.btoast:not(#_){width:calc(100% - 24px);margin:0}
+html body dialog.inv.mine.mine>button.igrab:not(#_){margin:0 -16px;width:calc(100% + 32px)}
 </style>
 </body>
 </html>
