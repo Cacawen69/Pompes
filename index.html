@@ -3926,7 +3926,7 @@ function noteRecu(id, list){
   if (ms <= recuAt(id)) return;
   try { localStorage.setItem(recuKey(), JSON.stringify({ ...recuStore(), [id]: ms })); } catch {}
   if (mine) mine = { ...mine, recu: { ...mine.recu, [id]: ms } };
-  fs.setDoc(fs.doc(db, 'users', user.uid), { recu: { [id]: ms } }, { merge: true }).catch(() => {});
+  recuWait[id] = ms; softSave();
   id.startsWith('g:') ? renderGroups() : renderList();
 }
 // si mes propres messages masquent les siens, on remonte une seule fois plus loin
@@ -4168,14 +4168,25 @@ function watchFriends(){
 // Mes données : sauvegarde privée + profil partagé
 const same = (a, b) => JSON.stringify(Object.keys(a).sort().map(k => [k, a[k].n])) === JSON.stringify(Object.keys(b).sort().map(k => [k, b[k].n]));
 let sentExtra = '';
-function publishExtra(){
+function extraChange(){
   const today = P.iso(), cert = Math.min(P.MAX, Object.entries(P.entries()).reduce((t, [id, e]) => t + (P.isCert(id) && e.n > 0 && (today < P.START || e.d >= P.START) ? e.n : 0), 0));
   const c = P.pet.get(), pet = c.cat ? { cat: c.cat, sp: c.sp, skin: c.skin || '', acc: c.acc || '', name: c.name || '', f: P.three.flames() } : null;
   const extra = pet ? { cert, pet } : { cert }, key = JSON.stringify([user.uid, cert, pet]);
   // un seul essai par valeur : un refus de la base ne doit pas boucler
-  if (key === sentExtra || (profile.cert === cert && JSON.stringify(profile.pet?.cat ? [profile.pet.cat, profile.pet.sp, profile.pet.skin, profile.pet.acc, profile.pet.name, profile.pet.f] : null) === JSON.stringify(pet && Object.values(pet)))) return;
+  if (key === sentExtra || (profile.cert === cert && JSON.stringify(profile.pet?.cat ? [profile.pet.cat, profile.pet.sp, profile.pet.skin, profile.pet.acc, profile.pet.name, profile.pet.f] : null) === JSON.stringify(pet && Object.values(pet)))) return null;
   sentExtra = key;
-  fs.setDoc(fs.doc(db, 'profiles', user.uid), extra, { merge: true }).catch(e => console.warn('profil partagé', e.code));
+  return extra;
+}
+function pushProfile(){
+  const extra = extraChange(), total = Math.min(P.total(), P.MAX), trial = P.iso() < P.START;
+  const base = profile.total !== total || profile.trial !== trial ? { total, trial } : null;
+  const put = data => fs.setDoc(fs.doc(db, 'profiles', user.uid), data, { merge: true });
+  const alone = () => {
+    if (extra) put(extra).catch(e => console.warn('profil partagé', e.code));
+    if (base) put(base).catch(() => say('Sauvegarde en ligne impossible pour l\u2019instant.'));
+  };
+  // refus d'une écriture groupée : on retombe sur les deux écritures indépendantes d'avant
+  if (extra && base) put({ ...base, ...extra }).catch(alone); else alone();
 }
 function pushMine(){
   if (!user || !mine) return;
@@ -4183,11 +4194,7 @@ function pushMine(){
   if (!same(e, mine.e || {})) fs.setDoc(fs.doc(db, 'users', user.uid), { e }, { merge: true }).catch(fail);
   const pet = P.pet.get();   // choix du compagnon : sauvegarde privée
   if (pet.t && pet.t > (mine.pet?.t || 0)) fs.setDoc(fs.doc(db, 'users', user.uid), { pet }, { merge: true }).catch(fail);
-  if (profile) {
-    publishExtra();
-const total = Math.min(P.total(), P.MAX), trial = P.iso() < P.START;
-    if (profile.total !== total || profile.trial !== trial) fs.setDoc(fs.doc(db, 'profiles', user.uid), { total, trial }, { merge: true }).catch(fail);
-  }
+  if (profile) pushProfile();
 }
 addEventListener('pompes-change', pushMine);
 addEventListener('online', pushMine);
@@ -4414,6 +4421,7 @@ $('forgot').onclick = once(async () => {
 // La déconnexion est gérée avec le reste du compte (voir « Gestion du compte »)
 
 function start(u){
+  clearTimeout(softTimer); softTimer = 0; recuWait = {};
   stops.forEach(s => s()); stops = [];
   friends.forEach(f => f.stop?.()); friends.clear();
   user = u; mine = profile = null; links = []; closeFriend(); say('');
@@ -4424,7 +4432,11 @@ function start(u){
   if (!u) return;
   $('pass').value = '';
   // Adresse mail du compte, lisible par l'administrateur seul (les règles vérifient qu'elle est authentique)
-  if (u.email) fs.setDoc(fs.doc(db, 'emails', u.uid), { email: u.email }).catch(e => console.warn('email', e));
+  if (u.email) {
+    const key = 'pompesMail_' + u.uid; let sent; try { sent = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (sent?.m !== u.email || Date.now() - sent.t > 6048e5) fs.setDoc(fs.doc(db, 'emails', u.uid), { email: u.email })
+      .then(() => { try { localStorage.setItem(key, JSON.stringify({ m: u.email, t: Date.now() })); } catch {} }).catch(e => console.warn('email', e));
+  }
   paintSharing();
   // Un autre compte sur ce téléphone : on ne mélange pas les pompes
   try { const prev = localStorage.getItem('pompesUid'); if (prev && prev !== u.uid) { localStorage.setItem('pompesAutre_' + prev, JSON.stringify(P.entries())); P.replace(JSON.parse(localStorage.getItem('pompesAutre_' + u.uid) || '{}')); localStorage.removeItem('pompesPet'); P.pet.reset(); } localStorage.setItem('pompesUid', u.uid); } catch {}
@@ -4581,7 +4593,7 @@ $('logout').onclick = () => {
   const d = gsheet('Se déconnecter ?', el('p', 'hint', 'Tes pompes restent enregistrées sur ton compte.'), btn('danger', 'Se déconnecter', once(async () => {
     const drop = (async () => { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager?.getSubscription())?.unsubscribe(); localStorage.removeItem(pushKey()); })();
     await Promise.race([drop.catch(e => console.warn('push', e)), new Promise(r => setTimeout(r, 2500))]);
-    authMode('in'); await au.signOut(auth); d.close(); $('pmclose').click();
+    ncFlush(); authMode('in'); await au.signOut(auth); d.close(); $('pmclose').click();
   })));
 };
 
@@ -4614,7 +4626,7 @@ const isFriend = id => links.some(l => l.members.includes(id));
 const drop = (col, id) => fs.deleteDoc(fs.doc(db, col, id)).catch(() => {});
 const stamp = (who) => 'pompesVu_' + user.uid + '_' + who;
 const seen = who => { let local = 0; try { local = +localStorage.getItem(stamp(who)) || 0; } catch {} return Math.max(local, nc.vu?.[who] || 0); };
-const markSeen = who => { const ms = lastMsg.get(who)?.msg?.ms || 0; if (ncReady && ms > (nc.vu?.[who] || 0)) ncSave({ vu: { [who]: ms } }); try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
+const markSeen = who => { const ms = lastMsg.get(who)?.msg?.ms || 0; if (ncReady && ms > (nc.vu?.[who] || 0)) ncSave({ vu: { [who]: ms } }, true); try { localStorage.setItem(stamp(who), String(lastMsg.get(who)?.msg?.ms || 0)); } catch {} paintUnread(); paintNotifs(); };
 const unread = who => { const m = lastMsg.get(who)?.msg; return !!m && m.from !== user?.uid && m.ms > seen(who); };
 const readMsg = d => { const x = d.data({ serverTimestamps: 'estimate' }); const old = x.keep === false && x.at?.toMillis && Date.now() - x.at.toMillis() > 864e5; return { id: d.id, keep: x.keep, expired: old || x.photo === '', purge: old && !!x.photo, from: x.from, text: String(x.text || ''), photo: !old && String(x.photo || '').startsWith('data:image/') ? x.photo : '', audio: x.audio || '', mime: x.mime || '', dur: x.dur || 0, peaks: x.peaks || [], ms: x.at?.toMillis ? x.at.toMillis() : +x.at || Date.now() }; };
 // seule règle d’expiration : photo non gardée de plus de 24 h ; le message reste, son image est effacée
@@ -4640,8 +4652,11 @@ function socialStart(){
   watch(mineWhere('requests', 'from'), s => { outgoing = list(s); for (const r of outgoing) asked.add(r.to); renderRequests(); renderResults(); });
   watch(mineWhere('blocks', 'by'), s => { blocked = list(s); renderBlocked(); renderResults(); });
   socialStops.push(fs.onSnapshot(mineGroups(), s => { groups = s.docs.map(d => ({ ...d.data(), id: d.id })); watchMessages(); publishFaces(); }, fail));
-  socialStops.push(fs.onSnapshot(fs.doc(db, 'admins', user.uid), () => { admin = user.email === 'awenxf25@gmail.com'; paintAdmin(); bugWatch(); socialStops.push(() => { bugStop?.(); bugStop = null; bugs = []; bugDots(); }); if (infoFor) renderInfo(); }, () => {}));
-  socialStops.push(fs.onSnapshot(fs.doc(db, 'directory', user.uid), { includeMetadataChanges: true }, s => { dirEntry = s.exists() ? s.data() : null; dirKnown = !s.metadata?.fromCache; paintFindable(); }, fail));
+  // droits d'affichage d'après l'adresse (les règles Firestore font foi) : aucune lecture nécessaire
+  admin = isOwner(); paintAdmin(); bugWatch(); socialStops.push(() => { bugStop?.(); bugStop = null; bugs = []; bugDots(); });
+  let listed; try { listed = JSON.parse(localStorage.getItem(dirKey())); } catch {}
+  if (listed && Date.now() - listed.t < 6048e5) { dirEntry = { name: listed.n }; dirKnown = true; paintFindable(); }
+  else socialStops.push(fs.onSnapshot(fs.doc(db, 'directory', user.uid), { includeMetadataChanges: true }, s => { dirEntry = s.exists() ? s.data() : null; dirKnown = !s.metadata?.fromCache; if (dirKnown && dirEntry && !s.metadata.hasPendingWrites) keepDir(dirEntry.name); paintFindable(); }, fail));
 }
 
 // ───── Salons : duos (uid de l'ami) et groupes ('g:' + id) ─────
@@ -4666,7 +4681,7 @@ function watchMessages(){
   for (const [id, v] of lastMsg) if (!wanted.has(id)) { v.stops.forEach(s => s()); lastMsg.delete(id); if (chatWith === id) closeChat(); if (infoFor === id) closeInfo(); if (ginfoFor === id) closeGroup(true); }
   for (const id of wanted) {
     if (lastMsg.has(id)) continue;
-    const v = { msg: null, ready: false, marks: [], restores: [], certs: [], brand: null, stops: [] }; lastMsg.set(id, v);
+    const v = { msg: null, ready: false, marks: [], restores: [], certs: [], stops: [] }; lastMsg.set(id, v);
     const gone = () => { v.stops.forEach(s => s()); lastMsg.delete(id); };
     watchLast(id, v, list => {
       v.recent = list; chercheRecu(id, v.recent); paintNotifs(); purgePhotos(id, v.recent);
@@ -4679,7 +4694,6 @@ function watchMessages(){
     }, gone);
     growHist(id, v, 'days', 'day', d => d.data(), list => { v.marks = list.sort((a, b) => b.day - a.day); v.marksReady = true; paintRooms(); });
     watchCar(id, v);
-    growHist(id, v, 'restores', 'day', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, lost: x.lost, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.restores = list; v.restoresReady = true; paintRooms(); });
   }
   paintUnread(); paintRooms();
 }
@@ -4695,7 +4709,7 @@ function growHist(id, v, name, field, map, done){
     const waiting = {};
     for (const d of snap.docs) (d.metadata?.hasPendingWrites ? waiting : c.d)[d.id] = map(d);   // non confirmé : jamais mémorisé
     try { localStorage.setItem(key, JSON.stringify(c)); } catch {}
-    done(Object.values({ ...c.d, ...waiting }));
+    done(Object.values({ ...c.d, ...waiting }), !snap.metadata?.fromCache);
   }, () => {}));
 }
 // Un message envoyé n'est jamais modifié (règles Firestore) : inutile de relire les 10 derniers à chaque ouverture.
@@ -4715,8 +4729,16 @@ function watchLast(id, v, done, gone){
   }, gone));
 }
 function watchCar(id, v){
-  growHist(id, v, 'certs', 'ms', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.certs = list.filter(c => !isPun(c.id)); v.certsReady = true; paintRooms(); if (chatWith === id) markCerts(); });
-  v.stops.push(fs.onSnapshot(fs.doc(db, ...pathOf(id), 'car', 'main'), snap => { v.brand = snap.exists() ? snap.data().brand : null; paintRooms(); }, () => {}));
+  // sans aucun envoi certifié, il ne peut exister ni flamme ni restauration : inutile de les écouter
+  let restoring = false, none = false;
+  const watchRestores = () => {
+    if (restoring) return; restoring = true; if (!none) v.restoresReady = false;
+    growHist(id, v, 'restores', 'day', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { n: x.n, day: x.day, lost: x.lost, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, list => { v.restores = list; v.restoresReady = true; paintRooms(); });
+  };
+  growHist(id, v, 'certs', 'ms', d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: x.uid, n: x.n, day: x.day, dur: x.dur, ms: x.at?.toMillis ? x.at.toMillis() : +x.at }; }, (list, server) => {
+    v.certs = list.filter(c => !isPun(c.id)); v.certsReady = true;
+    if (list.length) watchRestores(); else if (!restoring) { v.restores = []; v.restoresReady = true; none ||= server; }
+    paintRooms(); if (chatWith === id) markCerts(); });
 }
 const markCerts = () => { const ids = new Map((lastMsg.get(chatWith)?.certs || []).map(c => [c.id, c])), box = document.getElementById('msgs'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   for (const n of box.querySelectorAll('[data-id]')) { const c = ids.get(n.dataset.id); n.classList.toggle('cert', !!c); if (c && !n.dataset.card) certCard(n, c); }
@@ -4823,7 +4845,7 @@ function renderInfo(){
   }
   if (g) box.append(btn('gback', 'Infos et membres du groupe', () => openGroup(id)));
   const real = pathOf(id).join('/');
-  if (admin) box.append(restoreCard(real));
+  if (admin) box.append(restoreCard(real, id));
   paintMedals(box, id);
 }
 // Bulle « Accéder à la discussion », sous le compagnon commun
@@ -5067,7 +5089,12 @@ function adminPanel(){
   const memo = window.__adm ||= new Map();
   const kept = (k, run) => { const h = memo.get(k); if (h && Date.now() - h.t < 6e5) return h.p; const p = run(); memo.set(k, { t: Date.now(), p }); p.catch(() => memo.delete(k)); return p; };
   const all = name => kept(name, () => rows(fs.collection(db, name)));
-  const names = async () => new Map((await all('profiles')).map(x => [x.id, x.data().name || 'Sans nom']));
+  // seuls les noms utiles sont lus, sauf si la liste complète est déjà en mémoire
+  const names = async ids => {
+    if (memo.has('profiles')) return new Map((await all('profiles')).map(x => [x.id, x.data().name || 'Sans nom']));
+    const got = await Promise.all([...new Set(ids)].filter(Boolean).map(async u => [u, await kept('n:' + u, async () => (await fs.getDoc(fs.doc(db, 'profiles', u))).data())]));
+    return new Map(got.filter(([, d]) => d).map(([u, d]) => [u, d.name || 'Sans nom']));
+  };
   const row = (icon, main, sub) => { const r = el('div', 'admrow'), t = el('span'); t.append(el('b', '', main), el('small', '', sub)); r.append(el('i', '', icon), t); return r; };
   const show = async (label, fill) => {
     const me = ++page; title.textContent = label; back.hidden = false; body.replaceChildren(el('p', 'admnote', 'Chargement…'));
@@ -5076,7 +5103,7 @@ function adminPanel(){
     catch (e) { console.error(e); if (me === page) body.replaceChildren(el('p', 'admnote', e.code === 'permission-denied' ? 'Accès refusé : ajoute les règles Firestore administrateur.' : 'Chargement impossible. Vérifie la connexion et réessaie.')); }
   };
   // Un toucher sur un compte déroule son adresse mail ; un seul compte ouvert à la fois
-  const accounts = out => (memo.delete('profiles'), Promise.all([all('profiles'), all('emails').catch(e => { console.warn('emails', e); return null; })]).then(([docs, mails]) => {
+  const accounts = out => (Date.now() - memo.get('profiles')?.t > 6e4 && memo.delete('profiles'), Promise.all([all('profiles'), all('emails').catch(e => { console.warn('emails', e); return null; })]).then(([docs, mails]) => {
     const find = el('input'), list = el('div', 'admcard'); find.type = 'search'; find.placeholder = 'Rechercher parmi ' + docs.length + ' comptes';
     const emails = mails && new Map(mails.map(m => [m.id, m.data().email]));
     let opened = null;
@@ -5130,12 +5157,13 @@ function adminPanel(){
     out.append(list, el('p', 'admnote', 'Stockage, quotas et erreurs serveur : à lire dans la console Firebase.'));
   };
   const flammes = async out => {
-    const [who, gs, marks, restores] = await Promise.all([names(), all('groups'), kept('g:days', () => rows(fs.collectionGroup(db, 'days'))), kept('g:restores', () => rows(fs.collectionGroup(db, 'restores')))]);
+    const [gs, marks, restores] = await Promise.all([all('groups'), kept('g:days', () => rows(fs.collectionGroup(db, 'days'))), kept('g:restores', () => rows(fs.collectionGroup(db, 'restores')))]);
     const groupNames = new Map(gs.map(g => [g.id, g.data().name])), rooms = new Map();
     const add = (x, key) => { const path = x.ref.parent.parent.path; if (!rooms.has(path)) rooms.set(path, { marks: [], restores: [] }); rooms.get(path)[key].push({ ...x.data(), ms: x.data().at?.toMillis?.() || 0 }); };
     marks.forEach(x => add(x, 'marks')); restores.forEach(x => add(x, 'restores'));
-    await Promise.all([...rooms].map(async ([path, v]) => { const docs = await rows(fs.collection(db, ...path.split('/'), 'certs')).catch(() => []);
+    await Promise.all([...rooms].map(async ([path, v]) => { const docs = await kept('c:' + path, () => rows(fs.collection(db, ...path.split('/'), 'certs'))).catch(() => []);
       v.marks = certMarks(docs.map(d => ({ id: d.id, uid: d.data().uid, n: d.data().n, day: d.data().day, ms: d.data().at?.toMillis?.() || 0 }))); }));
+    const who = await names([...rooms.keys()].flatMap(p => p.startsWith('chats/') ? p.split('/')[1].split('_') : []).concat([...rooms.values()].flatMap(v => v.restores.map(x => x.by))));
     const list = el('div', 'admcard'), past = el('div', 'admcard'), done = [];
     const empty = el('p', 'admnote', 'Aucune flamme perdue.');
     const labelOf = (col, id) => col === 'groups' ? groupNames.get(id) || 'Groupe' : id.split('_').map(u => who.get(u) || 'Compte supprimé').join(' et ');
@@ -5145,20 +5173,24 @@ function adminPanel(){
       for (const x of v.restores) done.push({ ...x, label });
       if (!lost) continue;
       const r = row('🔥', label, lost.n + ' jours, perdue après le ' + date(lost.end * 86400000 + 43200000));
-      r.append(restoreButton(col, id, () => { r.remove(); if (!list.children.length) list.replaceWith(empty); })); list.append(r);
+      r.append(restoreButton(col, id, () => { memo.delete('g:restores'); r.remove(); if (!list.children.length) list.replaceWith(empty); })); list.append(r);
     }
     out.append(list.children.length ? list : empty);
     for (const x of done.sort((a, b) => b.ms - a.ms).slice(0, 20)) past.append(row('↺', x.label, x.n + ' jours, le ' + date(x.ms) + ' par ' + (who.get(x.by) || 'administrateur')));
     if (done.length) out.append(el('p', 'admnote', 'Restaurations effectuées'), past);
   };
   const reports = async out => {
-    const [who, docs] = await Promise.all([names(), all('reports')]), list = el('div', 'admcard');
+    const docs = await all('reports'), list = el('div', 'admcard'), who = await names(docs.flatMap(x => [x.data().about, x.data().by]));
     for (const x of docs.map(x => x.data()).sort((a, b) => (b.at?.toMillis?.() || 0) - (a.at?.toMillis?.() || 0))) list.append(row('🚩', who.get(x.about) || 'Compte inconnu', String(x.reason || 'Sans motif') + ' · signalé par ' + (who.get(x.by) || 'inconnu')));
     out.append(docs.length ? list : el('p', 'admnote', 'Aucun signalement.'));
   };
   const stats = async out => {
-    const [p, g, c] = await Promise.all([all('profiles'), all('groups'), all('certs')]), list = el('div', 'admcard');
-    list.append(row('👤', fmt(p.length), 'comptes'), row('👥', fmt(g.length), 'groupes'), row('💪', fmt(c.reduce((t, x) => t + (x.data().n | 0), 0)), 'pompes certifiées, toutes saisons'));
+    // totaux calculés par le serveur : environ 1 lecture pour 1 000 documents
+    const count = name => kept('#' + name, async () => (await fs.getCountFromServer(fs.collection(db, name))).data().count);
+    const sum = () => kept('#sum', async () => fs.getAggregateFromServer ? (await fs.getAggregateFromServer(fs.collection(db, 'certs'), { n: fs.sum('n') })).data().n
+      : (await all('certs')).reduce((t, x) => t + (x.data().n | 0), 0));
+    const [p, g, c] = await Promise.all([count('profiles'), count('groups'), sum()]), list = el('div', 'admcard');
+    list.append(row('👤', fmt(p), 'comptes'), row('👥', fmt(g), 'groupes'), row('💪', fmt(c), 'pompes certifiées, toutes saisons'));
     out.append(list);
   };
   function home(){
@@ -5188,7 +5220,7 @@ function adminPanel(){
   const watchLink = async st => {
     const me = page; unLink?.(); unLink = null;
     try {
-      const slug = (await fs.getDoc(fs.doc(db, 'users', user.uid))).data()?.inv;
+      const slug = mine ? mine.inv : (await fs.getDoc(fs.doc(db, 'users', user.uid))).data()?.inv;
       if (me !== page || !d.isConnected) return;
       if (!slug) return void (st.textContent = 'À créer');
       unLink = fs.onSnapshot(fs.doc(db, 'invitePublic', slug), x => { const on = !!x.data()?.active; st.textContent = on ? 'Actif' : 'Bloqué'; st.className = on ? 'lon' : 'loff'; }, () => { st.textContent = 'État indisponible'; });
@@ -5352,9 +5384,11 @@ function restoreButton(col, id, done){
   });
   return b;
 }
-function restoreCard(real){
+function restoreCard(real, room){
   const card = el('div', 'fixwrap'), [col, id] = real.split('/'); card.hidden = true;
-  readRoom(col, id).then(v => {
+  // la discussion ouverte est déjà suivie en direct ; le serveur est relu au moment de restaurer
+  const live = lastMsg.get(room);
+  (live?.certsReady && live.restoresReady ? Promise.resolve({ marks: certMarks(live.certs), restores: live.restores }) : readRoom(col, id)).then(v => {
     if (!lostFlame(v.marks, v.restores, col === 'chats')) return;
     card.append(restoreButton(col, id, () => { card.remove(); if (infoFor) renderInfo(); })); card.hidden = false;
   }).catch(e => console.error(e));
@@ -5646,7 +5680,9 @@ async function invPropose(){
     const arrive = fs.doc(db, 'arrivals', me);
     let s = c?.s;
     if (!s) { try { s = localStorage.getItem(invKey()); } catch {} }
-    if (!s) { const a = (await fs.getDoc(arrive)).data(); if (a && !a.asked && !a.friend) s = a.slug; }
+    const none = 'pompesArrivee_' + me; let recent = false;
+    try { recent = Date.now() - localStorage.getItem(none) < 864e5; } catch {}
+    if (!s && !recent) { const a = (await fs.getDoc(arrive)).data(); if (a && !a.asked && !a.friend) s = a.slug; else try { localStorage.setItem(none, Date.now()); } catch {} }
     invChecked = me;
     if (!s) return;
     const p = (await fs.getDoc(fs.doc(db, 'invitePublic', s))).data();
@@ -5852,10 +5888,13 @@ navRow('invrow', '#ff9500', 'M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1.500 
 // Trouvable ou non
 // Visible dans la recherche : inscrit automatiquement, sans réglage
 let listing = false;
+const dirKey = () => 'pompesAnnuaire_' + user.uid;
+const keepDir = name => { try { localStorage.setItem(dirKey(), JSON.stringify({ n: name, t: Date.now() })); } catch {} };
 async function paintFindable(){
   if (!user || !profile || dirEntry !== null && dirEntry.name === profile.name || listing || !dirKnown) return;
   listing = true;
-  try { await fs.setDoc(fs.doc(db, 'directory', user.uid), { name: profile.name, key: norm(profile.name) }); } catch {}
+  const name = profile.name;
+  try { await fs.setDoc(fs.doc(db, 'directory', user.uid), { name, key: norm(name) }); dirEntry = { name }; keepDir(name); } catch {}
   listing = false;
 }
 
@@ -8644,11 +8683,19 @@ function registerPending(){
 function ledgerStart(){
   ledgerStop?.(); ledgerStop = null; ledger = []; closeGive(); paintRest();
   if (!user) return;
-  ledgerStop = fs.onSnapshot(fs.query(fs.collection(db, 'certs'), fs.where('uid', '==', user.uid)), snap => {
+  // l'ancien est déjà ignoré à l'affichage : on ne le relit plus (nécessite l'index certs : uid + day)
+  const mineCerts = fs.where('uid', '==', user.uid), noIndex = 'pompesSansIndex';
+  let skip = flameDay(srvNow()) >= SEASON_DAY;
+  try { if (Date.now() - localStorage.getItem(noIndex) < 864e5) skip = false; } catch {}
+  const listen = season => ledgerStop = fs.onSnapshot(fs.query(fs.collection(db, 'certs'), mineCerts, ...(season ? [fs.where('day', '>=', SEASON_DAY)] : [])), snap => {
     ledger = snap.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).filter(c => Number.isInteger(c.sent) && !isPun(c.id) && (flameDay(srvNow()) < SEASON_DAY || c.day >= SEASON_DAY))
       .map(c => ({ id: c.id, n: c.n, sent: c.sent, dur: c.dur, day: c.day, ms: c.at?.toMillis ? c.at.toMillis() : +c.at || Date.now() })).sort((a, b) => b.ms - a.ms);
     paintRest(); if (give && !giving) paintGive();
-  }, () => {});
+  }, e => {
+    // index pas encore créé : lecture complète, comme avant
+    if (season && e?.code === 'failed-precondition') { try { localStorage.setItem(noIndex, Date.now()); } catch {} listen(false); }
+  });
+  listen(skip);
   setTimeout(() => { registerPending(); autoSend(); }, 1500);
 }
 addEventListener('online', () => { tries = 0; registerPending(); autoSend(); });
@@ -8983,13 +9030,23 @@ function ncLoad(){
 }
 // écrit ce qui attend ; reste en mémoire tant que le serveur n'a pas confirmé
 function ncFlush(){
-  if (!user || !mine || !Object.keys(ncPending).length) return;
-  const seq = ++ncSeq;
-  fs.setDoc(fs.doc(db, 'users', user.uid), { nc: ncPending }, { merge: true })
-    .then(() => { if (seq === ncSeq) { ncPending = {}; ncStore(); } })
-    .catch(() => say('Synchronisation des notifications impossible pour l\u2019instant.'));
+  clearTimeout(softTimer); softTimer = 0;
+  if (!user) return;
+  const marks = !!mine && Object.keys(ncPending).length > 0, got = Object.keys(recuWait).length > 0;
+  if (!marks && !got) return;
+  const data = {}, seq = marks ? ++ncSeq : 0;
+  if (marks) data.nc = ncPending;
+  if (got) { data.recu = recuWait; recuWait = {}; }
+  fs.setDoc(fs.doc(db, 'users', user.uid), data, { merge: true })
+    .then(() => { if (marks && seq === ncSeq) { ncPending = {}; ncStore(); } })
+    .catch(() => { if (marks) say('Synchronisation des notifications impossible pour l\u2019instant.'); });
 }
-function ncSave(patch){ nc = ncMerge(nc, patch); ncPending = ncMerge(ncPending, patch); ncStore(); ncFlush(); }
+// ce qui ne sert qu'à mes autres appareils attend quelques secondes pour partir en une seule fois
+let recuWait = {}, softTimer = 0;
+const softSave = () => { softTimer ||= setTimeout(ncFlush, 4000); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) ncFlush(); });
+addEventListener('pagehide', ncFlush);
+function ncSave(patch, soft){ nc = ncMerge(nc, patch); ncPending = ncMerge(ncPending, patch); ncStore(); soft ? softSave() : ncFlush(); }
 function ncAdopt(remote){
   if (!user) return;
   const first = !ncReady || Object.keys(ncPending).length;
