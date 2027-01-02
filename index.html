@@ -5155,17 +5155,67 @@ function adminPanel(){
   }));
   // Comptage côté serveur : environ 1 lecture pour 1 000 documents, rien n'est téléchargé
   const volumes = async out => {
-    const list = el('div', 'admcard');
-    const sets = [['Profils', fs.collection(db, 'profiles')], ['Groupes', fs.collection(db, 'groups')], ['Pompes certifiées (envois)', fs.collection(db, 'certs')], ['Messages', fs.collectionGroup(db, 'messages')], ['Réactions', fs.collectionGroup(db, 'reactions')], ['Jours de flamme', fs.collectionGroup(db, 'days')]];
-    for (const [label, ref] of sets) {
-      let value, ms = performance.now();
-      try { const n = (await fs.getCountFromServer(ref)).data().count; value = n.toLocaleString('fr-FR') + ' documents · ' + Math.round(performance.now() - ms) + ' ms'; }
-      catch (e) { value = e.code === 'permission-denied' ? 'Non autorisé par les règles Firestore' : 'Indisponible'; }
-      list.append(row('📊', label, value));
-    }
-    out.append(list, el('p', 'admnote', 'Stockage, quotas et erreurs serveur : à lire dans la console Firebase.'));
+    // Chiffres : Google Cloud Monitoring uniquement (aucune lecture Firestore)
+    const K = 'fbmon', mem = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(K + k)); localStorage.setItem(K + k, JSON.stringify(v)); } catch { return null; } };
+    const M = [['read_count', 'Lectures', 50000], ['write_count', 'Écritures', 20000], ['delete_count', 'Suppressions', 20000]];
+    const day = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(t), nf = n => Math.round(n).toLocaleString('fr-FR');
+    let period = 0, data = mem('data'), token = null, busy = false;
+    const th = mem('th') || [70, 90], root = el('div', 'fbm'), tabs = el('div', 'fbtabs'), body = el('div'), note = el('p', 'admnote');
+    const level = p => p >= 100 ? ['full', 'Quota atteint'] : p >= th[1] ? ['high', 'Alerte'] : p >= th[0] ? ['mid', 'Attention'] : ['ok', 'Normal'];
+    const card = (title, value, quota, fmt, extra) => { const p = value / quota * 100, [c, l] = level(p), x = el('div', 'fbcard ' + c), bar = el('i'), fill = el('b');
+      fill.style.width = Math.min(100, p) + '%'; bar.append(fill);
+      x.append(el('small', '', title + ' · ' + l), el('strong', '', fmt(value)), el('span', '', 'sur ' + fmt(quota) + ' · ' + p.toFixed(1).replace('.', ',') + ' % · reste ' + fmt(Math.max(0, quota - value))), bar);
+      if (extra) x.append(el('span', '', extra)); return x; };
+    const paint = () => {
+      [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === period)); body.textContent = '';
+      if (!data) return body.append(el('p', 'admnote', 'Aucune donnée. Connecte Google pour lire la consommation réelle.'));
+      const dates = Array.from({ length: 30 }, (_, i) => day(Date.now() - i * 864e5));
+      const span = [[0, 1], [1, 2], [0, 7], [0, 30]][period], sel = dates.slice(...span);
+      for (const [k, title, quota] of M) {
+        if (data.err[k]) { body.append(el('p', 'admnote', title + ' indisponibles : ' + data.err[k])); continue; }
+        const v = d => data.days[k]?.[d] || 0, peak = Math.max(...sel.map(v)), now = v(sel[0]), prev = v(dates[span[0] + 1]);
+        const c = card(title + (period > 1 ? ' · jour le plus chargé' : ''), peak, quota, nf, period > 1 ? 'Total ' + nf(sel.reduce((a, d) => a + v(d), 0)) : now > 1000 && now > prev * 1.5 ? '↗ Hausse anormale (veille : ' + nf(prev) + ')' : 'Veille : ' + nf(prev));
+        if (period > 1) { const g = el('div', 'fbdays'); for (const d of [...sel].reverse()) { const b = el('b'); b.style.height = Math.max(3, v(d) / (peak || 1) * 100) + '%'; b.title = d + ' : ' + nf(v(d)); g.append(b); } c.append(g); }
+        body.append(c);
+      }
+      body.append(data.bytes == null ? el('p', 'admnote', 'Stockage indisponible : ' + (data.err.storage || 'aucune mesure renvoyée')) : card('Stockage actuel', data.bytes, 2 ** 30, n => (n / 2 ** 20).toFixed(1).replace('.', ',') + ' Mio'));
+      note.textContent = 'Mis à jour le ' + new Date(data.at).toLocaleString('fr-FR') + '. Jours en heure du Pacifique (remise à zéro des quotas). Mesures avec quelques minutes de retard. Quotas : palier gratuit officiel.';
+    };
+    const series = async (type, gauge) => {
+      const end = new Date(), q = new URLSearchParams({ filter: 'metric.type="firestore.googleapis.com/' + type + '"', 'interval.endTime': end.toISOString(), 'interval.startTime': new Date(end - (gauge ? 2 : 31) * 864e5).toISOString(), 'aggregation.alignmentPeriod': '3600s', 'aggregation.perSeriesAligner': gauge ? 'ALIGN_MAX' : 'ALIGN_SUM', 'aggregation.crossSeriesReducer': 'REDUCE_SUM' });
+      const r = await fetch('https://monitoring.googleapis.com/v3/projects/' + CONFIG.projectId + '/timeSeries?' + q, { headers: { Authorization: 'Bearer ' + token } });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'erreur ' + r.status);
+      return (j.timeSeries?.[0]?.points || []).map(p => ({ start: Date.parse(p.interval.endTime) - 36e5, end: Date.parse(p.interval.endTime), n: +(p.value.int64Value ?? p.value.doubleValue ?? 0) }));
+    };
+    const refresh = async () => {
+      if (busy || !token || (data && Date.now() - data.at < 6e5)) return paint();
+      busy = true; const next = { at: Date.now(), days: {}, err: {}, bytes: null };
+      await Promise.all([...M.map(async ([k]) => { try { const d = next.days[k] = {}; for (const p of await series('document/' + k)) d[day(p.start)] = (d[day(p.start)] || 0) + p.n; } catch (e) { next.err[k] = e.message; } }),
+        series('storage/data_and_index_storage_bytes', true).then(p => { if (p[0]) next.bytes = p[0].n; }, e => next.err.storage = e.message)]);
+      busy = false; if (Object.keys(next.err).length < 4) { data = next; mem('data', data); paint(); } else say(Object.values(next.err)[0]);
+    };
+    ['Aujourd’hui', 'Hier', '7 jours', '30 jours'].forEach((t, i) => tabs.append(btn('', t, () => { period = i; paint(); })));
+    if (!window.google?.accounts && !document.getElementById('gsi')) { const s = el('script'); s.id = 'gsi'; s.src = 'https://accounts.google.com/gsi/client'; document.head.append(s); }
+    const connect = btn('main', 'Actualiser avec Google', () => {
+      let id = mem('client'); if (!id) { id = prompt('ID client OAuth Web (console Google Cloud > Identifiants) :')?.trim(); if (!id) return; mem('client', id); }
+      if (!window.google?.accounts) return say('Connexion Google en cours de chargement. Réessaie.');
+      google.accounts.oauth2.initTokenClient({ client_id: id, scope: 'https://www.googleapis.com/auth/monitoring.read', callback: r => { token = r.access_token; if (token) refresh(); } }).requestAccessToken();
+    });
+    const limits = btn('', 'Seuils d’alerte', () => { const [a, b] = (prompt('Seuils attention, alerte (%)', th.join(', ')) || '').split(',').map(Number); if (a > 0 && b > a && b < 100) { th[0] = a; th[1] = b; mem('th', th); paint(); } });
+    // Nombre de documents (distinct des lectures), à la demande, gardé 1 h
+    const docs = el('div', 'admcard'), show = c => { docs.textContent = ''; for (const [l, v] of c.rows) docs.append(row('📊', l, v)); docs.append(el('p', 'admnote', 'Compté le ' + new Date(c.at).toLocaleString('fr-FR') + '. Messages et réactions : volontairement non accessibles (vie privée).')); };
+    const count = btn('', 'Compter les documents', async () => {
+      let c = mem('count'); if (c && Date.now() - c.at < 36e5) return show(c);
+      count.disabled = true; c = { at: Date.now(), rows: [] };
+      for (const [l, ref] of [['Profils', fs.collection(db, 'profiles')], ['Groupes', fs.collection(db, 'groups')], ['Séances et envois certifiés', fs.collectionGroup(db, 'certs')], ['Jours de flamme', fs.collectionGroup(db, 'days')], ['Restaurations', fs.collectionGroup(db, 'restores')], ['Bugs', fs.collection(db, 'bugs')]]) {
+        const t = performance.now(); try { c.rows.push([l, nf((await fs.getCountFromServer(ref)).data().count) + ' documents · ' + Math.round(performance.now() - t) + ' ms']); } catch (e) { c.rows.push([l, 'Erreur : ' + e.code]); }
+      }
+      mem('count', c); show(c); count.disabled = false;
+    });
+    root.append(tabs, body, note, connect, limits, count, docs); out.append(root); paint();
   };
-  const flammes = async out => {
+  
+const flammes = async out => {
     const [gs, marks, restores] = await Promise.all([all('groups'), kept('g:days', () => rows(fs.collectionGroup(db, 'days'))), kept('g:restores', () => rows(fs.collectionGroup(db, 'restores')))]);
     const groupNames = new Map(gs.map(g => [g.id, g.data().name])), rooms = new Map();
     const add = (x, key) => { const path = x.ref.parent.parent.path; if (!rooms.has(path)) rooms.set(path, { marks: [], restores: [] }); rooms.get(path)[key].push({ ...x.data(), ms: x.data().at?.toMillis?.() || 0 }); };
@@ -5242,7 +5292,7 @@ function adminPanel(){
 navRow('admrow', '#8e8e93', 'M12 3l7 3v5c0 5-3 8.500-7 10-4-1.500-7-5-7-10V6zM9 12l2 2 4-4', 'Fonctions administrateur', adminPanel);
 // ───── Signalement de bugs ─────
 const BUGST = { nouveau: 'Nouveau', encours: 'En cours', resolu: 'Résolu' }, BUGICON = 'M9 9V8a3 3 0 016 0v1M7 9h10v5a5 5 0 01-10 0zM12 12v7M3 13h4M17 13h4M4 7l3 3M20 7l-3 3M4 20l4-3M20 20l-4-3';
-let bugs = [], bugStop = null, bugPaint = null, bugSeen = new Set();
+let bugs = [], bugStop = null, bugPaint = null, bugSeen = new Set(), bugSync = null, bugOpen = null;
 const bugRef = id => fs.doc(db, 'bugs', id);
 const bugUnread = () => bugs.filter(b => admin ? b.adminUnread : b.userUnread);
 const bugDate = t => t ? t.toDate().toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -5260,8 +5310,8 @@ function bugWatch(){
     bugs = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).sort((a, b) => b.updated - a.updated);
     const fresh = bugUnread().filter(b => !bugSeen.has(b.id));
     bugSeen = new Set(bugUnread().map(b => b.id));
-    if (fresh.length) bugToast(fresh[0]);
-    bugDots(); bugPaint?.();
+    if (fresh.length && fresh[0].id !== bugOpen) bugToast(fresh[0]);
+    bugDots(); bugPaint?.(); bugSync?.();
   }, e => console.warn('bugs', e));
 }
 function bugToast(b){
@@ -5306,15 +5356,16 @@ function bugThread(id){
   const mark = () => { const b = bugs.find(x => x.id === id); if (b && (admin ? b.adminUnread : b.userUnread)) fs.updateDoc(bugRef(id), admin ? { adminUnread: false } : { userUnread: false }).catch(console.warn); };
   const bubble = (mine, text, at) => { const p = el('p', mine ? 'me' : '', text); p.append(el('small', '', bugDate(at))); return p; };
   const send = btn('bsend', admin ? 'Envoyer la réponse' : 'Envoyer', async () => {
-    const text = ta.value.trim(); if (!text || offline()) return;
+    const text = ta.value.trim(); if (!text || send.disabled || offline()) return;
     send.disabled = true;
+    const slow = setTimeout(() => msg.textContent = 'En attente de connexion… ne renvoie pas le message.', 6000);
     try {
       const w = fs.writeBatch(db);
       w.set(fs.doc(fs.collection(db, 'bugs', id, 'messages')), { from: user.uid, text, at: fs.serverTimestamp() });
       w.update(bugRef(id), { [admin ? 'userUnread' : 'adminUnread']: true, updated: fs.serverTimestamp() });
-      await w.commit(); ta.value = ''; msg.textContent = '';
+      await w.commit(); if (ta.value.trim() === text) ta.value = ''; msg.textContent = '';
     } catch (e) { console.error(e); msg.textContent = bugFail(e); }
-    send.disabled = false;
+    clearTimeout(slow); send.disabled = false;
   });
   if (admin) for (const k in BUGST) { const b = btn('bst ' + k + (k === first.status ? ' on' : ''), BUGST[k], () => fs.updateDoc(bugRef(id), { status: k, updated: fs.serverTimestamp() }).then(() => { for (const x of tools.children) x.classList.toggle('on', x === b); }, e => msg.textContent = bugFail(e))); tools.append(b); }
   const d = gsheet(admin ? first.name : 'Mon signalement', tools, chat, ta, send, msg);
@@ -5324,7 +5375,18 @@ function bugThread(id){
     chat.replaceChildren(head(), ...s.docs.map(x => { const m = x.data({ serverTimestamps: 'estimate' }); return bubble(m.from === user.uid, m.text, m.at); }));
     chat.scrollTop = chat.scrollHeight; mark();
   }, e => msg.textContent = bugFail(e));
-  d.addEventListener('close', stop); mark();
+  const state = el('p', 'admnote'); if (!admin) tools.append(state);
+  const sync = () => { const b = bugs.find(x => x.id === id); if (!b) return;
+    if (admin) Object.keys(BUGST).forEach((k, i) => tools.children[i].classList.toggle('on', k === b.status));
+    else state.textContent = 'Statut : ' + BUGST[b.status];
+    mark(); };
+  const vv = window.visualViewport, fit = () => { const k = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+    d.style.setProperty('margin-bottom', k > 80 ? k + 'px' : '', 'important');
+    d.style.setProperty('max-height', k > 80 ? vv.height - 12 + 'px' : '', 'important');
+    d.style.overflowY = k > 80 ? 'auto' : ''; if (k > 80 && document.activeElement === ta) send.scrollIntoView({ block: 'nearest' }); };
+  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
+  bugSync = sync; bugOpen = id; sync(); document.activeElement?.blur();
+  d.addEventListener('close', () => { stop(); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); if (bugSync === sync) bugSync = bugOpen = null; });
 }
 navRow('bugrow', '#ff375f', BUGICON, 'Signaler un bug', bugForm);
 $('bugrow') && ($('bugrow').hidden = admin || isOwner());
@@ -10935,5 +10997,7 @@ html body dialog.inv.mine.mine>button.igrab:not(#_){margin:0 -16px;width:calc(10
 @keyframes fwarn{50%{box-shadow:inset 0 0 0 1px var(--c),0 0 12px #ff4d5e66}}
 @media (prefers-reduced-motion:reduce){.fbadge{animation:none!important}}
 </style>
+<style>.bchat p{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<style>.fbm{display:grid;gap:10px;min-width:0}.fbtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.fbtabs button{padding:9px 2px;font-size:13px;min-width:0}.fbtabs .on{background:#eef2ff;color:#10182b}.fbcard{--c:#5ad18a;display:grid;gap:6px;margin-bottom:10px;padding:16px;border-radius:24px;background:color-mix(in srgb,currentColor 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 12%,transparent)}.fbcard.mid{--c:#ffb340}.fbcard.high,.fbcard.full{--c:#ff5a67}.fbcard small{color:var(--c);font-weight:600}.fbcard strong{font-size:30px;font-variant-numeric:tabular-nums}.fbcard span{font-size:13px;opacity:.7}.fbcard i{height:7px;border-radius:4px;overflow:hidden;background:#8884}.fbcard i b{display:block;height:100%;background:var(--c);transition:width .5s}.fbdays{display:flex;align-items:flex-end;gap:2px;height:52px}.fbdays b{flex:1;border-radius:2px;background:var(--c)}</style>
 </body>
 </html>
