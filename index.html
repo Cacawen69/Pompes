@@ -819,6 +819,41 @@ html body dialog.adm .admacc>button.admrow:focus-visible{outline-offset:-3px}
 <script>try{if(/[?&]i=[A-Za-z0-9-]{4,24}(&|$)/.test(location.search)&&!localStorage.getItem('pompesCo')){const c=document.documentElement.classList;c.add('invboot');setTimeout(()=>c.remove('invboot'),5000)}}catch{}</script>
 <style>html.invboot body>:not(dialog){visibility:hidden}</style>
 <style>.inv.mine .imsg[hidden]{display:none}html body .inv.mine .imsg textarea{-webkit-user-select:text;user-select:text;touch-action:auto;text-align:left;min-height:112px;overflow-y:auto}.flamecat{margin:8px 4px 0;font:700 20px system-ui}</style>
+<style id="bulles">
+html,body{overscroll-behavior-x:none}
+/* trait de fermeture : en haut, centré */
+html body dialog.inv button.igrab.igrab.igrab,html body dialog.adm button.igrab.igrab{display:block;position:sticky;top:0;z-index:3;flex:none;box-sizing:border-box;width:100%;height:28px;min-height:28px;margin:0;padding:8px 0 0;border:0;border-radius:0;box-shadow:none;background:transparent}
+.igrab::after{vertical-align:top}
+html body dialog.inv.mine{padding-top:0}
+dialog.adm.prof .admnav:not(.admback){display:none}
+dialog.adm.prof[open]{display:flex;flex-direction:column}
+dialog.adm.prof:not([open]){display:none}
+dialog.adm.prof .admbody{flex:1;min-height:0;height:auto}
+/* la bulle du dessous reste en fond, sans titre ni bouton qui dépasse */
+dialog[open]:has(~dialog.inv[open])>:is(header,.igrab){visibility:hidden}
+/* Inviter un ami */
+html body dialog.inv.mine h3{text-align:center;margin:0 0 14px;font-size:22px}
+html body dialog.inv.mine .ilinkcard{display:flex;flex-direction:column;align-items:center;gap:12px;margin:0;padding:16px;border-radius:28px;border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),var(--shade)}
+html body dialog.inv.mine .iqr{width:min(210px,62vw);margin:0;cursor:zoom-in;border-radius:18px;overflow:hidden}
+.iqr svg,.qrz svg{display:block;width:100%;height:auto}
+html body dialog.inv.mine .iscan{margin:0}
+html body dialog.inv.mine .ibox>button.icopy{display:flex;align-items:center;justify-content:center;gap:8px}
+html body dialog.inv.mine .istats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 8px}
+html body dialog.inv.mine .istats>*{margin:0;width:100%;box-sizing:border-box}
+html body dialog.inv.mine button.ioff{background:transparent;box-shadow:none;color:#ff3b30}
+html body dialog.inv.mine .ibox>button.icopy{margin-top:10px}
+dialog.qrz{position:fixed;inset:0;margin:auto;width:fit-content;height:fit-content;border:0;padding:0;background:transparent;overflow:visible;max-width:none}
+dialog.qrz::backdrop{background:#0007;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+dialog.qrz>div{box-sizing:border-box;width:min(86vw,60dvh,380px);padding:18px;border-radius:36px;text-align:center;background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--ink);border:1px solid #fff5;box-shadow:inset 0 1px 0 #fff8,0 30px 60px -20px #0008;font:600 16px system-ui}
+dialog.qrz svg{border-radius:18px}
+dialog.qrz p{margin:12px 0}
+dialog.qrz button{min-height:44px;width:100%;border:0;border-radius:99px;background:var(--off);color:var(--ink);font:600 16px system-ui}
+/* Gérer cette amitié : texte réellement centré, actions sensibles en rouge */
+#vmanage summary::before{content:'';width:7px;margin-right:10px;border-right:2px solid transparent}
+html body #amis #vsafe button.vd{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 6px;color:#ff3b30;font-weight:600;text-align:left}
+html body #vsafe button.vd::before{content:'';flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.vd-flag{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M5%2021V4h13l-3%204%203%204H5'/%3E%3C/svg%3E")}.vd-block{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18zM6%206l12%2012'/%3E%3C/svg%3E")}.vd-del{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4%207h16M10%207V4h4v3M7%207l1%2013h8l1-13'/%3E%3C/svg%3E")}
+</style>
 </head>
 <body>
 <main id="moi">
@@ -3770,17 +3805,18 @@ $('tabAmis').onclick = () => show('amis');
       // presque arrivée : on la termine et ce toucher démarre le geste suivant
       const near = Math.abs(+g.ok - g.shown) < .18;
       if (near) done(g.ok); else {
-      grab(); Object.assign(g, { fwd: g.ok, x0: t.clientX, y0: t.clientY, p0: g.p, held: true, moved: false, cap: false });
+      grab(); Object.assign(g, { id: t.identifier, fwd: g.ok, x0: t.clientX, y0: t.clientY, p0: g.p, held: true, moved: false, cap: false });
       return;
       }
     }
     g = null;
     if (e.touches.length !== 1 || blocked(e.target)) return;
-    g = { t0: e.timeStamp, x0: t.clientX, y0: t.clientY, cell: e.target.closest('.d'), cap: !!e.target.closest('#tabs') };
+    g = { id: t.identifier, t0: e.timeStamp, x0: t.clientX, y0: t.clientY, cell: e.target.closest('.d'), cap: !!e.target.closest('#tabs') };
   }, { capture: true, passive: true });
   addEventListener('touchmove', e => {
     if (!g || g.anims) return;
-    const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+    const t = [...e.touches].find(x => x.identifier === g.id); if (!t) return;
+    const dx = t.clientX - g.x0, dy = t.clientY - g.y0;
     if (!g.els) {
       if (Math.hypot(dx, dy) < 8) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.5) { g = null; return; }   // plutôt vertical : la page défile
@@ -3788,7 +3824,7 @@ $('tabAmis').onclick = () => show('amis');
       const s = Math.sign(dx) * (g.cap ? -1 : 1), from = page(), to = g.cap ? ((s > 0) === !!from ? (from ? 0 : segAt() + 1) : null) : next(from, s);
       if (Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable || g.cell?.classList.contains('liquid')) { g = null; return; }
       if (to === null) return;
-      const keep = { y0: g.y0, cap: g.cap, t0: g.t0 }, lead = Math.abs(dx);
+      const keep = { id: g.id, y0: g.y0, cap: g.cap, t0: g.t0 }, lead = Math.abs(dx);
       start(from, to, s);
       Object.assign(g, keep, { x0: t.clientX, p0: 0, held: true });   // départ sans à-coup
       if (!g.cap) g.hist = [[g.t0, -lead / (g.flat ? g.w : g.w * .85)]];
@@ -3799,21 +3835,6 @@ $('tabAmis').onclick = () => show('amis');
     const s = g.s * (g.cap ? -1 : 1), range = g.cap ? $('tabs').clientWidth / 2 : g.flat ? g.w : g.w * .85;
     const raw = g.p0 + (t.clientX - g.x0) * s / range;
     g.moved = true;
-    if (g.fwd && !g.cap && g.p0 > .45 && (t.clientX - g.x0) * s > 8) {
-      const here = g.to, dir = g.s, to = next(here, dir);
-      if (to !== null) {
-        done(true); start(here, to, dir);
-        Object.assign(g, { x0: t.clientX, y0: t.clientY, p0: 0, held: true, moved: true, cap: false }); return draw(0);
-      }
-    }
-    // on continue au-delà d'une face, ou on repart à l'opposé : la transition suivante s'enchaîne
-    if (!g.cap && (raw > 1.04 || raw < -.04)) {
-      const ok = raw > 0, here = ok ? g.to : g.from, dir = Math.sign(t.clientX - g.x0), to = next(here, dir);
-      if (to !== null) {
-        done(ok); start(here, to, dir);
-        Object.assign(g, { x0: t.clientX, y0: t.clientY, p0: 0, held: true, moved: true, cap: false }); draw(0); return;
-      }
-    }
     g.p = Math.max(0, Math.min(1, raw)); g.x = t.clientX;
     g.hist.push([e.timeStamp, g.p]);
     while (g.hist.length > 2 && e.timeStamp - g.hist[0][0] > 90) g.hist.shift();
@@ -3821,8 +3842,8 @@ $('tabAmis').onclick = () => show('amis');
   }, { capture: true, passive: false });
   const up = e => {
     if (!g || !e.isTrusted || g.anims) return;
+    if (![...e.changedTouches].some(x => x.identifier === g.id)) return;
     if (!g.els) { g = null; return; }
-    if (e.touches.length) return;
     const h = g.hist, a = h[0], b = h[h.length - 1];
     const v = h.length > 1 && e.timeStamp - b[0] < 90 ? (b[1] - a[1]) * 1000 / Math.max(b[0] - a[0], 8) : 0;   // faces par seconde
     let ok = g.p + v * .2 > .28 && v > -.6 && (g.p > .03 || v > 1);
@@ -3833,6 +3854,10 @@ $('tabAmis').onclick = () => show('amis');
   };
   addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
   addEventListener('orientationchange', () => { if (g?.els) done(g.p > .5); });
+  // interruption (appel, geste système, appli en arrière-plan) : jamais d'écran à moitié décalé
+  const reset = () => { if (g?.els) done(g.anims ? g.ok : false); else g = null; };
+  addEventListener('pagehide', reset); addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 }
 
 // Invitation reçue par lien
@@ -4056,7 +4081,7 @@ function renderFriend(){
   $('vname').textContent = d.name || 'Ami';
   $('vtotal').textContent = fmt(s.total);
   const safe = $('vsafe'); safe.textContent = '';
-  safe.append(twice('link', 'Signaler cette personne', () => report(opened)), twice('link', 'Bloquer cette personne', () => block(opened, d.name)), btn('link danger', 'Supprimer de mes amis', () => askRemove(opened, d.name || 'cet ami')));
+  safe.append(twice('link vd vd-flag', 'Signaler cette personne', () => report(opened)), twice('link vd vd-block', 'Bloquer cette personne', () => block(opened, d.name)), btn('link vd vd-del', 'Supprimer de mes amis', () => askRemove(opened, d.name || 'cet ami')));
   $('vava').replaceChildren(avatar(d)); $('vlevel').replaceChildren(levelBar(opened)); $('vhist').replaceChildren(pumpHistory(opened));
   const reset = d.trial && P.iso() >= P.START;
   $('vcert').textContent = Number.isInteger(d.cert) ? fmt(reset ? 0 : Math.min(d.cert, s.total)) : '—';
@@ -5430,12 +5455,7 @@ new MutationObserver(list => {
   for (const m of list) for (const d of m.addedNodes) {
     if (!d.matches?.('dialog.inv, dialog.adm') || !document.documentElement.classList.contains('pmopen')) continue;
     d.classList.add('prof');
-    const back = btn('pmback profroot', '', () => d.close()); back.setAttribute('aria-label', 'Retour au profil');
-    let bar = d.querySelector(':scope > .igrab');
-    if (!bar) { bar = invGrab(d, true); d.prepend(bar); }
-    const head = d.querySelector(':scope > header');
-    if (head) head.prepend(back); else bar.after(back);
-    d.addEventListener('close', () => { if (!d.dataset.bye) return; document.querySelectorAll('dialog.prof[open]').forEach(x => x.close()); document.getElementById('pmclose').click(); });
+    if (!d.querySelector(':scope > .igrab')) d.prepend(invGrab(d, true));
   }
 }).observe(document.body, { childList: true });
 // QR dessiné sur place (sans réseau) : carré, marge blanche de 4 modules, noir sur blanc dans tous les thèmes
@@ -5444,6 +5464,21 @@ function qrSvg(text){
   const n = q.getModuleCount(), w = n + 8; let p = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
   return '<svg viewBox="0 0 ' + w + ' ' + w + '" role="img" aria-label="QR code de ton lien d’invitation" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h' + w + 'v' + w + 'H0z"/><path fill="#000" d="' + p + '"/></svg>';
+}
+function qrZoom(from){
+  if (!from.querySelector('svg') || document.querySelector('dialog.qrz')) return;
+  const d = el('dialog', 'qrz'), card = el('div'), x = el('button', '', 'Fermer'); x.type = 'button';
+  card.innerHTML = from.innerHTML; card.append(el('p', '', 'Scanne pour me rejoindre'), x); d.append(card); document.body.append(d); d.showModal(); x.focus();
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const start = () => { const a = from.getBoundingClientRect(), b = card.firstElementChild.getBoundingClientRect(), c = card.getBoundingClientRect(), k = a.width / b.width;
+    return `translate(${a.left + a.width / 2 - (c.left + c.width / 2)}px,${a.top + a.height / 2 - (c.top + c.height / 2) + k * (c.top + c.height / 2 - b.top - b.height / 2)}px) scale(${k})`; };
+  const opt = { duration: calm ? 1 : 380, easing: 'cubic-bezier(.32,.72,0,1)' };
+  card.animate([{ transform: start() }, { transform: 'none' }], opt);
+  let closing = false;
+  const shut = () => { if (closing) return; closing = true; from.style.visibility = 'hidden';
+    const end = () => { from.style.visibility = ''; d.close(); d.remove(); };
+    card.animate([{ transform: 'none' }, { transform: start() }], { ...opt, duration: calm ? 1 : 260, fill: 'forwards' }).onfinish = end; };
+  d.onclick = shut; d.oncancel = e => { e.preventDefault(); shut(); };
 }
 async function invOpen(){
   if (!user || !profile) return say('Connecte-toi d’abord.');
@@ -5544,7 +5579,9 @@ async function invOpen(){
       // action sensible : texte rouge, toujours confirmée
       const stop = btn('ioff', 'Bloquer le lien', () => confirmSheet('Bloquer ton lien ?', 'Bloquer le lien', () => setActive(false, 'Blocage impossible. Réessaie.')));
 
-      box.append(openB, copyB, live, composer, link, stats, who, stop, status);
+      qr.tabIndex = 0; qr.setAttribute('role', 'button'); qr.setAttribute('aria-label', 'Agrandir le QR code');
+      qr.onclick = () => qrZoom(qr); qr.onkeydown = e => { if (e.key === 'Enter') qrZoom(qr); };
+      box.append(link, openB, composer, copyB, live, stats, who, stop, status);
     } catch (e) {
       if (me !== seq) return;
       console.error(e); box.textContent = ''; box.append(el('p', 'hint', 'Chargement impossible. Vérifie ta connexion et les règles Firebase.'), btn('soft', 'Réessayer', () => paint()));
