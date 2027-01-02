@@ -465,9 +465,9 @@ html body #velo button{width:100%;height:50px;margin-top:18px;border-radius:99px
 .restbtn{width:100%;min-height:46px;margin-top:10px;border:1px solid var(--edge);border-radius:99px;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--line),inset 3px 0 8px -5px #7fd4ff,inset -3px 0 8px -5px #ff8fd8;color:var(--ink);font-weight:700}
 .restbtn[hidden]{display:none}
 /* rappel discret sous « Pompes certifiées » : cliquable, sans mise en valeur */
-html body button.restbtn.under{display:block;width:fit-content;max-width:100%;min-height:44px;margin:-2px auto 10px;padding:10px 18px;border:1px solid color-mix(in srgb,var(--ok) 28%,transparent);border-radius:99px;background:color-mix(in srgb,var(--ok) 8%,var(--card));box-shadow:inset 0 1px 0 var(--edge);color:var(--ink);font:500 14px/1.4 system-ui;letter-spacing:0;text-transform:none;text-align:center;-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .15s}
-html body button.restbtn.under span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-html body button.restbtn.under b{font-weight:800;color:var(--ok);font-variant-numeric:tabular-nums}
+html body button.restbtn.under{display:block;width:fit-content;max-width:100%;min-height:44px;margin:-2px auto 10px;padding:12px 18px;border:.5px solid color-mix(in srgb,var(--ok) 22%,transparent);border-radius:99px;background:color-mix(in srgb,var(--ok) 7%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 .5px 0 var(--edge),0 4px 14px -10px color-mix(in srgb,var(--ok) 60%,transparent);color:color-mix(in srgb,var(--ink) 82%,transparent);font:500 13.5px/1.45 -apple-system,system-ui,sans-serif;letter-spacing:-.005em;text-transform:none;text-align:center;text-wrap:balance;-webkit-tap-highlight-color:transparent;transition:scale .18s cubic-bezier(.2,.8,.2,1),opacity .18s}
+html body button.restbtn.under span{text-decoration:underline;text-decoration-thickness:.5px;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:4px}
+html body button.restbtn.under b{font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums}
 html body button.restbtn.under[hidden]{display:none}
 html body button.restbtn.under:active{scale:.97;opacity:.7}
 #cam #camsend[hidden]{display:none}
@@ -7814,7 +7814,11 @@ function repCounter(){
     const facing = world && Math.abs(world[11].x - world[12].x) > Math.abs(world[11].z - world[12].z) * 2;
     if (extended && facing && v(wr) > .5 && !(flex > 158)) {
       const tall = lm[wr].y - lm[sh].y;
-      if (tall > .05 && (lm[wr].y - lm[kn].y) / tall < .05) return 'knees';
+      const above = (lm[wr].y - lm[kn].y) / tall;          // hauteur du genou au-dessus des mains, à l'image
+      const width = Math.hypot((lm[11].x - lm[12].x) * aspect, lm[11].y - lm[12].y);
+      // mains posées en avant : le genou paraît un peu plus haut qu'elles, mais nettement sous la hanche
+      const folded = v(hip) > .5 && (lm[kn].y - lm[hip].y) > width * .6;
+      if (tall > .05 && (above < .05 || (above < .35 && folded))) return 'knees';
     }
     if (world && up && v(wr) > .5) {
       if (!extended) return 'unseen';
@@ -7997,14 +8001,14 @@ function repCounter(){
     rep.max = Math.max(rep.max, d); rep.now = d;
     if (ang != null && topAng != null) rep.bend = Math.max(rep.bend, topAng - ang);
     // bas atteint : descente franche, confirmée par les coudes (ou très ample quand les coudes sont mal vus, de face)
-    const deep = d >= .2 && d < .95 && (rep.bend >= 22 || (d >= .28 && rep.bend >= 12) || topAng == null);
+    const deep = d < .95 && ((d >= .27 && rep.bend >= 50) || (d >= .4 && (rep.bend >= 25 || topAng == null)));   // coude vers 100° au moins, ou épaules très descendues
     rep.deep = deep ? rep.deep + 1 : Math.max(0, rep.deep - .34);
     if (deep) rep.deepAt ||= ms; else if (!rep.deep) rep.deepAt = 0;
     if (rep.deep >= 2 && deep && ms - rep.deepAt >= 60 && !rep.low) { rep.low = true; s.phase = 'low'; if (!s.count) s.startAt ??= rep.t0; }
     // coudes de nouveau tendus après le bas : la remontée est faite, même si la position haute de départ n'est plus la bonne
     const locked = rep.low && ang != null && topAng != null && rep.bend >= 30 && ang > topAng - 10 && rep.max - d > .2;
     if (locked && d > .3) { finish(ms, 0); side.forEach(a => { if (a.h > 0) a.top = a.h; }); }
-    else if (rep.low ? d <= Math.max(.09, Math.min(.3, rep.max * .38)) : d < Math.max(.06, floor + .02) && ms - rep.t0 > 250) finish(ms, d);
+    else if (rep.low ? d <= Math.max(.09, Math.min(.2, rep.max * .35)) : d < Math.max(.06, floor + .02) && ms - rep.t0 > 250) finish(ms, d);
     else if (ms - rep.t0 > 12000 || (calm && ms - rep.t0 > 4000 && (ang == null || ang > 140))) { wipe(); if (!s.count) s.startAt = null; }
     return s;
   };
@@ -8346,7 +8350,7 @@ function paintRest(){
       const text = document.createElement('span'), n = document.createElement('b');
       n.textContent = fmtN(count);
       text.append(n, (count > 1 ? ' pompes certifiées' : ' pompe certifiée') + ' en attente d’envoi');
-      b.replaceChildren(text, ' ›');
+      b.replaceChildren(text);
     } else b.textContent = plan ? '⏳ ' + fmtN(count) + (count > 1 ? ' pompes' : ' pompe') + ' en attente d’envoi' : '🏅 ' + fmtN(total) + ' pompe' + (total > 1 ? 's certifiées' : ' certifiée') + ' à envoyer';
     b.onclick = () => openGive(plan?.sid || ledger.find(restOf)?.id || waiting[0]?.id);
   }
